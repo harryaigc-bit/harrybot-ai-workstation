@@ -79,3 +79,30 @@ it('report-27: extracts a ZIP without reading the whole archive into memory', as
     expect(reads.wholeArchive).toBe(0);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+it('extracts and validates both ffmpeg.exe and ffprobe.exe from a portable Windows ZIP', async () => {
+  vi.stubEnv('PATH', ''); vi.stubEnv('Path', ''); vi.stubEnv('HAIRUIBO_FFMPEG_PATH', undefined);
+  const dir = mkdtempSync(join(tmpdir(), 'ffmpeg-probe-zip-'));
+  try {
+    const ffmpegPayload = Buffer.alloc(70 * 1024, 0x90); ffmpegPayload.write('MZ');
+    const ffprobePayload = Buffer.alloc(68 * 1024, 0x90); ffprobePayload.write('MZ');
+    const zip = new AdmZip();
+    zip.addFile('ffmpeg-9.1-essentials_build/bin/ffmpeg.exe', ffmpegPayload);
+    zip.addFile('ffmpeg-9.1-essentials_build/bin/ffprobe.exe', ffprobePayload);
+    const archive = zip.toBuffer();
+    const verified: string[] = [];
+    const result = await installPortableFfmpeg({
+      userDataPath: dir,
+      platform: 'win32',
+      downloadUrl: 'https://test.invalid/archive-with-probe.zip',
+      expectedSha256: createHash('sha256').update(archive).digest('hex'),
+      fetchImpl: async () => new Response(archive),
+      verifyBinary: (p) => { verified.push(p); return true; },
+    });
+    expect(result.installedNow).toBe(true);
+    expect(verified).toHaveLength(2);
+    expect(readdirSync(join(dir, 'tools', 'ffmpeg', 'bin')).sort()).toEqual(['ffmpeg.exe', 'ffprobe.exe']);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

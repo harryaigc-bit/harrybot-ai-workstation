@@ -1,12 +1,6 @@
-import type {
-  SceneDpLockAspectRatio,
-  SceneDpLockDofStyle,
-} from '@hairuibo/ipc-contracts';
+import type { SceneDpLockAspectRatio, SceneDpLockDofStyle } from '@hairuibo/ipc-contracts';
 import {
   SEGMENT_MAX_CAP_PRESETS,
-  readPromptSegmentationPrefs,
-  snapSegmentCapPreset,
-  writePromptSegmentationPrefs,
 } from '../../settings/settings-preferences';
 export interface CleanSceneHeaderProps {
   readonly sceneIndex: number;
@@ -22,11 +16,22 @@ export interface CleanSceneHeaderProps {
 export interface UnifiedShotTake {
   readonly id: string;
   readonly takeId?: string;
+  readonly shotId?: string | null;
+  readonly scope?: string;
   readonly assetId: string;
   readonly assetVersionId?: string | null;
   readonly label: string;
   readonly isCircleTake: boolean;
   readonly durationMs: number | null;
+}
+export interface SceneCoverageSummaryStats {
+  readonly beatCount: number;
+  readonly setupCount: number;
+  readonly readySetupPrompts: number;
+  readonly filmedSetups: number;
+  readonly editSec: number;
+  readonly rawSec: number;
+  readonly ratio: number;
 }
 export interface ScenePipelineStats {
   readonly totalShots: number;
@@ -34,6 +39,7 @@ export interface ScenePipelineStats {
   readonly videoReadyShots: number;
   readonly hasFinalCut: boolean;
   readonly voiceReadyShots?: number;
+  readonly coverageSummary?: SceneCoverageSummaryStats;
 }
 export interface SceneScriptStats {
   readonly charCount: number | null;
@@ -49,7 +55,6 @@ export const SHOT_MAX_CAP_OPTIONS: readonly ShotMaxCapChoice[] = SEGMENT_MAX_CAP
 );
 export const SHOT_MAX_CAP_STORAGE_KEY = 'hairuibo.cleanStudio.maxShotSeconds';
 export function loadSavedShotMaxCapChoice(): ShotMaxCapChoice {
-  const segPrefs = readPromptSegmentationPrefs();
   try {
     const raw = globalThis.localStorage.getItem(SHOT_MAX_CAP_STORAGE_KEY);
     if (raw === '5' || raw === '10' || raw === '15' || raw === '30') {
@@ -58,7 +63,7 @@ export function loadSavedShotMaxCapChoice(): ShotMaxCapChoice {
   } catch {
     /* localStorage may be unavailable */
   }
-  return String(snapSegmentCapPreset(segPrefs.customMaxSegmentSeconds)) as ShotMaxCapChoice;
+  return '15';
 }
 export function saveShotMaxCapChoice(choice: ShotMaxCapChoice): void {
   try {
@@ -66,10 +71,6 @@ export function saveShotMaxCapChoice(choice: ShotMaxCapChoice): void {
   } catch {
     /* localStorage may be unavailable */
   }
-  writePromptSegmentationPrefs({
-    maxSegmentSecondsMode: 'custom',
-    customMaxSegmentSeconds: Number(choice),
-  });
 }
 export interface ShotDurationRangePreset {
   readonly id: string;

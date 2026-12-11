@@ -2,6 +2,7 @@ import { ipcMain, type IpcMainInvokeEvent } from 'electron';
 import { CHARACTER_CHANNELS, GENERAL_LIBRARY_PROJECT_ID, invalidIpcRequest, toIpcRejection } from '@hairuibo/ipc-contracts';
 import { HairuiboError, PROJECT_ERROR_CODES } from '@hairuibo/error-codes';
 import { isGeneralRequest, runInGeneralScope } from './general-library';
+import { queueProjectMutation } from './project-mutation-queue';
 type LegacyListener = (event: IpcMainInvokeEvent, ...args: never[]) => unknown;
 export interface LegacyIpcGuard {
   isTrustedSender(sender: unknown): boolean;
@@ -77,8 +78,22 @@ function enforceGuard(
     );
   }
 }
+function runListener(channel: string, event: IpcMainInvokeEvent, args: unknown[], listener: LegacyListener, write = false): unknown {
+  const active = guard;
+  const projectId = active?.getActiveProjectId();
+  if (active && projectId && (write || active.isWriteChannel?.(channel))) {
+    return queueProjectMutation(projectId, () => {
+      enforceGuard(active, channel, event, args[0]);
+      if (active.getActiveProjectId() !== projectId) {
+        throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_ID_MISMATCH, '排队期间当前项目已切换');
+      }
+      return listener(event, ...(args as never[]));
+    });
+  }
+  return listener(event, ...(args as never[]));
+}
 export const legacyIpcMain = {
-  handle(channel: string, listener: LegacyListener): void {
+  handle(channel: string, listener: LegacyListener, options?: { readonly write?: boolean; readonly deferWrite?: boolean }): void {
     ipcMain.handle(channel, async (event: IpcMainInvokeEvent, ...args: unknown[]) => {
       const request = args[0];
       try {
@@ -89,7 +104,8 @@ export const legacyIpcMain = {
         if (isGeneralRequest(channel, request)) {
           return await runInGeneralScope(() => listener(event, ...(args as never[])));
         }
-        return await listener(event, ...(args as never[]));
+        if (options?.deferWrite) return await listener(event, ...(args as never[]));
+        return await runListener(channel, event, args, listener, options?.write);
       } catch (error) {
         const rejection = toIpcRejection(error);
         if (request === undefined && listener.length >= 2 && rejection.cause instanceof TypeError) {
@@ -114,7 +130,7 @@ export const guardedIpcMain = {
         }
       }
       try {
-        return await listener(event, ...(args as never[]));
+        return await runListener(channel, event, args, listener);
       } catch (error) {
         throw toIpcRejection(error);
       }

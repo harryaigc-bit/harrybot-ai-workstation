@@ -7,7 +7,7 @@ import {
 import { normalizeTimelinePrecision, roundTimelineSeconds } from './timeline-precision';
 import type Database from 'better-sqlite3';
 import { randomUUID } from 'node:crypto';
-import { CharacterService } from '@hairuibo/character-core';
+import { CharacterRepository, CharacterService, type Character } from '@hairuibo/character-core';
 import { matchCharacterNames, parseSceneOrdinal, promptScriptScenes } from '@hairuibo/prompt-domain';
 import { PromptWorkspaceRepository } from '@hairuibo/prompt-workspace';
 import { StoryService, SceneCharacterReferenceRepository } from '@hairuibo/story-engine';
@@ -54,6 +54,30 @@ import {
 } from './production-repository';
 import { conflict, hasSegmentBindings, markSegmentStale } from './production-mutations';
 import { insertTimelineNode, removeTimelineNode } from './production-nodes';
+function workCharacters(db: Database.Database, projectId: string, workId: string): Character[] {
+  const work = db
+    .prepare(
+      'SELECT collection_id AS collectionId FROM t_work_link WHERE project_id = ? AND story_id = ?',
+    )
+    .get(projectId, workId) as { collectionId: string | null } | undefined;
+  if (work?.collectionId) {
+    return new CharacterService(db).listCharacters(projectId, {
+      collectionId: work.collectionId,
+      archiveFilter: 'ACTIVE',
+    });
+  }
+  const cast = db
+    .prepare(
+      `SELECT character_id AS characterId FROM t_cast_member WHERE project_id = ? AND story_id = ?
+       ORDER BY created_at, id`,
+    )
+    .all(projectId, workId) as { characterId: string }[];
+  const repository = new CharacterRepository(db);
+  return cast.flatMap(({ characterId }) => {
+    const character = repository.findByIdAndProject(characterId, projectId);
+    return character?.archiveStatus === 'ACTIVE' ? [character] : [];
+  });
+}
 function missing(): never {
   throw new HairuiboError(
     PORTFOLIO_ERROR_CODES.PORTFOLIO_INVALID_PARENT,
@@ -543,6 +567,91 @@ export class PortfolioProductionService {
       }
     });
   }
+  setSegmentFrames(
+    projectId: string,
+    revision: number,
+    segmentId: string,
+    patch: {
+      shotId?: string;
+      firstFrameAssetId?: string | null;
+      firstFrameVersionId?: string | null;
+      lastFrameAssetId?: string | null;
+      lastFrameVersionId?: string | null;
+    },
+  ): PersistedPortfolioProduction {
+    const assetIdsToCheck = [patch.firstFrameAssetId, patch.lastFrameAssetId].filter(
+      (id): id is string => typeof id === 'string' && id.trim().length > 0,
+    );
+    if (assetIdsToCheck.length > 0) {
+      assertPortfolioAssets(this.db, projectId, [...new Set(assetIdsToCheck)]);
+    }
+    return this.mutate(projectId, revision, (state) => {
+      const segment =
+        state.segments.find((item) => item.id === segmentId && item.state === 'ACTIVE') ??
+        missing();
+      const target = patch.shotId
+        ? (state.shots.find(
+            (item) =>
+              item.shotId === patch.shotId &&
+              item.segmentId === segmentId &&
+              item.state === 'ACTIVE',
+          ) ?? missing())
+        : segment;
+
+      const assignOrClear = (
+        key:
+          | 'firstFrameAssetId'
+          | 'firstFrameVersionId'
+          | 'lastFrameAssetId'
+          | 'lastFrameVersionId',
+        val: string | null | undefined,
+      ): void => {
+        if (val === undefined) return;
+        if (val === null || val === '') {
+          delete target[key];
+        } else {
+          target[key] = val;
+        }
+      };
+
+      const prevFingerprint = JSON.stringify([
+        target.firstFrameAssetId ?? null,
+        target.firstFrameVersionId ?? null,
+        target.lastFrameAssetId ?? null,
+        target.lastFrameVersionId ?? null,
+      ]);
+      assignOrClear('firstFrameAssetId', patch.firstFrameAssetId);
+      assignOrClear('firstFrameVersionId', patch.firstFrameVersionId);
+      assignOrClear('lastFrameAssetId', patch.lastFrameAssetId);
+      assignOrClear('lastFrameVersionId', patch.lastFrameVersionId);
+      if (patch.firstFrameAssetId === null) delete target.firstFrameVersionId;
+      if (patch.lastFrameAssetId === null) delete target.lastFrameVersionId;
+      const nextFingerprint = JSON.stringify([
+        target.firstFrameAssetId ?? null,
+        target.firstFrameVersionId ?? null,
+        target.lastFrameAssetId ?? null,
+        target.lastFrameVersionId ?? null,
+      ]);
+
+      if (prevFingerprint !== nextFingerprint) {
+        if (patch.shotId) {
+          for (const item of state.generationSegments.filter((row) => row.shotId === patch.shotId)) {
+            item.status = 'STALE';
+          }
+          for (const item of state.packageBindings.filter((row) => row.shotId === patch.shotId)) {
+            item.status = 'STALE';
+          }
+        } else {
+          for (const item of state.generationSegments.filter((row) => row.segmentId === segmentId)) {
+            item.status = 'STALE';
+          }
+          for (const item of state.packageBindings.filter((row) => row.segmentId === segmentId)) {
+            item.status = 'STALE';
+          }
+        }
+      }
+    });
+  }
   editNode(
     projectId: string,
     revision: number,
@@ -649,9 +758,7 @@ export class PortfolioProductionService {
     const versionById = new Map(
       (prompts?.state.history.core.versions ?? []).map((item) => [item.id, item]),
     );
-    const library = new CharacterService(this.db)
-      .listCharacters(projectId)
-      .filter((item) => item.archiveStatus === 'ACTIVE');
+    const library = workCharacters(this.db, projectId, workId);
     let divisionTitle = '';
     if (division.kind === 'SCENE') {
       try {
@@ -1147,10 +1254,14 @@ export class PortfolioProductionService {
     const versions = prompts?.state.history.core.versions ?? [];
     if (versions.length === 0) return existing;
     const versionById = new Map(versions.map((item) => [item.id, item]));
-    const library = new CharacterService(this.db)
-      .listCharacters(projectId)
-      .filter((item) => item.archiveStatus === 'ACTIVE');
-    if (library.length === 0) return existing;
+    const libraries = new Map<string, ReturnType<typeof workCharacters>>();
+    const libraryFor = (workId: string): ReturnType<typeof workCharacters> => {
+      const cached = libraries.get(workId);
+      if (cached) return cached;
+      const library = workCharacters(this.db, projectId, workId);
+      libraries.set(workId, library);
+      return library;
+    };
     const next = structuredClone(existing.state);
     const activeDivisions = new Map(
       next.divisions
@@ -1243,6 +1354,7 @@ export class PortfolioProductionService {
       const promptText = versionById.get(adoptedBinding.promptVersionId)?.prompt ?? '';
       const activeText = extractActivePromptCharacterText(promptText);
       if (!activeText) continue;
+      const library = libraryFor(division.workId);
       const matchedChars = matchCharacterNames(activeText, library).characters;
       if (matchedChars.length === 0) continue;
       const missingChars = matchedChars.filter(

@@ -136,3 +136,14 @@
 .cmr-summary { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--fg-2); }
 .cmr-summary span { color: var(--muted); font-size: 12px; }
 .cmr-foot-actions { display: flex; align-items: center; gap: 8px; }
+.character-picker-tabs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.character-picker-tab { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--hairline); background: var(--fill); color: var(--fg-2); font-size: 12px; font-weight: 500; cursor: pointer; }
+.character-picker-tab:hover { color: var(--fg); border-color: var(--meta); }
+.character-picker-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.character-picker-tab span:last-child { font-size: 11px; opacity: 0.8; }
+.character-picker-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.character-picker-toolbar .input { flex: 1 1 220px; min-width: 0; }
+.character-picker-empty { display: grid; place-items: center; gap: 10px; min-height: 140px; padding: 20px; border: 1px dashed var(--hairline); border-radius: 12px; text-align: center; }
+.character-picker-badges { display: flex; gap: 4px; flex-wrap: wrap; }
+.character-picker-badges .tag { font-size: 10.5px; padding: 1px 6px; }
+.character-picker-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }

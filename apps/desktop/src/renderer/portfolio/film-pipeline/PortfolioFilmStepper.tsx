@@ -2,13 +2,19 @@ import './film-pipeline.css';
 export type FilmPipelineStep = 'AUDIO' | 'STORYBOARD' | 'SHOOT' | 'DAILIES' | 'ASSEMBLY';
 export type FilmShootingMode = 'single' | 'multi';
 const MODE_STORAGE_PREFIX = 'hairuibo:film-shooting-mode:';
-export function loadFilmShootingMode(workId: string | null | undefined): FilmShootingMode {
-  if (!workId || typeof window === 'undefined') return 'single';
+export function loadFilmShootingMode(
+  workId: string | null | undefined,
+  workKind?: 'MOVIE' | 'SHORT_DRAMA',
+): FilmShootingMode {
+  if (workKind === 'SHORT_DRAMA') return 'single';
+  const fallback: FilmShootingMode = workKind === 'MOVIE' ? 'multi' : 'single';
+  if (!workId || typeof window === 'undefined') return fallback;
   try {
     const raw = window.localStorage.getItem(`${MODE_STORAGE_PREFIX}${workId}`);
-    return raw === 'multi' ? 'multi' : 'single';
+    if (raw === 'single' || raw === 'multi') return raw;
+    return fallback;
   } catch {
-    return 'single';
+    return fallback;
   }
 }
 export function saveFilmShootingMode(

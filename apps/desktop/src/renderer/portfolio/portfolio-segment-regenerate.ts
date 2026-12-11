@@ -108,7 +108,7 @@ export async function resolvePortfolioSegmentScriptTask(input: {
   const actTitle = prodDiv?.parentActId
     ? uiState.sources?.divisions.find((div) => div.id === prodDiv.parentActId)?.title
     : undefined;
-  const segSeconds = Math.min(30, Math.max(5, round1(input.segment.durationSeconds)));
+  const segSeconds = Math.min(30, Math.max(3, round1(input.segment.durationSeconds)));
   return {
     storyId: input.workId,
     scriptId: matched.scriptId,
@@ -138,6 +138,8 @@ export async function regeneratePortfolioSegmentInPlace(input: {
   divisionKind: 'SCENE' | 'EPISODE';
   divisionTitle: string;
   segment: PortfolioSegment;
+  portfolioShotId?: string;
+  skipAutoAdopt?: boolean;
   direction?: string;
   onStatus?: (message: string) => void;
 }): Promise<RegenerateSegmentResult> {
@@ -149,6 +151,8 @@ export async function regeneratePortfolioSegmentInPlace(input: {
     divisionKind,
     divisionTitle,
     segment,
+    portfolioShotId,
+    skipAutoAdopt = false,
     direction = '',
     onStatus,
   } = input;
@@ -181,7 +185,14 @@ export async function regeneratePortfolioSegmentInPlace(input: {
   const matchedScriptId = matchedScript?.scriptId;
   const matchedHeadingId = matchedScript?.sceneHeadingBlockId;
   const state = workspaceView.state;
-  const segSeconds = Math.min(30, Math.max(3, round1(segment.durationSeconds)));
+  const uiSnapshot = store.getState();
+  const targetShot = portfolioShotId
+    ? uiSnapshot.production?.state.shots.find(
+        (sh) => sh.shotId === portfolioShotId && sh.state === 'ACTIVE',
+      )
+    : undefined;
+  const rawSegDuration = targetShot?.coverageDurationSec ?? segment.durationSeconds;
+  const segSeconds = Math.min(30, Math.max(3, round1(rawSegDuration)));
   const currentPrompt = store.getState().segmentView?.prompt.bindings
     .find((item) => item.adopted)
     ?.version?.prompt?.trim();
@@ -191,12 +202,22 @@ export async function regeneratePortfolioSegmentInPlace(input: {
   delete baseControls.overwriteExistingSegments;
   baseControls.targetDuration = segSeconds;
   baseControls.maxSegmentSeconds = Math.min(30, Math.max(5, Math.ceil(segSeconds)));
-  const uiSnapshot = store.getState();
   const explicitSegBindings = (uiSnapshot.production?.state.characterBindings ?? []).filter(
     (item) => item.segmentId === segment.id && item.state !== 'ARCHIVED' && item.usage !== '本场出场',
   );
   let scopedCharacters: PromptCharacterSelection[] = state.selection.characters;
-  if (explicitSegBindings.length > 0) {
+  if (Array.isArray(targetShot?.targetCharacterIds)) {
+    const existingByChar = new Map(
+      state.selection.characters.map((item) => [item.characterId, item.stateId]),
+    );
+    const segByChar = new Map(
+      explicitSegBindings.map((item) => [item.characterId, item.stateId]),
+    );
+    scopedCharacters = targetShot.targetCharacterIds.map((characterId) => {
+      const stateId = segByChar.get(characterId) ?? existingByChar.get(characterId);
+      return { characterId, ...(stateId ? { stateId } : {}) };
+    });
+  } else if (explicitSegBindings.length > 0) {
     const seen = new Set<string>();
     const existingByChar = new Map(
       state.selection.characters.map((item) => [item.characterId, item.stateId]),
@@ -249,6 +270,7 @@ export async function regeneratePortfolioSegmentInPlace(input: {
           sceneHeadingBlockId: matchedHeadingId,
           portfolioUnit: { id: divisionId, kind: divisionKind },
           portfolioSegmentId: segment.id,
+          ...(portfolioShotId ? { portfolioShotId } : {}),
           direction: direction.trim(),
         },
       }
@@ -263,6 +285,7 @@ export async function regeneratePortfolioSegmentInPlace(input: {
           text: [
             divisionTitle || '当前场次',
             `第 ${segment.order + 1} 段（目标时长 ${segSeconds} 秒）`,
+            targetShot ? `机位：${targetShot.label}（${targetShot.coverageRole ?? 'SETUP'}）` : '',
             currentPrompt ? `参考现有提示词重新优化：\n${currentPrompt.slice(0, 600)}` : '',
             direction.trim() ? `本次调整要求：${direction.trim()}` : '',
           ]
@@ -270,7 +293,11 @@ export async function regeneratePortfolioSegmentInPlace(input: {
             .join('\n'),
         },
       };
-  onStatus?.(`正在重新生成第 ${segment.order + 1} 段（${segSeconds} 秒）提示词…`);
+  onStatus?.(
+    targetShot
+      ? `正在生成节拍 ${segment.order + 1} · ${targetShot.label}（${segSeconds} 秒）提示词…`
+      : `正在重新生成第 ${segment.order + 1} 段（${segSeconds} 秒）提示词…`,
+  );
   let latestView: PromptWorkspaceView = await window.hairuiboAPI.promptWorkspace.GENERATE({
     projectId: project.projectId,
     sessionId: project.sessionId,
@@ -292,21 +319,23 @@ export async function regeneratePortfolioSegmentInPlace(input: {
           .filter((ver) => latestView.state.history.origins[ver.id]?.resultId === resultId)
           .map((ver) => ver.id)
       : latestView.state.history.core.versions.slice(-1).map((ver) => ver.id);
-    if (typeof store.refreshStructure === 'function') {
+    if (!skipAutoAdopt && typeof store.refreshStructure === 'function') {
       await store.refreshStructure();
     }
-    try {
-      window.dispatchEvent(new Event(PROMPT_WORKSPACE_EXTERNAL_EVENT));
-      emitPortfolioPromptImported({
-        projectId: project.projectId,
-        workId,
-        divisionId,
-        ...(divisionTitle ? { divisionTitle } : {}),
-        segmentId: segment.id,
-        segmentCount: 1,
-      });
-    } catch {
-      // ignore in restricted environments
+    if (!skipAutoAdopt) {
+      try {
+        window.dispatchEvent(new Event(PROMPT_WORKSPACE_EXTERNAL_EVENT));
+        emitPortfolioPromptImported({
+          projectId: project.projectId,
+          workId,
+          divisionId,
+          ...(divisionTitle ? { divisionTitle } : {}),
+          segmentId: segment.id,
+          segmentCount: 1,
+        });
+      } catch {
+        // ignore in restricted environments
+      }
     }
     return {
       kind: 'fill',
@@ -353,6 +382,14 @@ export async function regeneratePortfolioSegmentInPlace(input: {
     : latestView.state.history.core.versions.slice(-1).map((ver) => ver.id);
   if (versionIds.length === 0) {
     throw new Error('未能编译出可用的新提示词版本，请重试。');
+  }
+  if (skipAutoAdopt) {
+    return {
+      kind: 'bind',
+      ...(resultId ? { resultId } : {}),
+      versionIds,
+      hadAdopted,
+    };
   }
   const canFill = Boolean(
     matchedHeadingId &&

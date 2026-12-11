@@ -15,6 +15,7 @@ import { registerAssetMediaProtocol } from './ipc/asset-media-protocol';
 import { attachWorldMapV2ExitGuard } from './world-map-v2-host/handlers';
 import { registerComfyHandlers } from './comfyui/comfy-handlers';
 import { registerExecutionHandlers } from './execution/execution-handlers';
+import { registerTelaHandlers } from './tela/tela-handlers';
 import { sweepDirectorCoreTemp } from './director-core-temp';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -22,7 +23,7 @@ import { registerAgentEntry } from './agent/runtime';
 import { resolveAppUserDataPath, setActiveStorageLocation } from './storage-location';
 const resolvedStorage = resolveAppUserDataPath({
   envUserData: process.env['HAIRUIBO_AGENT_USER_DATA'],
-  isPackaged: app.isPackaged && process.platform !== 'darwin',
+  isPackaged: app.isPackaged,
   exePath: app.getPath('exe'),
   defaultUserData: app.getPath('userData'),
 });
@@ -50,7 +51,10 @@ function attachComfyUi(window: BrowserWindow): void {
           ? contents.loadURL(`${devServer}/comfy-overlay.html`)
           : contents.loadFile(join(__dirname, '..', 'renderer', 'comfy-overlay.html')),
     },
-    (runtime, overlay) => registerExecutionHandlers(window, runtime, overlay),
+    (runtime, overlay, colabService) => {
+      registerExecutionHandlers(window, runtime, overlay);
+      registerTelaHandlers(window, colabService);
+    },
   );
 }
 declareReferenceLibraryScheme(protocol);
@@ -59,9 +63,7 @@ if (!gotTheLock) {
   app.quit();
 }
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    app.quit();
-  }
+  app.quit();
 });
 app.on('second-instance', () => {
   const win = BrowserWindow.getAllWindows()[0];
@@ -97,11 +99,4 @@ void app.whenReady().then(() => {
     })
     .finally(() => attachComfyUi(createMainWindow()));
   void sweepDirectorCoreTemp();
-  app.on('activate', () => {
-    const win = BrowserWindow.getAllWindows()[0];
-    if (win) revealMainWindow(win);
-    else {
-      attachComfyUi(createMainWindow());
-    }
-  });
 });

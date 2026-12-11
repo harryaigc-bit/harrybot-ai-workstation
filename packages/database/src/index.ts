@@ -24,6 +24,7 @@ export type {
 export { MigrationRunner } from './migrations/migration-runner';
 export type { MigrationRunnerOptions } from './migrations/migration-runner';
 export { getMigrationsForScope, getAllBuiltinMigrations } from './migrations/builtin-migrations';
+export { remapSeriesBibleRowIds } from './migrations/m21-work-series-bible-migration';
 export { ensurePerformanceIndexes } from './migrations/performance-indexes';
 export { RepositoryBase } from './repositories/repository-base';
 export type { BaseEntity, FindManyOptions, FindManyResult } from './repositories/repository-base';

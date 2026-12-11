@@ -494,6 +494,7 @@ export interface HairuiboAgentApi {
     listener: (change: {
       projectId: string;
       module: string;
+      modules?: readonly string[];
       action: string;
       storyId?: string;
     }) => void,

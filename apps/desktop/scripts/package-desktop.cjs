@@ -119,12 +119,21 @@ function parseArgs(argv) {
   return args;
 }
 
+function assertSupportedPlatform(platform) {
+  if (platform !== 'win32' && platform !== 'linux') {
+    throw new PackagingError(
+      'Unsupported platform: Harrybot AI Workstation only supports win32 and linux.',
+    );
+  }
+}
+
 /**
  * Resolve and check the inputs. The knowledge bundle comes from the sealed pack when the caller supplies
  * one, otherwise from the bundle the repository ships (`resources/facs-knowledge/runtime-bundle`). Either
  * way it is validated by the real loader before and after it is copied. No download.
  */
 function resolveInputs({ argv, env, desktopDir = DESKTOP_DIR, platform = process.platform }) {
+  assertSupportedPlatform(platform);
   const args = parseArgs(argv);
   const outDir = path.resolve(
     args.out ?? path.join(desktopDir, 'release', `hairuibo-desktop-${platform}-${process.arch}`),
@@ -210,6 +219,7 @@ function checkPackagedLayout(
   outDir,
   { platform = process.platform, nodeAbi = process.versions.modules } = {},
 ) {
+  assertSupportedPlatform(platform);
   const problems = [];
   const need = (rel) => {
     if (!fs.existsSync(path.join(outDir, ...rel.split('/')))) problems.push(`missing: ${rel}`);
@@ -249,7 +259,6 @@ function checkPackagedLayout(
   need('resources/app/resources/facs-head/correctives.json');
   need('resources/app/resources/icons/Hairuibote_H_centered_icon.ico');
   need('resources/app/resources/icons/hairuibo-window-256.png');
-  if (platform === 'darwin') need('resources/app/resources/icons/Hairuibote_H_centered_icon.icns');
   for (const rel of BUNDLED_SKILL_FILES) {
     if (platform !== 'win32') need(`resources/app/resources/skills/${BUNDLED_SKILL_NAME}/${rel}`);
     need(`resources/skills/${BUNDLED_SKILL_NAME}/${rel}`);
@@ -440,6 +449,7 @@ function createShortcut(outDir, exeName, shortcutDir = outDir) {
 }
 
 function main() {
+  assertSupportedPlatform(process.platform);
   const inputs = resolveInputs({ argv: process.argv.slice(2), env: process.env });
   const { sealedPackDir, shippedBundleDir, outDir } = inputs;
   const stagingDir = path.join(path.dirname(outDir), `.staging-${path.basename(outDir)}`);
@@ -508,12 +518,7 @@ function main() {
     console.log('[package] assembling the distribution');
     copyDir(path.dirname(electronExe), outDir);
     const exeName = process.platform === 'win32' ? 'Hairuibo.exe' : 'Hairuibo';
-    const electronBinaryName =
-      process.platform === 'win32'
-        ? 'electron.exe'
-        : process.platform === 'darwin'
-          ? 'Electron'
-          : 'electron';
+    const electronBinaryName = process.platform === 'win32' ? 'electron.exe' : 'electron';
     fs.renameSync(path.join(outDir, electronBinaryName), path.join(outDir, exeName));
     fs.rmSync(path.join(outDir, 'resources', 'default_app.asar'), { force: true });
 

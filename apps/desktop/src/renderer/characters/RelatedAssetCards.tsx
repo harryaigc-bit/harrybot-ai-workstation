@@ -1,6 +1,10 @@
 import { characterStateScope } from './character-state-scope';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { WorkEntryLibraryDto } from '@hairuibo/ipc-contracts';
+import type {
+  PortfolioAssetCategoryKind,
+  PortfolioAssetMeta,
+  WorkEntryLibraryDto,
+} from '@hairuibo/ipc-contracts';
 import { Dialog } from '../shell/Dialog';
 import { ConfirmDialog } from '../shell/DialogKit';
 import { useFeedback } from '../shell/FeedbackProvider';
@@ -221,28 +225,56 @@ function reconcileCards(
   }
   return cards;
 }
+type CharacterPickerTab = 'ALL' | PortfolioAssetCategoryKind;
+const PICKER_CATEGORY_TABS: readonly { readonly id: CharacterPickerTab; readonly label: string }[] = [
+  { id: 'ALL', label: '全部' },
+  { id: 'COSTUME', label: '服装' },
+  { id: 'PROP', label: '道具' },
+  { id: 'SCENE', label: '场景' },
+  { id: 'CHARACTER', label: '角色' },
+  { id: 'OTHER', label: '项目素材' },
+];
+const PICKER_KIND_LABELS: Readonly<Record<PortfolioAssetCategoryKind, string>> = {
+  CHARACTER: '角色',
+  SCENE: '场景',
+  PROP: '道具',
+  COSTUME: '服装',
+  OTHER: '素材',
+};
 interface PickerAssetOption {
   readonly assetId: string;
   readonly name: string;
   readonly versionId: string | null;
   readonly mimeType: string | null;
+  readonly kind: PortfolioAssetCategoryKind;
+  readonly ownerName?: string;
+  readonly stateName?: string;
+  readonly entryId?: string;
 }
 function RelatedAssetPickerDialog({
   projectId,
   cardRole,
+  slotLabel,
+  readOnly = false,
   onPick,
+  onImportExternal,
   onClose,
 }: {
   readonly projectId: string;
   readonly cardRole: string;
+  readonly slotLabel: string;
+  readonly readOnly?: boolean;
   readonly onPick: (assetId: string) => Promise<void>;
+  readonly onImportExternal: () => void;
   readonly onClose: () => void;
 }): React.ReactElement {
   const [options, setOptions] = useState<readonly PickerAssetOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [picking, setPicking] = useState(false);
+  const [tab, setTab] = useState<CharacterPickerTab>('ALL');
   const [search, setSearch] = useState('');
   const [err, setErr] = useState<string | null>(null);
+  const isAudioCard = cardRole === 'VOICE_SAMPLE';
   useEffect(() => {
     let alive = true;
     const api = window.hairuiboAPI;
@@ -252,16 +284,36 @@ function RelatedAssetPickerDialog({
       return undefined;
     }
     setLoading(true);
-    const assetType = cardRole === 'VOICE_SAMPLE' ? 'AUDIO' : 'IMAGE';
+    const assetType = isAudioCard ? 'AUDIO' : 'IMAGE';
     void (async () => {
       try {
-        const listed = await api.listAssets({
-          projectId,
-          filter: { type: assetType, lifecycleState: 'ACTIVE' },
-          limit: 120,
-        });
+        const [listed, portfolioView] = await Promise.all([
+          api.listAssets({
+            projectId,
+            filter: { type: assetType, lifecycleState: 'ACTIVE' },
+            limit: 120,
+          }),
+          !isAudioCard && typeof api.portfolio?.LOAD === 'function'
+            ? (async () => {
+                try {
+                  const ctx = await api.getCurrentProjectContext?.();
+                  return await api.portfolio.LOAD({
+                    projectId,
+                    sessionId: ctx?.sessionId ?? '',
+                    requestId: crypto.randomUUID(),
+                    revision: 0,
+                  });
+                } catch {
+                  return null;
+                }
+              })()
+            : Promise.resolve(null),
+        ]);
+        const metaMap: Readonly<Record<string, PortfolioAssetMeta>> =
+          portfolioView?.sources.assetMeta ?? {};
         const details = await Promise.all(
           listed.assets.map(async (item): Promise<PickerAssetOption | null> => {
+            const meta = metaMap[item.assetId];
             try {
               const full = await api.getAsset({ projectId, assetId: item.assetId });
               if (full.deletedAt !== null) return null;
@@ -270,6 +322,10 @@ function RelatedAssetPickerDialog({
                 name: full.name,
                 versionId: full.currentVersionId,
                 mimeType: full.mimeType,
+                kind: meta?.kind ?? 'OTHER',
+                ...(meta?.ownerName ? { ownerName: meta.ownerName } : {}),
+                ...(meta?.stateName ? { stateName: meta.stateName } : {}),
+                ...(meta?.entryId ? { entryId: meta.entryId } : {}),
               };
             } catch {
               return {
@@ -277,6 +333,10 @@ function RelatedAssetPickerDialog({
                 name: item.name,
                 versionId: null,
                 mimeType: assetType === 'AUDIO' ? 'audio/wav' : 'image/png',
+                kind: meta?.kind ?? 'OTHER',
+                ...(meta?.ownerName ? { ownerName: meta.ownerName } : {}),
+                ...(meta?.stateName ? { stateName: meta.stateName } : {}),
+                ...(meta?.entryId ? { entryId: meta.entryId } : {}),
               };
             }
           }),
@@ -293,31 +353,101 @@ function RelatedAssetPickerDialog({
     return () => {
       alive = false;
     };
-  }, [projectId, cardRole]);
+  }, [projectId, isAudioCard]);
+  const tabCounts = useMemo(() => {
+    const counts: Record<CharacterPickerTab, number> = {
+      ALL: options.length,
+      CHARACTER: 0,
+      SCENE: 0,
+      PROP: 0,
+      COSTUME: 0,
+      OTHER: 0,
+    };
+    for (const opt of options) {
+      counts[opt.kind] += 1;
+    }
+    return counts;
+  }, [options]);
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return q === '' ? options : options.filter((opt) => opt.name.toLowerCase().includes(q));
-  }, [options, search]);
+    return options.filter((opt) => {
+      if (!isAudioCard && tab !== 'ALL' && opt.kind !== tab) return false;
+      if (!q) return true;
+      return [opt.name, opt.ownerName, opt.stateName]
+        .filter(Boolean)
+        .some((text) => text!.toLowerCase().includes(q));
+    });
+  }, [options, isAudioCard, tab, search]);
   return (
     <Dialog
-      title="从项目素材库关联"
+      title={`选择或导入${slotLabel}${isAudioCard ? '音频' : '图片'}`}
+      lead="可直接从当前项目素材库挑选，或导入电脑中的外部图片文件。"
       wide
+      dismissible
       busy={picking}
       dataOdId="character-related-asset-picker"
       onClose={onClose}
       footer={
-        <button type="button" className="btn btn-secondary" onClick={onClose}>
-          取消
-        </button>
+        <div className="character-picker-foot">
+          {!readOnly && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={picking}
+              onClick={() => {
+                onClose();
+                onImportExternal();
+              }}
+            >
+              <Icon name="upload" size={14} />
+              导入外部文件
+            </button>
+          )}
+          <button type="button" className="btn btn-secondary" onClick={onClose}>
+            取消
+          </button>
+        </div>
       }
     >
-      <div className="field">
+      {!isAudioCard && (
+        <div className="character-picker-tabs" role="tablist" aria-label="素材分类">
+          {PICKER_CATEGORY_TABS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === item.id}
+              className={`character-picker-tab${tab === item.id ? ' active' : ''}`}
+              onClick={() => setTab(item.id)}
+            >
+              <span>{item.label}</span>
+              <span>{tabCounts[item.id]}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="character-picker-toolbar">
         <input
           className="input"
-          placeholder="搜索素材名称（如道具、服装、声纹）…"
+          placeholder={`搜索${isAudioCard ? '音频' : '素材、道具、服装或状态'}名称…`}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
+        {!readOnly && (
+          <button
+            type="button"
+            className="btn btn-secondary"
+            data-od-id="character-picker-import-external"
+            disabled={picking}
+            onClick={() => {
+              onClose();
+              onImportExternal();
+            }}
+          >
+            <Icon name="upload" size={14} />
+            导入外部文件
+          </button>
+        )}
       </div>
       {err && (
         <div className="pstate bad" role="alert">
@@ -327,7 +457,22 @@ function RelatedAssetPickerDialog({
       {loading ? (
         <p className="lead">正在加载项目素材…</p>
       ) : filtered.length === 0 ? (
-        <p className="lead">未找到匹配的{cardRole === 'VOICE_SAMPLE' ? '音频' : '图片'}素材。</p>
+        <div className="character-picker-empty">
+          <p className="lead">未找到匹配的{isAudioCard ? '音频' : '图片'}素材。</p>
+          {!readOnly && (
+            <button
+              type="button"
+              className="btn btn-primary sm"
+              onClick={() => {
+                onClose();
+                onImportExternal();
+              }}
+            >
+              <Icon name="upload" size={14} />
+              从外部导入{isAudioCard ? '音频' : '图片'}
+            </button>
+          )}
+        </div>
       ) : (
         <div className="character-picker-grid">
           {filtered.map((opt) => (
@@ -354,7 +499,13 @@ function RelatedAssetPickerDialog({
                   label={opt.name}
                 />
               </div>
-              <span title={opt.name}>{opt.name}</span>
+              <span title={opt.name}>{opt.ownerName || opt.name}</span>
+              {!isAudioCard && (opt.kind !== 'OTHER' || opt.stateName) && (
+                <div className="character-picker-badges">
+                  <span className="tag">{PICKER_KIND_LABELS[opt.kind]}</span>
+                  {opt.stateName && <span className="tag">{opt.stateName}</span>}
+                </div>
+              )}
             </button>
           ))}
         </div>
@@ -853,6 +1004,14 @@ export function RelatedAssetCards({
       }
     : null;
   const pickingCard = pickingCardId ? cards.find((c) => c.id === pickingCardId) ?? null : null;
+  const pickingSlot = pickingCard
+    ? IMAGE_TYPES.find((type) => type.role === pickingCard.role) ??
+      ASSET_SLOTS.find((type) => type.role === pickingCard.role) ?? {
+        label: pickingCard.role,
+        role: pickingCard.role,
+        icon: 'image' as const,
+      }
+    : null;
   return (
     <section className="character-related-section" aria-label="关联资产">
       <div className="character-assets-heading">
@@ -1042,7 +1201,7 @@ export function RelatedAssetCards({
                       ? `查看${card.label ?? slot.label}说明`
                       : `导入${slot.label}图片`
                 }
-                onClick={() => (canOpenDetail ? setDetailCardId(card.id) : importImage(card))}
+                onClick={() => (canOpenDetail ? setDetailCardId(card.id) : setPickingCardId(card.id))}
               >
                 {displayAsset ? (
                   <>
@@ -1116,7 +1275,7 @@ export function RelatedAssetCards({
                     disabled={disabled}
                     aria-label={`替换${held.name}`}
                     title="替换图片"
-                    onClick={() => importImage(card)}
+                    onClick={() => setPickingCardId(card.id)}
                   >
                     <Icon name="upload" size={14} />
                   </button>
@@ -1242,11 +1401,14 @@ export function RelatedAssetCards({
         <RelatedAssetPickerDialog
           projectId={projectId}
           cardRole={pickingCard.role}
+          slotLabel={pickingCard.label ?? pickingSlot?.label ?? '关联资产'}
+          readOnly={readOnly}
           onPick={(assetId) =>
             bindExistingAsset(pickingCard, assetId).catch((failure) =>
               toast(failure instanceof Error ? failure.message : describeIpcError(failure)),
             )
           }
+          onImportExternal={() => importImage(pickingCard)}
           onClose={() => setPickingCardId(null)}
         />
       )}

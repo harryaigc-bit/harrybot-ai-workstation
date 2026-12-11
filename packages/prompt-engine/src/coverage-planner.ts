@@ -83,7 +83,7 @@ function resolveEffectiveSetupMaxSeconds(input: PlanCoverageInput): number {
     input.generationMode,
   );
   if (typeof input.maxSegmentSeconds === 'number' && Number.isFinite(input.maxSegmentSeconds)) {
-    const clampedReq = Math.min(30, Math.max(5, Math.round(input.maxSegmentSeconds)));
+    const clampedReq = Math.min(30, Math.max(4, Number(input.maxSegmentSeconds.toFixed(1))));
     return Math.min(clampedReq, modelCap);
   }
   return modelCap;
@@ -114,11 +114,11 @@ function buildCoveragePrompt(
     `Scene source:\n${body}`,
     '',
     'Hard Rules:',
-    `1. Split the scene into dramatic Beats ("beats"). Each Beat has "durationSeconds" (5..30) and 2 to 4 overlapping camera Setups ("setups").`,
-    `2. Every Setup's "coverageDurationSec" MUST be > 0 and <= ${effectiveMaxSeconds} seconds (hard cap for model ${input.targetModel} / ${input.generationMode}).`,
-    `3. Each Beat MUST include at least one "MASTER" or "WIDE" Setup starting at coverageStartOffsetSec=0 and covering at least ${effectiveMaxSeconds}s (or full Beat duration if Beat <= ${effectiveMaxSeconds}s).`,
-    '4. For every Setup: coverageStartOffsetSec >= 0 and coverageStartOffsetSec + coverageDurationSec <= beat.durationSeconds.',
-    '5. Respect 180-degree axis continuity: within the SAME Beat, NEVER combine contradictory "LEFT" and "RIGHT" axisSide values (use consistent LEFT, consistent RIGHT, or NEUTRAL).',
+    `1. Split the scene into dramatic Beats ("beats"). Each Beat has "durationSeconds" (4..${effectiveMaxSeconds}s, MUST NOT exceed ${effectiveMaxSeconds}s so the MASTER camera covers 100% of the Beat). If a dialogue block exceeds ${effectiveMaxSeconds}s, split it into consecutive Beats.`,
+    `2. Each Beat has 2 to 4 overlapping camera Setups ("setups"). Every Setup's "coverageDurationSec" MUST be > 0 and <= ${effectiveMaxSeconds} seconds (hard cap for model ${input.targetModel} / ${input.generationMode}).`,
+    '3. Each Beat MUST include at least one "MASTER" or "WIDE" Setup (e.g. CAM_A, 28-35mm) starting at coverageStartOffsetSec=0 with coverageDurationSec EQUAL to beat.durationSeconds (100% full Beat coverage as editing spine and continuous sync audio).',
+    '4. Add 1 to 3 sub-setups per Beat (e.g. CAM_B/CAM_C/CAM_D with coverageRole OTS / MCU / CU / REACTION / INSERT) covering key dialogue exchanges, reaction beats, or prop details at [coverageStartOffsetSec, coverageDurationSec] (coverageStartOffsetSec >= 0 and coverageStartOffsetSec + coverageDurationSec <= beat.durationSeconds), with lensMm and targetCharacterNames so total raw footage SUM(setup.coverageDurationSec) is roughly 2.2x to 3.8x of totalSeconds.',
+    '5. Respect 180-degree axis continuity: "axisSide" represents WHICH SIDE OF THE 180-DEGREE LINE THE CAMERA IS PLACED ON (NOT which direction a character faces). For shot/reverse-shot (正反打 / OTS / CU / REACTION) setups inside the SAME Beat, all cameras stay on the SAME side of the line and MUST share the same axisSide (all "LEFT" or all "RIGHT", or "NEUTRAL" for neutral/insert angles). NEVER mix "LEFT" and "RIGHT" within the same Beat.',
     '6. Optional "lensMm" must be an integer/number between 12 and 300.',
   ];
   if (input.explicitSeconds !== undefined) {
@@ -176,8 +176,13 @@ function validateCoverageReply(
   for (const [beatIdx, item] of rawBeats.entries()) {
     if (!isRecord(item)) return `beat ${beatIdx + 1} must be an object.`;
     const duration = item['durationSeconds'];
-    if (typeof duration !== 'number' || !Number.isFinite(duration) || duration < 5 || duration > 30) {
-      return `beat ${beatIdx + 1}: durationSeconds must be between 5 and 30.`;
+    if (
+      typeof duration !== 'number' ||
+      !Number.isFinite(duration) ||
+      duration < 4 ||
+      duration > effectiveMaxSeconds + 1e-6
+    ) {
+      return `beat ${beatIdx + 1}: durationSeconds must be between 4 and ${effectiveMaxSeconds}.`;
     }
     const rawSetups = item['setups'];
     if (!Array.isArray(rawSetups) || rawSetups.length < 2 || rawSetups.length > 4) {
@@ -226,7 +231,7 @@ function validateCoverageReply(
       if (
         (role === 'MASTER' || role === 'WIDE') &&
         offset <= 0.01 &&
-        dur >= Math.min(duration, effectiveMaxSeconds) - 1e-6
+        Math.abs(dur - duration) <= 0.1
       ) {
         hasMasterCoverage = true;
       }
@@ -275,6 +280,14 @@ function validateCoverageReply(
   const sum = beats.reduce((acc, b) => acc + b.durationSeconds, 0);
   if (Math.abs(sum - total) > 0.5) {
     return `beat durations sum to ${sum}, expected ${total}.`;
+  }
+  const rawTotal = beats.reduce(
+    (acc, b) => acc + b.setups.reduce((sAcc, st) => sAcc + st.coverageDurationSec, 0),
+    0,
+  );
+  const ratio = sum > 0 ? rawTotal / sum : 0;
+  if (ratio < 1.8 - 1e-6 || ratio > 4.2 + 1e-6) {
+    return `total raw coverage duration ratio is ${ratio.toFixed(2)}x, expected between 2.0x and 4.0x (adjust sub-setup durations).`;
   }
   return {
     totalSeconds: Number(total.toFixed(3)),

@@ -5,13 +5,11 @@ import type {
   WorkflowTemplateInspection,
 } from '@hairuibo/ipc-contracts';
 import type { WorkflowSourceCatalog } from '@hairuibo/workflow-domain';
-export type WorkflowViewId =
-  | 'overview'
+export type WorkflowViewId = 'overview' | 'stream' | 'comfy';
+export type LegacyWorkflowViewId =
   | 'mcp-log'
   | 'production'
   | 'resources'
-  | 'comfy';
-export type LegacyWorkflowViewId =
   | 'assistant'
   | 'tasks'
   | 'colab'
@@ -25,13 +23,10 @@ export const VIEW_ROWS: readonly {
   readonly label: string;
   readonly icon: 'chat' | 'workflow' | 'cube' | 'sliders' | 'download' | 'layers' | 'clock';
   readonly odId: string;
-  readonly group: 'orchestrate' | 'resources';
 }[] = [
-  { id: 'overview', label: '全局总览', icon: 'workflow', odId: 'wf-nav-overview', group: 'orchestrate' },
-  { id: 'mcp-log', label: '协作记录', icon: 'clock', odId: 'wf-nav-mcp-log', group: 'orchestrate' },
-  { id: 'production', label: '生产执行', icon: 'layers', odId: 'wf-nav-production', group: 'orchestrate' },
-  { id: 'resources', label: '算力与接口', icon: 'sliders', odId: 'wf-nav-resources', group: 'resources' },
-  { id: 'comfy', label: 'ComfyUI 工作流', icon: 'cube', odId: 'wf-nav-comfy', group: 'resources' },
+  { id: 'overview', label: '制片全景沙盘', icon: 'workflow', odId: 'wf-nav-overview' },
+  { id: 'stream', label: '任务与协作流', icon: 'clock', odId: 'wf-nav-stream' },
+  { id: 'comfy', label: 'ComfyUI 工作流包', icon: 'cube', odId: 'wf-nav-comfy' },
 ];
 export const MODE_NAMES: Readonly<Record<string, string>> = {
   t2v: '文生视频',

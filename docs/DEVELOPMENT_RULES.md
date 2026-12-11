@@ -36,10 +36,6 @@ node apps/desktop/scripts/package-desktop.cjs --out <独立的解包输出目录
 
 在 Ubuntu x64 环境运行 `pnpm --filter @hairuibo/desktop package:linux`。解包应用通过验证后，AppImage 和 Debian `.deb` 会生成在 `apps/desktop/release/linux-artifacts/`。Linux 语音生成需要 Kokoro 引擎。
 
-### macOS
-
-在与目标架构一致的 Mac 上运行 `pnpm --filter @hairuibo/desktop package:mac`。DMG 和 ZIP 会生成在 `apps/desktop/release/mac-artifacts-<架构>/`。此命令用于自行构建。正式发布提供 Windows x64 与 Linux x64 安装包。[macOS 构建说明](BUILD_MACOS.md)
-
 ## 发布到 GitHub
 
 以 `main` 为共同发布源码。在 GitHub Actions 运行 Desktop release 后，Windows x64 和 Linux x64 分别在原生环境构建并检查 SQLite 可用性。全部产物齐全且 SHA-256 与 GitHub 一致后，发布到同一个 `v<版本>` Release。应用按版本号在对应系统和处理器架构的安装包中挑选可用的最新版本。旧 `v<版本>-linux` 预发布只对 Linux 检查可见。

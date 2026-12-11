@@ -27,6 +27,7 @@ import {
 import type { ReferenceLibrary } from '../reference-library/reference-library';
 import { AgentError, creativeRunBriefSchema as begin } from './contracts';
 import { invokeCreativeWork } from './creative-work';
+import { queueProjectMutation } from '../ipc/project-mutation-queue';
 const jobId = z.string().uuid();
 const text = (limit: number) => z.string().trim().min(1).max(limit);
 const ledgerFields = z.record(text(100), text(220)).refine((value) => Object.keys(value).length <= 18);
@@ -555,25 +556,45 @@ export async function invokeCreativeRun(
   db: Database.Database, projectId: string, ownerId: string, readOnly: boolean, raw: Record<string, unknown>,
   library?: ReferenceLibrary | null, localDriver?: CreativeAutoDriver,
 ): Promise<CreativeRunResult> {
-  if (!db.open || db.memory || db.inTransaction) throw new AgentError('GEMINI_RUN_INVALID', '创作任务需要已打开的独立项目数据库。');
-  return new Promise((resolve, reject) => {
+  return runCreativeWorker(db, projectId, ownerId, readOnly, { raw, localDriver }, library);
+}
+
+export function invokeCreativeWorkInWorker(
+  db: Database.Database, projectId: string, ownerId: string, readOnly: boolean,
+  tool: string, raw: Record<string, unknown>, library: ReferenceLibrary | null, check: () => void,
+): Promise<unknown> {
+  return runCreativeWorker(db, projectId, ownerId, readOnly, { tool, raw }, library, check);
+}
+
+function runCreativeWorker<T>(
+  db: Database.Database, projectId: string, ownerId: string, readOnly: boolean,
+  job: { tool?: string; raw: Record<string, unknown>; localDriver?: CreativeAutoDriver | undefined },
+  library?: ReferenceLibrary | null, check?: () => void,
+): Promise<T> {
+  return queueProjectMutation(projectId, () => new Promise<T>((resolve, reject) => {
+    check?.();
+    if (!db.open || db.memory || db.inTransaction)
+      throw new AgentError('GEMINI_RUN_INVALID', '创作任务需要已打开的独立项目数据库。');
     const worker = new Worker(join(__dirname, 'gemini-creative-worker.cjs'), { workerData: {
-      filename: db.name, projectId, ownerId, readOnly: readOnly || db.readonly, raw,
-      libraryDirectory: library?.directory, localDriver,
+      ...job, filename: db.name, projectId, ownerId, readOnly: readOnly || db.readonly,
+      libraryDirectory: library?.directory,
     } });
-    let received = false;
-    worker.once('message', (message: { result?: CreativeRunResult; error?: { code?: string; message: string; issues?: z.ZodIssue[] } }) => {
-      received = true;
+    let response: { result?: T; error?: { code?: string; message: string; issues?: z.ZodIssue[] } } | undefined;
+    let failure: unknown;
+    worker.once('message', (message: typeof response) => { response = message; });
+    worker.once('error', (error) => { failure = error; });
+    worker.once('exit', (status) => {
+      const message = response;
+      if (failure || !message || status !== 0) {
+        reject(failure ?? new Error(`创作工作线程退出（${status}）。`));
+        return;
+      }
       if (message.error) {
         const { code, message: detail, issues } = message.error;
         reject(issues ? new z.ZodError(issues) : code ? new AgentError(code, detail) : new Error(detail));
       } else resolve(message.result!);
     });
-    worker.once('error', reject);
-    worker.once('exit', (code) => {
-      if (!received) reject(new Error(`创作工作线程退出（${code}）。`));
-    });
-  });
+  }));
 }
 // The synchronous core is shared with the worker; production submissions use invokeCreativeRun.
 export function executeCreativeRun(

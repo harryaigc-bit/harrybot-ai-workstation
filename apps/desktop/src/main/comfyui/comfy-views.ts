@@ -79,6 +79,7 @@ export class ComfyViewHost {
   private probeTimer: ReturnType<typeof setInterval> | null = null;
   private modalTimer: ReturnType<typeof setInterval> | null = null;
   private modalOpen = false;
+  private layoutSeq = 0;
   private disposed = false;
   private readonly unsubscribe: () => void;
 
@@ -170,7 +171,35 @@ export class ComfyViewHost {
     return this.disposed || !this._mirror ? '' : this._mirror.webContents.getURL();
   }
 
-  layout(request: ComfyLayoutRequest): void {
+  async layout(request: ComfyLayoutRequest): Promise<string | undefined> {
+    const seq = ++this.layoutSeq;
+    const shouldCapture =
+      request.visible &&
+      request.rect !== null &&
+      request.overlayOnly === true &&
+      !this.overlayOnly &&
+      this.visible &&
+      this._mirror !== null &&
+      this.connection.view().status === 'CONNECTED';
+    let snapshotDataUrl: string | undefined;
+    if (shouldCapture) {
+      try {
+        const image = await this._mirror!.webContents.capturePage();
+        if (!image.isEmpty()) {
+          snapshotDataUrl = `data:image/jpeg;base64,${image.toJPEG(85).toString('base64')}`;
+        }
+      } catch {
+        // Ignore capture failures and still suspend the native mirror view cleanly.
+      }
+      if (this.disposed || seq !== this.layoutSeq) {
+        return undefined;
+      }
+    }
+    this.applyLayoutState(request);
+    return snapshotDataUrl;
+  }
+
+  private applyLayoutState(request: ComfyLayoutRequest): void {
     this.visible = request.visible && request.rect !== null;
     this.overlayOnly = request.overlayOnly === true;
     if (this.overlayOnly) this.modalOpen = false;

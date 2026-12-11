@@ -54,9 +54,7 @@ export function registerAppUpdates(): void {
       ? 'windows'
       : process.platform === 'linux'
         ? 'linux'
-        : process.platform === 'darwin'
-          ? 'macos'
-          : 'unsupported';
+        : 'unsupported';
   const credentialPath = join(app.getPath('userData'), 'github-update-credential.bin');
   const receipt = join(app.getPath('userData'), 'github-update-result.json');
   const mirrorPath = join(app.getPath('userData'), 'github-update-mirror.txt');
@@ -69,10 +67,9 @@ export function registerAppUpdates(): void {
       // Portable unpacked builds can use the browser release link.
     }
   }
-  const arch = platform === 'macos' && app.runningUnderARM64Translation ? 'arm64' : process.arch;
   const target: InstallerTarget | null = supported
     ? 'windows-x64'
-    : platform === 'linux' && arch === 'x64'
+    : platform === 'linux' && process.arch === 'x64'
       ? 'linux-x64'
       : null;
   const checkSupported = app.isPackaged && target !== null;

@@ -33,6 +33,7 @@ import type { ReferenceLibraryIpcResponseMap } from './reference-library';
 import type { PortfolioIpcResponseMap } from './portfolio';
 import type { WorkflowIpcResponseMap } from './workflow';
 import type { ComfyUiIpcResponseMap } from './comfyui';
+import type { TelaIpcResponseMap } from './tela';
 import type { ExecutionIpcResponseMap } from './execution';
 import type { SettingsIpcResponseMap } from './settings';
 import type { ScreenplayIpcResponseMap } from './screenplay';
@@ -44,6 +45,7 @@ import type { WritingIpcResponseMap } from './writing';
 import type { WorkspaceIpcResponseMap } from './workspace';
 import type { AssetVersionBytesIpcResponseMap } from './asset-version-bytes';
 import type { LibraryIpcResponseMap } from './library';
+import type { SeriesBibleIpcResponseMap } from './series-bible';
 export interface ProjectInfoResponse {
   readonly projectId: string;
   readonly name: string;
@@ -1098,6 +1100,7 @@ export interface IpcResponseMap
     PortfolioIpcResponseMap,
     WorkflowIpcResponseMap,
     ComfyUiIpcResponseMap,
+    TelaIpcResponseMap,
     ExecutionIpcResponseMap,
     SettingsIpcResponseMap,
     ScreenplayIpcResponseMap,
@@ -1108,7 +1111,8 @@ export interface IpcResponseMap
     WritingIpcResponseMap,
     WorkspaceIpcResponseMap,
     AssetVersionBytesIpcResponseMap,
-    LibraryIpcResponseMap {
+    LibraryIpcResponseMap,
+    SeriesBibleIpcResponseMap {
   'hairuibo:app:get-version': AppVersionInfo;
   'hairuibo:project:create': ProjectCreateResponse;
   'hairuibo:project:open': ProjectOpenResponse;

@@ -2,7 +2,9 @@ import type { ShellModuleId } from './shell-types';
 export type ShellTheme = 'light' | 'dark';
 const THEME_KEY = 'hairuibo.shell.theme';
 const LAST_MODULE_KEY = 'hairuibo.shell.lastModule';
+const LAST_RENDER_ENGINE_KEY = 'hairuibo.shell.lastRenderEngine';
 const PROJECT_MODULE_PREFIX = 'hairuibo.shell.projectModule.';
+export type RenderEnginePreference = 'comfyui' | 'tela';
 const LAST_WORKSPACE_KEY = 'hairuibo.shell.lastWorkspace';
 const U1_ORDER_KEY = 'hairuibo.shell.u1Order';
 function readStored(key: string): string | null {
@@ -31,6 +33,12 @@ export function readLastModule(valid: readonly ShellModuleId[]): ShellModuleId |
 }
 export function writeLastModule(id: ShellModuleId): void {
   writeStored(LAST_MODULE_KEY, id);
+}
+export function readLastRenderEngine(): RenderEnginePreference {
+  return readStored(LAST_RENDER_ENGINE_KEY) === 'tela' ? 'tela' : 'comfyui';
+}
+export function writeLastRenderEngine(engine: RenderEnginePreference): void {
+  writeStored(LAST_RENDER_ENGINE_KEY, engine);
 }
 export function readProjectModule(
   projectId: string,

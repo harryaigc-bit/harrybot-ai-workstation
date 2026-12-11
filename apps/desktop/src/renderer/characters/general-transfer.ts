@@ -1,6 +1,12 @@
 import { characterStateScope } from './character-state-scope';
 import { GENERAL_LIBRARY_PROJECT_ID } from '@hairuibo/ipc-contracts';
-import type { Character, CharacterActionLinkInput, CharacterIpMode, CharacterState } from '@hairuibo/shared-types';
+import {
+  withoutCharacterIpMetadata,
+  type Character,
+  type CharacterActionLinkInput,
+  type CharacterIpMode,
+  type CharacterState,
+} from '@hairuibo/shared-types';
 import { characterFrom, statesFrom } from './character-shapes';
 import { isRecord } from '../writing-desk/legacy-story-shapes';
 export interface TransferInput {
@@ -38,7 +44,6 @@ const STATE_TEXT_FIELDS = [
   'baseRelationshipNotesOverride',
   'baseVoiceReferenceOverride',
   'visualMetadata',
-  'metadata',
 ] as const;
 const GENERAL_PROFILE_KEYS = new Set([
   'gender',
@@ -49,7 +54,33 @@ const GENERAL_PROFILE_KEYS = new Set([
   'bodyTraits',
   'voiceTimbre',
 ]);
+export function sanitizeTransferredStateMetadata(
+  rawMeta: string | null,
+  toGeneral: boolean,
+): string | null {
+  const baseRaw = toGeneral ? withoutCharacterIpMetadata(rawMeta) : rawMeta;
+  if (!baseRaw) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(baseRaw);
+  } catch {
+    return null;
+  }
+  if (!isRecord(parsed)) return null;
+  const next: Record<string, unknown> = { ...parsed };
+  delete next['sceneLooks'];
+  if (isRecord(next['geminiExchangeLook'])) {
+    next['geminiExchangeLook'] = {
+      ...next['geminiExchangeLook'],
+      boundSceneRefs: [],
+      pendingSceneRefs: [],
+    };
+  }
+  return Object.keys(next).length > 0 ? JSON.stringify(next) : null;
+}
+
 function stateWrite(state: CharacterState, toGeneral: boolean): Record<string, unknown> {
+  const cleanedMetadata = sanitizeTransferredStateMetadata(state.metadata, toGeneral);
   if (toGeneral) {
     const write: Record<string, unknown> = {
       name: state.name,
@@ -57,21 +88,17 @@ function stateWrite(state: CharacterState, toGeneral: boolean): Record<string, u
       aliasesOverride: state.aliasesOverride,
       baseVoiceReferenceOverride: state.baseVoiceReferenceOverride,
       visualMetadata: state.visualMetadata,
+      metadata: cleanedMetadata,
     };
     const filteredProfile = Object.fromEntries(
       Object.entries(state.profileFields ?? {}).filter(([key]) => GENERAL_PROFILE_KEYS.has(key)),
     );
     if (Object.keys(filteredProfile).length > 0) write['profileFields'] = filteredProfile;
-    const rawMeta = isRecord(state.metadata ? (() => { try { return JSON.parse(state.metadata); } catch { return null; } })() : null)
-      ? JSON.parse(state.metadata!) as Record<string, unknown>
-      : {};
-    if (typeof rawMeta['appearanceNotes'] === 'string' && rawMeta['appearanceNotes'].trim()) {
-      write['metadata'] = JSON.stringify({ appearanceNotes: rawMeta['appearanceNotes'] });
-    }
     return write;
   }
   const write: Record<string, unknown> = { name: state.name, ageLabel: state.ageLabel };
   for (const field of STATE_TEXT_FIELDS) write[field] = state[field];
+  write['metadata'] = cleanedMetadata;
   const profile = state.profileFields;
   if (profile !== null && isRecord(profile) && Object.keys(profile).length > 0) {
     write['profileFields'] = profile;
@@ -92,7 +119,10 @@ function stateWrite(state: CharacterState, toGeneral: boolean): Record<string, u
 }
 export async function transferCharacter(input: TransferInput): Promise<TransferResult> {
   const api = window.hairuiboAPI;
-  if (api.transferCharacterBetweenProjects) {
+  const involvesGeneral =
+    input.fromProjectId === GENERAL_LIBRARY_PROJECT_ID ||
+    input.toProjectId === GENERAL_LIBRARY_PROJECT_ID;
+  if (involvesGeneral && api.transferCharacterBetweenProjects) {
     const toWork = input.fromProjectId === GENERAL_LIBRARY_PROJECT_ID;
     const result = await api.transferCharacterBetweenProjects({
       projectId: toWork ? input.toProjectId : input.fromProjectId,
@@ -120,24 +150,27 @@ export async function transferCharacter(input: TransferInput): Promise<TransferR
   });
   const copy = characterFrom(created);
   try {
+    const scope = await characterStateScope(input.toProjectId, input.toCollectionId);
     for (const state of states) {
       const isDefault = state.id === original.defaultStateId;
       let targetStateId = copy.defaultStateId;
+      const patch = stateWrite(state, toGeneral);
       if (!isDefault) {
         const made = await api.createCharacterState({
-          storyId: await characterStateScope(input.toProjectId, { characterId: copy.id }),
+          storyId: scope,
           projectId: input.toProjectId,
-          characterId:copy.id,
+          characterId: copy.id,
           name: state.name,
+          ...(typeof patch['metadata'] === 'string' ? { metadata: patch['metadata'] } : {}),
         });
         targetStateId = (made as { state?: { id?: string } }).state?.id ?? '';
         if (targetStateId === '') throw new Error('角色状态没有复制成功');
       }
       await api.updateCharacterState({
-        storyId: await characterStateScope(input.toProjectId, { stateId: targetStateId }),
+        storyId: scope,
         projectId: input.toProjectId,
-        stateId:targetStateId,
-        ...stateWrite(state, toGeneral),
+        stateId: targetStateId,
+        ...patch,
       });
     }
   } catch (error) {

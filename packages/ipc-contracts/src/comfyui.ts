@@ -114,7 +114,7 @@ export interface ComfyUiViewMap {
   'hairuibo:workflow:comfyui-state': ComfyConnectionView;
   'hairuibo:workflow:comfyui-connect': ComfyConnectionView;
   'hairuibo:workflow:comfyui-reconnect': ComfyConnectionView;
-  'hairuibo:workflow:comfyui-layout': { applied: boolean };
+  'hairuibo:workflow:comfyui-layout': { applied: boolean; snapshotDataUrl?: string };
   'hairuibo:workflow:comfyui-generate-video': ComfyVideoJobView;
   'hairuibo:workflow:comfyui-video-status': ComfyVideoJobView;
   'hairuibo:workflow:comfyui-cancel-video': ComfyVideoJobView;

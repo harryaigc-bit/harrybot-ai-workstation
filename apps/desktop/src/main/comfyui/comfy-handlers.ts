@@ -212,7 +212,11 @@ function ipcError(error: unknown): { code: string; message: string } {
 export function registerComfyHandlers(
   window: BrowserWindow,
   options: ComfyViewHostOptions,
-  onRuntime?: (runtime: ComfyRuntimeAdapter, overlay: ComfyOverlayTasksBridge) => void,
+  onRuntime?: (
+    runtime: ComfyRuntimeAdapter,
+    overlay: ComfyOverlayTasksBridge,
+    colabService: ColabCliService,
+  ) => void,
 ): () => void {
   const connection = new ComfyConnection();
   const host = new ComfyViewHost(window, connection, options);
@@ -248,20 +252,6 @@ export function registerComfyHandlers(
     onBusyChange: (busy) => host.setImporting(busy),
   });
   let tasksHandler: Parameters<ComfyOverlayTasksBridge['setHandler']>[0] = null;
-  onRuntime?.(
-    new ComfyRuntimeAdapter({
-      connection,
-      executeInMirror: (script) => host.executeInMirror(script),
-      mirrorUrl: () => host.mirrorUrl(),
-      fetcher: (url, init) => host.mirrorSession.fetch(url, init),
-    }),
-    {
-      setHandler: (handler) => {
-        tasksHandler = handler;
-      },
-      notify: (event) => host.sendTasksChanged(event),
-    },
-  );
   const unsubscribe = connection.subscribe((view) => {
     if (!window.isDestroyed()) window.webContents.send(COMFYUI_EVENTS.STATE_CHANGED, view);
   });
@@ -405,9 +395,9 @@ export function registerComfyHandlers(
       host.load();
       return connection.view();
     },
-    'hairuibo:workflow:comfyui-layout': (input) => {
-      host.layout(parseLayout(input));
-      return { applied: true };
+    'hairuibo:workflow:comfyui-layout': async (input) => {
+      const snapshotDataUrl = await host.layout(parseLayout(input));
+      return snapshotDataUrl ? { applied: true, snapshotDataUrl } : { applied: true };
     },
     'hairuibo:workflow:comfyui-generate-video': (input) =>
       videoRunner.startJob(parseGenerateVideo(input)),
@@ -496,6 +486,21 @@ export function registerComfyHandlers(
       ipcMain.removeHandler(channel);
     host.dispose();
   };
+  onRuntime?.(
+    new ComfyRuntimeAdapter({
+      connection,
+      executeInMirror: (script) => host.executeInMirror(script),
+      mirrorUrl: () => host.mirrorUrl(),
+      fetcher: (url, init) => host.mirrorSession.fetch(url, init),
+    }),
+    {
+      setHandler: (handler) => {
+        tasksHandler = handler;
+      },
+      notify: (event) => host.sendTasksChanged(event),
+    },
+    colabService,
+  );
   window.on('closed', dispose);
   return dispose;
 }

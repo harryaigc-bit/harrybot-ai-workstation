@@ -3,33 +3,51 @@ import type { ComponentType } from 'react';
 import { WorkflowProvider } from '../workflow/WorkflowProvider';
 import { WorkflowU2 } from '../workflow/WorkflowU2';
 import { WorkflowU3 } from '../workflow/WorkflowU3';
+import { requestPortfolioTargetHandoff } from '../prompt-workspace/prompt-handoff';
 import type { ShellModuleDefinition } from './shell-types';
 
 function lazyNamed<TModule, TKey extends keyof TModule>(
   loader: () => Promise<TModule>,
   key: TKey,
 ): TModule[TKey] {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return lazy(() => loader().then((mod) => ({ default: mod[key] as ComponentType<any> }))) as unknown as TModule[TKey];
+  return lazy(() =>
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    loader().then((mod) => ({ default: mod[key] as ComponentType<any> })),
+  ) as unknown as TModule[TKey];
 }
 
-const WritingDeskProvider = lazyNamed(() => import('../writing-desk/WritingDeskProvider'), 'WritingDeskProvider');
+const WritingDeskProvider = lazyNamed(
+  () => import('../writing-desk/WritingDeskProvider'),
+  'WritingDeskProvider',
+);
 const WritingU2 = lazyNamed(() => import('../writing-desk/WritingU2'), 'WritingU2');
 const WritingU3 = lazyNamed(() => import('../writing-desk/WritingU3'), 'WritingU3');
 
-const CharactersProvider = lazyNamed(() => import('../characters/CharactersProvider'), 'CharactersProvider');
+const CharactersProvider = lazyNamed(
+  () => import('../characters/CharactersProvider'),
+  'CharactersProvider',
+);
 const CharactersU2 = lazyNamed(() => import('../characters/CharactersU2'), 'CharactersU2');
 const CharactersU3 = lazyNamed(() => import('../characters/CharactersU3'), 'CharactersU3');
 
-const PromptProvider = lazyNamed(() => import('../prompt-workspace/PromptProvider'), 'PromptProvider');
+const PromptProvider = lazyNamed(
+  () => import('../prompt-workspace/PromptProvider'),
+  'PromptProvider',
+);
 const PromptU2 = lazyNamed(() => import('../prompt-workspace/PromptU2'), 'PromptU2');
 const PromptU3 = lazyNamed(() => import('../prompt-workspace/PromptU3'), 'PromptU3');
 
-const PortfolioProvider = lazyNamed(() => import('../portfolio/PortfolioProvider'), 'PortfolioProvider');
+const PortfolioProvider = lazyNamed(
+  () => import('../portfolio/PortfolioProvider'),
+  'PortfolioProvider',
+);
 const PortfolioU2 = lazyNamed(() => import('../portfolio/PortfolioU2'), 'PortfolioU2');
 const PortfolioU3 = lazyNamed(() => import('../portfolio/PortfolioU3'), 'PortfolioU3');
 
-const DatabaseModuleProvider = lazyNamed(() => import('../database/reference/ReferenceNav'), 'DatabaseModuleProvider');
+const DatabaseModuleProvider = lazyNamed(
+  () => import('../database/reference/ReferenceNav'),
+  'DatabaseModuleProvider',
+);
 const DatabaseU2 = lazyNamed(() => import('../database/DatabaseU2'), 'DatabaseU2');
 const DatabaseU3 = lazyNamed(() => import('../database/DatabaseU3'), 'DatabaseU3');
 
@@ -105,12 +123,30 @@ export const SHELL_MODULES: readonly ShellModuleDefinition[] = [
   },
   {
     id: 'comfyui',
-    label: 'ComfyUI',
+    label: '渲染引擎',
     icon: 'monitor',
     placement: 'upper',
     keepMounted: false,
     requiresProject: false,
-    U3: () => <ComfyUiPage />,
+    U3: ({ project, subRoute, navigate }) => (
+      <ComfyUiPage
+        project={project}
+        engine={subRoute === 'tela' ? 'TELA' : 'COMFYUI'}
+        onOpenPortfolioShot={(workId, divisionId, segmentId, shotId) => {
+          if (project?.projectId) {
+            requestPortfolioTargetHandoff({
+              projectId: project.projectId,
+              workId,
+              divisionId,
+              segmentId,
+              ...(shotId ? { shotId } : {}),
+            });
+          }
+          navigate('portfolio');
+        }}
+        onOpenColab={() => navigate('workflow')}
+      />
+    ),
   },
   {
     id: 'settings',

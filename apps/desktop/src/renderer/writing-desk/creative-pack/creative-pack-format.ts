@@ -383,6 +383,10 @@ const TRANSITION_RE =
   /^(?:切至|淡入|淡出|化入|化出|叠化|黑屏|闪回|闪前|FADE\s+IN|FADE\s+OUT|CUT\s+TO|DISSOLVE\s+TO)(?:[：:：\s].*)?$/iu;
 const METADATA_SPEAKER_RE =
   /^(?:地点|时间|场景|人物|出场|出场人物|人物表|道具|服装|造型|背景|概要|梗概|摘要|目的|场景目的|剧情|节拍|备注|音效|画面|字幕|镜号|景别|时长|预计时长|预计视频时长|本场时长|本场预计时长|目标时长|视频时长|说明|提示|注)$/u;
+const PSEUDO_SPEAKER_PREFIX_RE =
+  /^(?:镜头|画面|切至|特写|全景|近景|中景|远景|大远景|中近景|航拍|跟拍|推镜头|拉镜头|摇镜头|画外|字幕|音效|音乐|配乐|背景|闪回|闪前|与此同时|此时|片刻后|紧接着|随后|注意|提示|动作|场景|时间|地点)/u;
+const NON_SPEAKER_SHORT_PHRASE_RE =
+  /(?:^(?:众人(?:沉默|静默)?|片刻|良久|此时|随后|次日|翌日|当晚|清晨|黄昏|午夜|室外|室内|走廊|大厅|房间|街道|雨夜|沉默|无人|静默|画面|镜头|字幕|音效|音乐|黑屏|淡入|淡出|闪回|剧终|完结|未完待续)$|[之后前后内外中上下来去]$)/u;
 const INLINE_DIALOGUE_WITH_PAREN_RE =
   /^([^\s：:（()）【】〖〗[\]{}]{1,14}?)\s*[（(]([^）)\n]{1,40})[）)]\s*[：:]\s*(.+)$/u;
 const INLINE_DIALOGUE_RE = /^([^\s：:（()）【】〖〗[\]{}]{1,14}?)\s*[：:]\s*(.+)$/u;
@@ -425,7 +429,20 @@ function extractFencedCode(raw: string, preferredLangs: readonly string[]): stri
 export function parseChineseScreenplay(
   raw: string,
   outlineScenes: readonly OutlineSceneRef[] = [],
+  knownCharacterNames: readonly string[] = [],
 ): Extract<ParsedCreativeImport, { kind: 'screenplay' }> {
+  const normalizeSpeakerKey = (name: string): string =>
+    name.normalize('NFKC').replace(/^\*\*|\*\*$/gu, '').trim().toLowerCase();
+  const knownSpeakerSet = new Set(
+    knownCharacterNames.map(normalizeSpeakerKey).filter((s) => s.length > 0),
+  );
+  const isKnownSpeaker = (speaker: string): boolean =>
+    knownSpeakerSet.has(normalizeSpeakerKey(speaker));
+  const looksLikeActionClause = (speaker: string): boolean =>
+    !isKnownSpeaker(speaker) &&
+    (speaker.length > 8 ||
+      (speaker.length > 4 && /[在将把被向朝从往看走跑拿推拉说笑哭喊叫停坐站转进出来去]/u.test(speaker)));
+
   const fenced = extractFencedCode(raw, ['screenplay', 'fountain', 'text', 'txt']);
   const source = fenced ?? raw;
   const rawLines = source.replace(/\r\n?/g, '\n').split('\n');
@@ -499,7 +516,7 @@ export function parseChineseScreenplay(
       const speaker = (withParen[1] ?? '').replace(/^\*\*|\*\*$/gu, '').trim();
       const paren = (withParen[2] ?? '').trim();
       const dialogue = (withParen[3] ?? '').trim();
-      if (speaker && dialogue && !METADATA_SPEAKER_RE.test(speaker)) {
+      if (speaker && dialogue && !METADATA_SPEAKER_RE.test(speaker) && !PSEUDO_SPEAKER_PREFIX_RE.test(speaker) && !looksLikeActionClause(speaker)) {
         blocks.push(
           { type: 'CHARACTER', text: speaker, sceneId: currentSceneId, matchedSceneLabel: currentSceneLabel },
           {
@@ -522,6 +539,8 @@ export function parseChineseScreenplay(
         speaker &&
         dialogue &&
         !METADATA_SPEAKER_RE.test(speaker) &&
+        !PSEUDO_SPEAKER_PREFIX_RE.test(speaker) &&
+        !looksLikeActionClause(speaker) &&
         !/[，。！？；、]/u.test(speaker) &&
         !/^https?$/i.test(speaker)
       ) {
@@ -544,17 +563,30 @@ export function parseChineseScreenplay(
     }
     if (!expectDialogue && line.length <= 12 && !/[，。！？；：、,.!?:()（）[\]【】]/u.test(line)) {
       const nextRaw = CLEAN_LINE(rawLines[i + 1] ?? '');
-      if (nextRaw && !SCENE_HEADING_RE.test(nextRaw) && (PAREN_LINE_RE.test(nextRaw) || blocks.at(-1)?.type !== 'CHARACTER')) {
-        if (PAREN_LINE_RE.test(nextRaw) || /^[A-Z0-9 _-]+$/u.test(line)) {
-          blocks.push({
-            type: 'CHARACTER',
-            text: line,
-            sceneId: currentSceneId,
-            matchedSceneLabel: currentSceneLabel,
-          });
-          expectDialogue = true;
-          continue;
-        }
+      const validTwoLineSpeaker =
+        Boolean(nextRaw) &&
+        !SCENE_HEADING_RE.test(nextRaw) &&
+        !TRANSITION_RE.test(nextRaw) &&
+        !NOTE_LINE_RE.test(nextRaw) &&
+        !METADATA_SPEAKER_RE.test(line) &&
+        !PSEUDO_SPEAKER_PREFIX_RE.test(line) &&
+        !NON_SPEAKER_SHORT_PHRASE_RE.test(line) &&
+        (PAREN_LINE_RE.test(nextRaw) || blocks.at(-1)?.type !== 'CHARACTER') &&
+        (PAREN_LINE_RE.test(nextRaw) ||
+          /^[A-Z0-9 _-]+$/u.test(line) ||
+          isKnownSpeaker(line) ||
+          (/^[\p{Script=Han}]{2,4}$/u.test(line) &&
+            !INLINE_DIALOGUE_RE.test(nextRaw) &&
+            !INLINE_DIALOGUE_WITH_PAREN_RE.test(nextRaw)));
+      if (validTwoLineSpeaker) {
+        blocks.push({
+          type: 'CHARACTER',
+          text: line,
+          sceneId: currentSceneId,
+          matchedSceneLabel: currentSceneLabel,
+        });
+        expectDialogue = true;
+        continue;
       }
     }
     if (expectDialogue) {
@@ -619,6 +651,7 @@ function tryParseJsonObject(raw: string): Record<string, unknown> | null {
 export function parseCreativeImport(
   raw: string,
   outlineScenes: readonly OutlineSceneRef[] = [],
+  knownCharacterNames: readonly string[] = [],
 ): ParsedCreativeImport {
   const trimmed = raw.trim();
   if (!trimmed) {
@@ -687,7 +720,28 @@ export function parseCreativeImport(
       let matchedSceneCount = 0;
       const warnings: string[] = [];
       if (typeof pack.screenplayText === 'string' && pack.screenplayText.trim()) {
-        const parsedScript = parseChineseScreenplay(pack.screenplayText, outlineScenes);
+        const mergedKnownNames = [
+          ...knownCharacterNames,
+          ...(Array.isArray(pack.characters)
+            ? (pack.characters as readonly unknown[])
+                .flatMap((entry) => {
+                  if (typeof entry !== 'object' || entry === null) return [];
+                  const { name, aliases } = entry as Partial<CreativePackCharacterInput>;
+                  return [
+                    typeof name === 'string' ? name.trim() : '',
+                    ...(typeof aliases === 'string'
+                      ? aliases.split(/[,，、;；|｜/／\n]+/u).map((alias) => alias.trim())
+                      : []),
+                  ];
+                })
+                .filter(Boolean)
+            : []),
+        ];
+        const parsedScript = parseChineseScreenplay(
+          pack.screenplayText,
+          outlineScenes,
+          mergedKnownNames,
+        );
         screenplayBlocks = [...parsedScript.blocks];
         sceneCount = parsedScript.sceneCount;
         matchedSceneCount = parsedScript.matchedSceneCount;
@@ -728,7 +782,7 @@ export function parseCreativeImport(
       };
     }
   }
-  return parseChineseScreenplay(trimmed, outlineScenes);
+  return parseChineseScreenplay(trimmed, outlineScenes, knownCharacterNames);
 }
 export function toHairuiboScreenplayJson(
   blocks: readonly {

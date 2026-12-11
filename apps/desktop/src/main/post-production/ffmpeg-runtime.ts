@@ -22,15 +22,10 @@ const MIN_FFMPEG_BINARY_BYTES = 64 * 1024;
 const SHA256_HEX_RE = /^[a-f0-9]{64}$/i;
 // Update the versioned URL and archive digest together when upgrading FFmpeg.
 // Windows digest: https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.1-essentials_build.zip.sha256
-// macOS digest: SHA-256 of the versioned archive downloaded over HTTPS.
 const PORTABLE_FFMPEG_RELEASES: Readonly<Record<string, { url: string; sha256: string }>> = {
   win32: {
     url: 'https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.1-essentials_build.zip',
     sha256: 'b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd',
-  },
-  darwin: {
-    url: 'https://evermeet.cx/ffmpeg/ffmpeg-9.1.zip',
-    sha256: '9962f7b3c01af9ac89673c91df9ef998343a280ac0857c295e2d2a301820598a',
   },
 };
 function hasValidExecutableMagic(filePath: string, platform: string): boolean {
@@ -42,16 +37,6 @@ function hasValidExecutableMagic(filePath: string, platform: string): boolean {
     const head = Buffer.alloc(4);
     if (readSync(fd, head, 0, 4, 0) < 4) return false;
     if (platform === 'win32') return head[0] === 0x4d && head[1] === 0x5a; // MZ
-    if (platform === 'darwin') {
-      const magic = head.readUInt32BE(0);
-      return (
-        magic === 0xfeedface ||
-        magic === 0xfeedfacf ||
-        magic === 0xcefaedfe ||
-        magic === 0xcffaedfe ||
-        magic === 0xcafebabe
-      );
-    }
     return head[0] === 0x7f && head[1] === 0x45 && head[2] === 0x4c && head[3] === 0x46; // ELF
   } catch {
     return false;
@@ -160,6 +145,15 @@ export function managedFfmpegBinaryPath(userDataPath: string, platform?: string)
   const targetPlatform = platform ?? procPlatform ?? 'linux';
   const ext = targetPlatform === 'win32' ? '.exe' : '';
   return join(userDataPath, 'tools', 'ffmpeg', 'bin', `ffmpeg${ext}`);
+}
+export function managedFfprobeBinaryPath(userDataPath: string, platform?: string): string {
+  const procPlatform =
+    typeof process !== 'undefined'
+      ? (process as unknown as { platform?: string }).platform
+      : undefined;
+  const targetPlatform = platform ?? procPlatform ?? 'linux';
+  const ext = targetPlatform === 'win32' ? '.exe' : '';
+  return join(userDataPath, 'tools', 'ffmpeg', 'bin', `ffprobe${ext}`);
 }
 export function resolveFfmpegRuntime(
   options: ResolveFfmpegRuntimeOptions = {},
@@ -326,11 +320,28 @@ export async function runFfmpegWithProgress(
     let stderrTail = '';
     let stdoutBuffer = '';
     let settled = false;
+    let killTimer: ReturnType<typeof setTimeout> | null = null;
+    const clearKillTimer = (): void => {
+      if (killTimer !== null) {
+        clearTimeout(killTimer);
+        killTimer = null;
+      }
+    };
     const onAbort = () => {
       try {
         child.kill('SIGTERM');
       } catch {
         /* ignore kill error */
+      }
+      if (killTimer === null) {
+        killTimer = setTimeout(() => {
+          try {
+            child.kill('SIGKILL');
+          } catch {
+            /* ignore force-kill error */
+          }
+        }, 3000);
+        killTimer.unref?.();
       }
       if (!settled) {
         options.onProgress?.({
@@ -361,12 +372,14 @@ export async function runFfmpegWithProgress(
       stderrTail = `${stderrTail}${String(chunk)}`.slice(-4000);
     });
     child.on('error', (err) => {
+      clearKillTimer();
       options.signal?.removeEventListener('abort', onAbort);
       if (settled) return;
       settled = true;
       reject(err);
     });
     child.on('close', (code) => {
+      clearKillTimer();
       options.signal?.removeEventListener('abort', onAbort);
       if (stdoutBuffer.trim()) {
         const parsed = parseFfmpegProgressChunk(stdoutBuffer, options.totalDurationMs);
@@ -387,9 +400,14 @@ export async function runFfmpegWithProgress(
     });
   });
 }
-async function extractFfmpegFromZip(
-  archivePath: string, outputPath: string, binaryFilename: string, maxBytes: number, signal?: AbortSignal,
-): Promise<void> {
+async function extractBinaryFromZip(
+  archivePath: string,
+  outputPath: string,
+  binaryFilename: string,
+  maxBytes: number,
+  signal?: AbortSignal,
+  required = true,
+): Promise<boolean> {
   const fileSize = statSync(archivePath).size;
   const fd = openSync(archivePath, 'r');
   const read = (offset: number, size: number): Buffer => {
@@ -410,6 +428,7 @@ async function extractFfmpegFromZip(
     const end = tail.readUInt32LE(eocd + 16) + tail.readUInt32LE(eocd + 12);
     if (end > fileSize || count === 0xffff) throw new Error('FFmpeg ZIP 目录无效');
     let pos = tail.readUInt32LE(eocd + 16);
+    const targetLower = binaryFilename.toLowerCase();
     for (let i = 0; i < count && pos + 46 <= end; i += 1) {
       const header = read(pos, 46);
       if (header.readUInt32LE(0) !== 0x02014b50) throw new Error('FFmpeg ZIP 目录无效');
@@ -417,7 +436,10 @@ async function extractFfmpegFromZip(
       const name = read(pos + 46, nameLen).toString('utf8');
       pos += 46 + nameLen + header.readUInt16LE(30) + header.readUInt16LE(32);
       if (pos > end) throw new Error('FFmpeg ZIP 目录越界');
-      if (name.split(/[\\/]/).pop()?.toLowerCase() !== binaryFilename.toLowerCase()) continue;
+      const parts = name.split(/[\\/]/).filter(Boolean);
+      const base = parts[parts.length - 1]?.toLowerCase();
+      if (base !== targetLower) continue;
+      if (parts.length >= 2 && parts[parts.length - 2]!.toLowerCase() !== 'bin' && entry) continue;
       const method = header.readUInt16LE(10);
       if (header.readUInt32LE(24) > maxBytes) throw new Error('FFmpeg 解压体积超出安全上限');
       if ((header.readUInt16LE(8) & 1) || (method !== 0 && method !== 8)) throw new Error('FFmpeg ZIP 压缩方式不支持');
@@ -428,10 +450,13 @@ async function extractFfmpegFromZip(
       const size = header.readUInt32LE(20);
       if (size === 0 || start + size > fileSize) throw new Error('FFmpeg ZIP 数据越界');
       entry = { start, size, method };
-      break;
+      if (parts.length < 2 || parts[parts.length - 2]!.toLowerCase() === 'bin') break;
     }
   } finally { closeSync(fd); }
-  if (!entry) throw new Error(`下载压缩包中未找到有效 ${binaryFilename} 可执行文件`);
+  if (!entry) {
+    if (!required) return false;
+    throw new Error(`下载压缩包中未找到有效 ${binaryFilename} 可执行文件`);
+  }
   const input = createReadStream(archivePath, { start: entry.start, end: entry.start + entry.size - 1, highWaterMark: 64 * 1024 });
   const output = createWriteStream(outputPath, { mode: 0o755, highWaterMark: 64 * 1024 });
   let bytes = 0;
@@ -444,6 +469,7 @@ async function extractFfmpegFromZip(
   });
   if (entry.method === 8) await pipeline(input, createInflateRaw(), limiter, output, { signal });
   else await pipeline(input, limiter, output, { signal });
+  return true;
 }
 export interface InstallPortableFfmpegResult {
   readonly found: boolean;
@@ -460,6 +486,7 @@ export async function installPortableFfmpeg(options: {
   readonly platform?: string;
   readonly arch?: string;
   readonly signal?: AbortSignal;
+  readonly requireProbe?: boolean;
   readonly fetchImpl?: typeof fetch;
   readonly verifyBinary?: (binPath: string) => boolean;
 }): Promise<InstallPortableFfmpegResult> {
@@ -474,7 +501,15 @@ export async function installPortableFfmpeg(options: {
     existsAndExecutable: (candidate) =>
       hasValidExecutableMagic(candidate, targetPlatform) && verifyFn(candidate),
   });
-  if (existing.found && existing.path) {
+  const existingProbe = (): boolean => {
+    const name = targetPlatform === 'win32' ? 'ffprobe.exe' : 'ffprobe';
+    const candidates = [
+      ...(existing.path ? [join(dirname(existing.path), name)] : []),
+      managedFfprobeBinaryPath(options.userDataPath, targetPlatform),
+    ];
+    return candidates.some((candidate) => hasValidExecutableMagic(candidate, targetPlatform) && verifyFn(candidate));
+  };
+  if (existing.found && existing.path && (!options.requireProbe || existingProbe())) {
     return {
       found: true,
       path: existing.path,
@@ -499,9 +534,11 @@ export async function installPortableFfmpeg(options: {
     throw new Error('便携版 FFmpeg 安装缺少有效的 SHA-256 校验值（HAIRUIBO_FFMPEG_SHA256），已拒绝执行未校验下载。');
   }
   const destPath = managedFfmpegBinaryPath(options.userDataPath, targetPlatform);
+  const probeDestPath = managedFfprobeBinaryPath(options.userDataPath, targetPlatform);
   const maxBytes = options.maxBytes ?? MAX_FFMPEG_DOWNLOAD_BYTES;
   const tempDownloadPath = `${destPath}.download.${Date.now()}.${randomUUID()}`;
   const tempExtractedPath = `${destPath}.extracted.${Date.now()}.${randomUUID()}`;
+  const tempProbeExtractedPath = `${probeDestPath}.extracted.${Date.now()}.${randomUUID()}`;
   mkdirSync(dirname(destPath), { recursive: true });
   try {
     const fetchImpl = options.fetchImpl ?? fetch;
@@ -522,19 +559,44 @@ export async function installPortableFfmpeg(options: {
       throw new Error(`FFmpeg 安装包 SHA-256 校验失败：期望 ${expectedSha}，实际 ${actualSha}`);
     }
     const binName = targetPlatform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg';
+    const probeBinName = targetPlatform === 'win32' ? 'ffprobe.exe' : 'ffprobe';
     const header = Buffer.alloc(4);
     const fd = openSync(tempDownloadPath, 'r');
     let isZip: boolean;
     try { isZip = readSync(fd, header, 0, 4, 0) === 4 && header.readUInt32LE(0) === 0x04034b50; }
     finally { closeSync(fd); }
     let stageBinPath = tempDownloadPath;
+    let hasStagedProbe = false;
     if (isZip) {
-      await extractFfmpegFromZip(tempDownloadPath, tempExtractedPath, binName, maxBytes, options.signal);
+      await extractBinaryFromZip(tempDownloadPath, tempExtractedPath, binName, maxBytes, options.signal, true);
       const extractedSize = statSync(tempExtractedPath).size;
       if (extractedSize < MIN_FFMPEG_BINARY_BYTES || extractedSize > maxBytes) {
         throw new Error(`下载压缩包中未找到有效 ${binName} 可执行文件`);
       }
       stageBinPath = tempExtractedPath;
+      const probeFound = await extractBinaryFromZip(
+        tempDownloadPath,
+        tempProbeExtractedPath,
+        probeBinName,
+        maxBytes,
+        options.signal,
+        false,
+      );
+      if (probeFound) {
+        const probeSize = statSync(tempProbeExtractedPath).size;
+        if (
+          probeSize < MIN_FFMPEG_BINARY_BYTES ||
+          probeSize > maxBytes ||
+          !hasValidExecutableMagic(tempProbeExtractedPath, targetPlatform) ||
+          !verifyFn(tempProbeExtractedPath)
+        ) {
+          throw new Error(`下载的 ${probeBinName} 未通过可执行校验，已清理临时文件。`);
+        }
+        hasStagedProbe = true;
+      }
+    }
+    if (options.requireProbe && !hasStagedProbe) {
+      throw new Error('便携版安装包缺少 ffprobe。');
     }
     if (!hasValidExecutableMagic(stageBinPath, targetPlatform) || !verifyFn(stageBinPath)) {
       throw new Error(`下载的 ${binName} 未通过可执行校验，已清理临时文件。`);
@@ -542,6 +604,12 @@ export async function installPortableFfmpeg(options: {
     renameSync(stageBinPath, destPath);
     if (targetPlatform !== 'win32') {
       chmodSync(destPath, 0o755);
+    }
+    if (hasStagedProbe) {
+      renameSync(tempProbeExtractedPath, probeDestPath);
+      if (targetPlatform !== 'win32') {
+        chmodSync(probeDestPath, 0o755);
+      }
     }
     return {
       found: true,
@@ -553,5 +621,6 @@ export async function installPortableFfmpeg(options: {
   } finally {
     rmSync(tempDownloadPath, { force: true });
     rmSync(tempExtractedPath, { force: true });
+    rmSync(tempProbeExtractedPath, { force: true });
   }
 }

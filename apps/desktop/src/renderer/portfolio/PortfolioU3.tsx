@@ -4,8 +4,10 @@ import { Icon } from '../shell/Icon';
 import { describeIpcError } from '../shell/ipc-error';
 import type { ModuleSlotProps } from '../shell/shell-types';
 import { WorldMapSurface } from '../worldmap/WorldMapSurface';
+import { u2Collapse } from '../shell/u2-collapse';
 import { usePortfolio } from './PortfolioProvider';
-import { PortfolioProductionView } from './portfolio-production-view';
+import { CleanSceneStudio } from './CleanSceneStudio';
+import { selectedUnitDetached } from './portfolio-view-props';
 import { PortfolioSeriesWall } from './PortfolioSeriesWall';
 import { GraphPane } from './overview/GraphPane';
 import { IntroPane } from './overview/IntroPane';
@@ -61,6 +63,17 @@ export function PortfolioU3({ subRoute, navigate, active }: ModuleSlotProps): Re
   useEffect(() => {
     if (subRoute === 'map') setTab('map');
   }, [subRoute]);
+  useEffect(() => {
+    if (!active || nav?.route !== 'PRODUCTION') return;
+    if (
+      typeof window !== 'undefined' &&
+      window.innerWidth < 1180 &&
+      !u2Collapse.isCollapsed('portfolio')
+    ) {
+      u2Collapse.toggle('portfolio');
+    }
+  }, [active, nav?.route]);
+  const isDetachedUnit = selectedUnitDetached(state);
   const hasProduction = state.production !== null;
   useEffect(() => {
     if (!active || !projectId || !hasProduction) return;
@@ -77,9 +90,10 @@ export function PortfolioU3({ subRoute, navigate, active }: ModuleSlotProps): Re
     }
     void (async () => {
       await store.refreshStructure().catch(() => undefined);
-      const workId = handoff.workId ?? store.getState().production?.state.divisions.find(
-        (item) => item.id === handoff.divisionId,
-      )?.workId;
+      const workId =
+        handoff.workId ??
+        store.getState().production?.state.divisions.find((item) => item.id === handoff.divisionId)
+          ?.workId;
       if (!workId) return;
       await store.navigate({
         workId,
@@ -211,14 +225,21 @@ export function PortfolioU3({ subRoute, navigate, active }: ModuleSlotProps): Re
       .join(' · ');
     const resolvedUnitTitle = isScene
       ? division?.title.trim() || compactSceneTitle(division?.title ?? '', sceneIndex + 1)
-      : division?.title?.trim() || (acts.length > 0 && actIndex >= 0 ? compactActTitle('', actIndex + 1) : workTitle);
+      : division?.title.trim() ||
+        (acts.length > 0 && actIndex >= 0 ? compactActTitle('', actIndex + 1) : workTitle);
     const previousSceneId =
       activeUnitIndex > 0 ? (activeUnitList[activeUnitIndex - 1]?.id ?? null) : null;
     top = null;
     body = (
       <div className="u3-body pf-clean-movie-body" id="pbody" ref={scroll}>
         <div className="col">
-          <PortfolioProductionView
+          {isDetachedUnit && (
+            <div className="pstate" role="status" data-od-id="archived-unit-notice">
+              <b>这是已归档的制作历史</b>
+              这个制作单元已从写作台移除，它的制作内容原样保留，仅供查看，不能再修改。
+            </div>
+          )}
+          <CleanSceneStudio
             key={nav.actOrEpisodeId}
             sceneMode={isScene}
             workKind={work.kind === 'SHORT_DRAMA' ? 'SHORT_DRAMA' : 'MOVIE'}
@@ -235,13 +256,6 @@ export function PortfolioU3({ subRoute, navigate, active }: ModuleSlotProps): Re
               onStepScene: stepUnit,
               onOpenWriting: () => goWriting(nav.actOrEpisodeId ?? undefined),
             }}
-            initialViewMode={
-              work.kind === 'MOVIE' &&
-              dailiesHandoff?.openDailies &&
-              (!dailiesHandoff.divisionId || dailiesHandoff.divisionId === nav.actOrEpisodeId)
-                ? 'DAILIES'
-                : 'WORKBENCH'
-            }
             initialShotId={
               work.kind === 'MOVIE' &&
               (!dailiesHandoff?.divisionId || dailiesHandoff.divisionId === nav.actOrEpisodeId)
@@ -249,16 +263,15 @@ export function PortfolioU3({ subRoute, navigate, active }: ModuleSlotProps): Re
                 : null
             }
             onOpenPrompt={() => {
-              const targetRoute =
-                nav.actOrEpisodeId
-                  ? requestPromptTargetHandoff({
-                      projectId,
-                      workId: work.id,
-                      divisionId: nav.actOrEpisodeId,
-                      divisionKind: isScene ? 'SCENE' : 'EPISODE',
-                      ...(nav.selectedSegmentId ? { segmentId: nav.selectedSegmentId } : {}),
-                    })
-                  : null;
+              const targetRoute = nav.actOrEpisodeId
+                ? requestPromptTargetHandoff({
+                    projectId,
+                    workId: work.id,
+                    divisionId: nav.actOrEpisodeId,
+                    divisionKind: isScene ? 'SCENE' : 'EPISODE',
+                    ...(nav.selectedSegmentId ? { segmentId: nav.selectedSegmentId } : {}),
+                  })
+                : null;
               void store.flushNavigation().then(() => navigate('prompts', targetRoute));
             }}
           />
@@ -269,7 +282,12 @@ export function PortfolioU3({ subRoute, navigate, active }: ModuleSlotProps): Re
     const firstProductionUnit = scenes[0] ?? acts[0] ?? null;
     top = (
       <div className="u3-top pf-overview-top">
-        <div className="seg pf-overview-seg" role="tablist" data-od-id="portfolio-tabs" aria-label="作品总览页签">
+        <div
+          className="seg pf-overview-seg"
+          role="tablist"
+          data-od-id="portfolio-tabs"
+          aria-label="作品总览页签"
+        >
           {TABS.map((item) => (
             <button
               key={item.id}
@@ -420,9 +438,7 @@ export function PortfolioU3({ subRoute, navigate, active }: ModuleSlotProps): Re
       <div className="u3-body">
         <div className="col">
           <div className="pending" style={{ marginTop: 40 }}>
-            <b>
-              选择电影台或短剧台开始
-            </b>
+            <b>选择电影台或短剧台开始</b>
           </div>
         </div>
       </div>

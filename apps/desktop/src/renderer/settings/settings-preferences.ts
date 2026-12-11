@@ -169,7 +169,9 @@ export function readPromptSegmentationPrefs(): PromptSegmentationPrefs {
   try {
     const rawMode = window.localStorage.getItem(SEG_MODE_KEY);
     const rawCapMode = window.localStorage.getItem(SEG_CAP_MODE_KEY);
-    const rawCapVal = Number(window.localStorage.getItem(SEG_CAP_VALUE_KEY));
+    const rawCapStr = window.localStorage.getItem(SEG_CAP_VALUE_KEY);
+    const rawCapVal =
+      rawCapStr !== null && rawCapStr.trim() !== '' ? Number(rawCapStr) : Number.NaN;
     const rawPolicy = window.localStorage.getItem(SEG_EXISTING_POLICY_KEY);
     return {
       segmentationMode:
@@ -190,9 +192,7 @@ export function readPromptSegmentationPrefs(): PromptSegmentationPrefs {
     return DEFAULT_PROMPT_SEGMENTATION_PREFS;
   }
 }
-export function writePromptSegmentationPrefs(
-  patch: Partial<PromptSegmentationPrefs>,
-): boolean {
+export function writePromptSegmentationPrefs(patch: Partial<PromptSegmentationPrefs>): boolean {
   let ok = true;
   try {
     if (patch.segmentationMode !== undefined) {
@@ -235,8 +235,11 @@ export function subscribePromptSegmentationPrefs(
 }
 export function resolveEffectiveMaxSegmentSeconds(
   prefs: PromptSegmentationPrefs,
-  _fallbackCap = 15,
+  fallbackModelCap = 15,
 ): number {
+  if (prefs.maxSegmentSecondsMode === 'model') {
+    return clampSegmentCap(fallbackModelCap);
+  }
   return clampSegmentCap(prefs.customMaxSegmentSeconds);
 }
 const ANTIGRAVITY_PLANNING_MODEL_KEY = 'hairuibo.prompt.antigravityModel';
@@ -265,9 +268,7 @@ export function writeAntigravityPlanningModel(modelId: string): boolean {
   }
   return ok;
 }
-export function subscribeAntigravityPlanningModel(
-  listener: (modelId: string) => void,
-): () => void {
+export function subscribeAntigravityPlanningModel(listener: (modelId: string) => void): () => void {
   const onChange = (): void => {
     listener(readAntigravityPlanningModel());
   };

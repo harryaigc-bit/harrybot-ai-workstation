@@ -79,9 +79,9 @@ export function GitHubUpdateControls(): React.ReactElement {
         {!authorizing && (failed || state?.error) && (
           <small role="alert">{state?.error ?? '暂时无法更新，请重试。'}</small>
         )}
-        {state?.releaseUrl && phase === 'available' && (
+        {state?.releaseUrl && phase === 'available' && state.platform === 'linux' && (
           <a href={state.releaseUrl} target="_blank" rel="noreferrer">
-            下载{state.platform === 'linux' ? ' Linux ' : ' macOS '}安装包
+            下载 Linux 安装包
           </a>
         )}
       </span>

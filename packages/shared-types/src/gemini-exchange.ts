@@ -608,6 +608,34 @@ const screenplayPatchItem = z.object({
   isEpisodeEnd: z.boolean().optional(),
   cliffhangerType: z.enum(['动作将发生', '危险逼近', '信息揭示', '关系误判', '反击前置']).nullish(),
 }).strict();
+const directorEightDimensionsSchema = z.object({
+  narrative: smallText,
+  space: smallText,
+  subject: smallText,
+  pacing: smallText,
+  cinematography: smallText,
+  lighting: smallText,
+  performance: smallText,
+  sound: smallText,
+}).strict();
+export const coverageSetupPromptPatchItem = z.object({
+  setupIndex: index,
+  label: title,
+  coverageRole: z.enum(['MASTER', 'WIDE', 'OTS', 'MCU', 'CU', 'REACTION', 'INSERT', 'CUSTOM']),
+  cameraSlot: z.string().trim().min(1).max(64).optional(),
+  lensMm: z.number().int().min(12).max(300).optional(),
+  axisSide: z.enum(['LEFT', 'RIGHT', 'NEUTRAL']).optional(),
+  coverageStartOffsetSec: z.number().min(0).max(300).default(0),
+  coverageDurationSec: z.number().min(3).max(30),
+  generationMode,
+  targetVideoModel,
+  referenceBindings: z.object({
+    sceneAndPropsFirst: keys,
+    charactersAndLooksSecond: keys,
+  }).strict().optional(),
+  directorEightDimensions: directorEightDimensionsSchema.optional(),
+  finalCompiledPromptZh: requiredText,
+}).strict();
 const segmentAndPromptPatchItem = z.object({
   sceneRef: key,
   segmentIndex: index,
@@ -619,17 +647,9 @@ const segmentAndPromptPatchItem = z.object({
     sceneAndPropsFirst: keys,
     charactersAndLooksSecond: keys,
   }).strict(),
-  directorEightDimensions: z.object({
-    narrative: smallText,
-    space: smallText,
-    subject: smallText,
-    pacing: smallText,
-    cinematography: smallText,
-    lighting: smallText,
-    performance: smallText,
-    sound: smallText,
-  }).strict().optional(),
+  directorEightDimensions: directorEightDimensionsSchema.optional(),
   finalCompiledPromptZh: requiredText,
+  setups: z.array(coverageSetupPromptPatchItem).min(2).max(6).optional(),
 }).strict();
 const referenceCitation = z.object({ table: key, id, reason: smallText }).strict();
 const assetPlanItem = z.object({
@@ -709,6 +729,7 @@ export type OutlineScenePatchItem = z.infer<typeof outlineScenePatchItem>;
 export type OutlinePatch = z.infer<typeof outlinePatch>;
 export type ScreenplayPatchItem = z.infer<typeof screenplayPatchItem>;
 export type AssetPlanPatch = z.infer<typeof assetPlanPatch>;
+export type CoverageSetupPromptPatchItem = z.infer<typeof coverageSetupPromptPatchItem>;
 export type SegmentAndPromptPatchItem = z.infer<typeof segmentAndPromptPatchItem>;
 export type SceneDpLockPatchItem = z.infer<typeof sceneDpLockPatchItem>;
 export type CreativeReplyPatches = z.infer<typeof creativeReplyPatchesSchema>;

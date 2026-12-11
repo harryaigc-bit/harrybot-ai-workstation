@@ -19,7 +19,7 @@ export interface GitHubInstaller extends AppUpdateRelease {
   releaseMirror?: string;
   downloadUrl?: string;
 }
-export type InstallerTarget = 'windows-x64' | 'linux-x64' | 'macos-x64' | 'macos-arm64';
+export type InstallerTarget = 'windows-x64' | 'linux-x64';
 export class UpdateError extends Error {}
 export class GitHubAccessError extends UpdateError {}
 function headers(token: string | null, accept = 'application/vnd.github+json'): HeadersInit {
@@ -85,10 +85,6 @@ function matchingAssetNames(target: InstallerTarget, version: string): readonly 
         stem + '-amd64.deb',
         stem + '-x64.deb',
       ];
-    case 'macos-x64':
-      return [stem + '-x64.dmg'];
-    case 'macos-arm64':
-      return [stem + '-arm64.dmg'];
   }
 }
 function versionForTarget(

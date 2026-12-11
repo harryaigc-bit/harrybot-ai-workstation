@@ -6,7 +6,7 @@ import { Icon } from '../shell/Icon';
 import { SegmentTilePicker } from '../shell/SegmentTilePicker';
 import { usePortfolioMedia } from './portfolio-media';
 import { PortfolioDirectorReference } from './portfolio-director-reference';
-import { loadSceneSegmentFrames } from './portfolio-segment-frames';
+import { buildSceneSegmentFramesMap } from './portfolio-segment-frames';
 import {
   addSceneVideoClip,
   buildSceneVideoCoverage,
@@ -486,7 +486,12 @@ export function PortfolioVideo({
   };
   const queuedPreviews = useMemo(() => {
     if (!previewTaskIds.length) return [];
-    const frames = loadSceneSegmentFrames(projectId, divisionId);
+    const frames = buildSceneSegmentFramesMap(
+      state.production?.state,
+      divisionId,
+      state.sources?.assets,
+      projectId,
+    );
     return previewTaskIds.flatMap((taskId) => {
       const task = tasks.find((item) => item.id === taskId);
       if (!task || task.status === 'running' || task.status === 'done') return [];
@@ -496,14 +501,15 @@ export function PortfolioVideo({
   }, [previewTaskIds, tasks, projectId, divisionId, state, videoPreset]);
   const handleCancelRunningTask = async (taskId: string): Promise<void> => {
     batchCancelRef.current = true;
-    const api = getOptionalHairuiboApi()?.comfyui;
+    const api = getOptionalHairuiboApi();
     const task = loadSceneVideoTasks(projectId, divisionId).find((item) => item.id === taskId);
-    if (!api || !task?.jobId) {
-      toast('请在原 ComfyUI 确认旧版任务是否仍在执行。');
+    const cancel = task?.engine === 'TELA' ? api?.tela?.CANCEL_JOB : api?.comfyui?.CANCEL_VIDEO;
+    if (!cancel || !task?.jobId) {
+      toast('暂时无法取消任务，请检查原引擎的连接状态。');
       return;
     }
     try {
-      const job = await api.CANCEL_VIDEO({ jobId: task.jobId, projectId });
+      const job = await cancel({ jobId: task.jobId, projectId });
       setActiveJobStage(applyPortfolioVideoStatus(projectId, divisionId, task, job).stageLabel);
     } catch (error) {
       toast(error instanceof Error ? error.message : '暂时无法取消原云端任务。');

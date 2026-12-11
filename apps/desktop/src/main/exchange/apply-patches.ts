@@ -360,11 +360,13 @@ function generatedSceneNotes(scripts: ScriptService, documentId: string, blocks:
     }
   }
   if (!legacy.size) return generated;
-  const versions = scripts.getVersionRepository().listByDocument(documentId);
-  for (const [i, version] of versions.entries()) {
+  const repository = scripts.getVersionRepository();
+  const versions = repository.listRecentByLabel(documentId, exchangeScreenplayVersion, 2);
+  for (const version of versions) {
     if (!legacy.size) break;
-    if (version.label !== exchangeScreenplayVersion) continue;
-    const previous = versions[i + 1];
+    const previous = version.versionNumber > 1
+      ? repository.findByDocumentAndVersion(documentId, version.versionNumber - 1)
+      : null;
     if (version.versionNumber !== 1 && previous?.reason !== 'BEFORE_AI_EDIT') continue;
     try {
       const written = screenplayDocumentCodec.deserializeBlocks(version.snapshot);

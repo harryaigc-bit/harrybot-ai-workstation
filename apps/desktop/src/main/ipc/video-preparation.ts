@@ -12,7 +12,7 @@ import type {
   VideoPreparationSetup,
   VideoPreparationView,
 } from '@hairuibo/ipc-contracts';
-import type { PortfolioSegment } from '@hairuibo/portfolio-domain';
+import type { PortfolioProductionState, PortfolioSegment } from '@hairuibo/portfolio-domain';
 import { PortfolioStructureSync, hashCoverageSetupSpec } from '@hairuibo/portfolio-production';
 import { parseSceneOrdinal, promptScriptScenes } from '@hairuibo/prompt-domain';
 import { ScriptService } from '@hairuibo/screenplay-engine';
@@ -59,22 +59,43 @@ function lookCovers(look: Look, scriptId: string, headingBlockId: string): boole
     return false;
   }
 }
+const evidenceCollections = [
+  'works', 'divisions', 'segments', 'promptBindings', 'characterBindings', 'shots',
+  'shotPromptBindings', 'packageBindings', 'results', 'generationSegments',
+] as const;
+type WorkProductionEvidence = Pick<PortfolioProductionState, (typeof evidenceCollections)[number]>;
+
+export function readWorkProductionEvidence(db: Db, projectId: string, workId: string): WorkProductionEvidence {
+  const rows = db.prepare(`SELECT groups.key AS key, json_group_array(json(items.value)) AS data
+    FROM t_portfolio_production p
+    JOIN json_each(p.production_json) AS groups
+    JOIN json_each(CASE WHEN groups.type = 'array' THEN groups.value ELSE '[]' END) AS items
+    WHERE p.project_id = ? AND groups.key IN (SELECT value FROM json_each(?))
+      AND json_extract(items.value, CASE WHEN groups.key = 'works' THEN '$.id' ELSE '$.workId' END) = ?
+    GROUP BY groups.key`).all(projectId, JSON.stringify(evidenceCollections), workId) as
+    { key: string; data: string }[];
+  const data = new Map(rows.map(({ key, data: json }) => [key, json]));
+  return Object.fromEntries(evidenceCollections.map((key) => [key, JSON.parse(data.get(key) ?? '[]')])) as
+    WorkProductionEvidence;
+}
+
 export function readVideoPreparation(
   db: Db,
   projectId: string,
   requestedWorkId?: string,
+  scopedState?: WorkProductionEvidence,
 ): VideoPreparationView {
-  const works = db
-    .prepare(
-      'SELECT id, title FROM t_story WHERE project_id = ? AND deleted_at IS NULL ORDER BY sort_order, created_at, id',
-    )
-    .all(projectId) as { id: string; title: string }[];
+  const works = scopedState && requestedWorkId
+    ? db.prepare('SELECT id, title FROM t_story WHERE project_id = ? AND id = ? AND deleted_at IS NULL')
+        .all(projectId, requestedWorkId) as { id: string; title: string }[]
+    : db.prepare('SELECT id, title FROM t_story WHERE project_id = ? AND deleted_at IS NULL ORDER BY sort_order, created_at, id')
+        .all(projectId) as { id: string; title: string }[];
   const work =
     works.find((item) => item.id === requestedWorkId) ??
     (!requestedWorkId && works.length === 1 ? works[0] : undefined);
   if (!work) return { works, work: null };
   const workId = work.id;
-  const state = new PortfolioStructureSync(db).view(projectId)?.state;
+  const state = scopedState ?? new PortfolioStructureSync(db).view(projectId)?.state;
   const units =
     state?.divisions.filter((item) => item.workId === work.id && !item.detachedAt) ?? [];
   const unitById = new Map(units.map((item) => [item.id, item]));
@@ -461,6 +482,36 @@ export function readVideoPreparation(
       .sort((a, b) => a.order - b.order)
       .map((part) => segmentView(part, scene.id));
     const allSetups = isMovieWork ? mappedSegments.flatMap((seg) => seg.setups ?? []) : [];
+    const coverageSummary =
+      isMovieWork && allSetups.length > 0
+        ? (() => {
+            const editDurationSec = Number(
+              mappedSegments.reduce((sum, seg) => sum + seg.durationSeconds, 0).toFixed(2),
+            );
+            const rawFootageDurationSec = Number(
+              allSetups
+                .reduce((sum, sh) => sum + (sh.coverageDurationSec ?? 0), 0)
+                .toFixed(2),
+            );
+            const shootingRatio =
+              editDurationSec > 0
+                ? Number((rawFootageDurationSec / editDurationSec).toFixed(2))
+                : 0;
+            return {
+              totalSetups: allSetups.length,
+              circledSetups: allSetups.filter((item) => Boolean(item.circleTakeId)).length,
+              filmedSetups: allSetups.filter(
+                (item) => item.takeCount > 0 || Boolean(item.circleTakeId),
+              ).length,
+              readyPrompts: allSetups.filter((item) => item.prompt === 'ready').length,
+              coverageBeats: mappedSegments.filter((seg) => seg.productionMode === 'COVERAGE')
+                .length,
+              editDurationSec,
+              rawFootageDurationSec,
+              shootingRatio,
+            };
+          })()
+        : undefined;
     return {
       id: scene.id,
       title: scene.title,
@@ -475,13 +526,7 @@ export function readVideoPreparation(
       ...(isMovieWork
         ? {
             dpLock: dpLockBySceneId.get(scene.id) ?? null,
-            coverageSummary: {
-              totalSetups: allSetups.length,
-              circledSetups: allSetups.filter((item) => Boolean(item.circleTakeId)).length,
-              readyPrompts: allSetups.filter((item) => item.prompt === 'ready').length,
-              coverageBeats: mappedSegments.filter((seg) => seg.productionMode === 'COVERAGE')
-                .length,
-            },
+            ...(coverageSummary ? { coverageSummary } : {}),
           }
         : {}),
     };

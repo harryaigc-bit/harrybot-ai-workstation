@@ -25,6 +25,7 @@ import type {
   ColabTunnelInfo,
   ColabUsageInfo,
   ComfyOverlayColabRequest,
+  TelaRuntimeStage,
 } from '@hairuibo/ipc-contracts';
 import {
   buildRemoteCustomModelDownloadScript,
@@ -100,6 +101,22 @@ interface ActiveOperation {
   aborted: boolean;
   child: ChildProcess | null;
   continueDriveAuth: (() => void) | null;
+}
+interface TelaColabOperation {
+  readonly gpu: 'L4' | 'G4';
+  readonly sessionName: string;
+  readonly mountDrive: boolean;
+  readonly remoteScript: string;
+  readonly openTunnelOnPort?: {
+    readonly preferredLocalPort: number;
+    readonly remotePort: number;
+    readonly probePath: string;
+  };
+  readonly timeoutMs: number;
+  readonly signal?: AbortSignal | undefined;
+  readonly reuseOnly?: boolean | undefined;
+  readonly onStage?: (stage: TelaRuntimeStage, label: string) => void;
+  readonly onLog?: (level: 'info' | 'warn', text: string) => void;
 }
 const STAGE_LABELS: Record<ColabConnectionStage, string> = {
   IDLE: '未连接云端算力',
@@ -222,6 +239,8 @@ export class ColabCliService {
   private cliInvocation: CliInvocation | null = null;
   private sshKeygenPath: string | null = null;
   private tunnelProcess: ChildProcess | null = null;
+  private telaTunnelProcess: ChildProcess | null = null;
+  private telaTunnelSession: string | null = null;
   private pendingLogin: {
     child: ChildProcess;
     done: Promise<CommandResult>;
@@ -348,6 +367,7 @@ export class ColabCliService {
       this.activeOperation = null;
     }
     this.killTunnelProcess();
+    this.disconnectTelaTunnel();
   }
   private configPath(): string | null {
     if (!this.deps.userDataDir) return null;
@@ -575,6 +595,9 @@ export class ColabCliService {
         env: this.childEnv(options.extraEnv),
         stdio: [options.ignoreStdin ? 'ignore' : 'pipe', 'pipe', 'pipe'],
       });
+      // The CLI can close its pipe before an authorization response or script write reaches it.
+      // Keep that stream error local and use the child's exit status and stderr for the diagnosis.
+      child.stdin?.on('error', () => undefined);
       options.onSpawn?.(child);
       let stdout = '';
       let stderr = '';
@@ -692,6 +715,10 @@ export class ColabCliService {
       this.approvedCli = file;
     }
   }
+  private linuxManagedVenvDir(): string | null {
+    if (this.platform !== 'linux' || !this.deps.userDataDir) return null;
+    return join(this.deps.userDataDir, 'tools', 'colab-venv');
+  }
   private async findColabInvocation(
     pythonPath: string | null,
   ): Promise<{ invocation: CliInvocation | null; version: string | null }> {
@@ -706,6 +733,15 @@ export class ColabCliService {
       const file = this.config.customCliPath;
       await this.authorizeCli(file);
       pushCandidate(file, [], file);
+    }
+    const linuxVenv = this.linuxManagedVenvDir();
+    if (linuxVenv) {
+      const venvColab = join(linuxVenv, 'bin', 'colab');
+      if (this.pathExists(venvColab)) pushCandidate(venvColab, [], venvColab);
+      const venvPython = join(linuxVenv, 'bin', 'python3');
+      if (this.pathExists(venvPython)) {
+        pushCandidate(venvPython, ['-m', 'colab_cli.cli'], `${venvPython} -m colab_cli.cli`);
+      }
     }
     for (const item of await this.locateCommand(['colab'])) {
       if (this.platform === 'win32' && /\.(bat|cmd)$/iu.test(item)) continue;
@@ -914,24 +950,75 @@ export class ColabCliService {
       if (!env.pythonPath) {
         throw colabError('未检测到 Python 3.12+，请先安装 Python 后再安装 Colab CLI。');
       }
-      this.appendLog('info', `正在使用 ${env.pythonPath} 安装 google-colab-cli…`);
-      this.emit();
-      const res = await this.runCommand(
-        env.pythonPath,
-        ['-m', 'pip', 'install', '--upgrade', 'google-colab-cli'],
-        {
-          ignoreStdin: true,
-          timeoutMs: INSTALL_TIMEOUT_MS,
-          onStdoutChunk: (chunk) => {
-            this.appendCliOutputLogs(chunk, 'info');
-            this.emit();
+      const linuxVenv = this.linuxManagedVenvDir();
+      let res: CommandResult;
+      if (linuxVenv) {
+        mkdirSync(dirname(linuxVenv), { recursive: true });
+        const venvPip = join(linuxVenv, 'bin', 'pip');
+        if (!this.pathExists(venvPip)) {
+          this.appendLog('info', `正在初始化隔离 Python 虚拟环境（${linuxVenv}）…`);
+          this.emit();
+          const venvRes = await this.runCommand(
+            env.pythonPath,
+            ['-m', 'venv', linuxVenv],
+            {
+              ignoreStdin: true,
+              timeoutMs: INSTALL_TIMEOUT_MS,
+              onStdoutChunk: (chunk) => {
+                this.appendCliOutputLogs(chunk, 'info');
+                this.emit();
+              },
+              onStderrChunk: (chunk) => {
+                this.appendCliOutputLogs(chunk, 'warn');
+                this.emit();
+              },
+            },
+          );
+          if (venvRes.code !== 0 || venvRes.timedOut) {
+            throw this.createGuidedFailure(venvRes.combined, venvRes.code, {
+              timedOut: venvRes.timedOut,
+              stage: 'INSTALLING_CLI',
+            });
+          }
+        }
+        this.appendLog('info', `正在使用 ${venvPip} 安装 google-colab-cli…`);
+        this.emit();
+        res = await this.runCommand(
+          venvPip,
+          ['install', '--upgrade', 'google-colab-cli'],
+          {
+            ignoreStdin: true,
+            timeoutMs: INSTALL_TIMEOUT_MS,
+            onStdoutChunk: (chunk) => {
+              this.appendCliOutputLogs(chunk, 'info');
+              this.emit();
+            },
+            onStderrChunk: (chunk) => {
+              this.appendCliOutputLogs(chunk, 'warn');
+              this.emit();
+            },
           },
-          onStderrChunk: (chunk) => {
-            this.appendCliOutputLogs(chunk, 'warn');
-            this.emit();
+        );
+      } else {
+        this.appendLog('info', `正在使用 ${env.pythonPath} 安装 google-colab-cli…`);
+        this.emit();
+        res = await this.runCommand(
+          env.pythonPath,
+          ['-m', 'pip', 'install', '--upgrade', 'google-colab-cli'],
+          {
+            ignoreStdin: true,
+            timeoutMs: INSTALL_TIMEOUT_MS,
+            onStdoutChunk: (chunk) => {
+              this.appendCliOutputLogs(chunk, 'info');
+              this.emit();
+            },
+            onStderrChunk: (chunk) => {
+              this.appendCliOutputLogs(chunk, 'warn');
+              this.emit();
+            },
           },
-        },
-      );
+        );
+      }
       if (res.code !== 0 || res.timedOut) {
         throw this.createGuidedFailure(res.combined, res.code, {
           timedOut: res.timedOut,
@@ -992,7 +1079,7 @@ export class ColabCliService {
     let urlHandled = false;
     let outputBuffer = '';
     const handleChunk = (text: string): void => {
-      outputBuffer += text;
+      outputBuffer = appendOutputTail(outputBuffer, text);
       if (!urlHandled) {
         const authUrl = extractOAuthUrl(outputBuffer);
         if (authUrl) {
@@ -1183,8 +1270,15 @@ export class ColabCliService {
     if (this.busy) throw colabError('当前有操作正在进行，请先等待完成。');
     this.killPendingLogin();
     this.stopTunnel('账号已退出登录，本地隧道映射已关闭。');
-    const pythonPath = this.environment.pythonPath ?? (await this.findPythonExecutable());
-    if (pythonPath) {
+    const linuxVenv = this.linuxManagedVenvDir();
+    const venvPy = linuxVenv ? join(linuxVenv, 'bin', 'python3') : null;
+    const pythonCandidates = [
+      ...(venvPy && this.pathExists(venvPy) ? [venvPy] : []),
+      ...((this.environment.pythonPath ?? (await this.findPythonExecutable()))
+        ? [this.environment.pythonPath ?? (await this.findPythonExecutable())!]
+        : []),
+    ];
+    for (const py of new Set(pythonCandidates)) {
       const clearScript = [
         'import keyring',
         'from keyring.errors import PasswordDeleteError',
@@ -1193,7 +1287,7 @@ export class ColabCliService {
         'except PasswordDeleteError:',
         '    pass',
       ].join('\n');
-      await this.runCommand(pythonPath, ['-c', clearScript], {
+      await this.runCommand(py, ['-c', clearScript], {
         ignoreStdin: true,
         timeoutMs: 10_000,
       }).catch(() => undefined);
@@ -1250,12 +1344,26 @@ export class ColabCliService {
             return process.env['USERNAME'] ?? '';
           }
         })();
-        if (!acct) return false;
-        const acl = await this.runCommand(
-          'icacls',
-          [keyPath, '/inheritance:r', '/grant:r', `${acct}:(R,W)`],
-          { ignoreStdin: true, timeoutMs: 10_000 },
-        ).catch(() => ({ code: 1 }));
+        const domain = (process.env['USERDOMAIN'] ?? '').trim();
+        const qualifiedAcct =
+          acct && domain && !acct.includes('\\') && !acct.includes('@')
+            ? `${domain}\\${acct}`
+            : acct;
+        const baseGrants = ['*S-1-5-18:(F)', '*S-1-5-32-544:(F)'];
+        let acl = qualifiedAcct
+          ? await this.runCommand(
+              'icacls',
+              [keyPath, '/inheritance:r', '/grant:r', ...baseGrants, `${qualifiedAcct}:(F)`],
+              { ignoreStdin: true, timeoutMs: 10_000 },
+            ).catch(() => ({ code: 1 }))
+          : { code: 1 };
+        if (acl.code !== 0) {
+          acl = await this.runCommand(
+            'icacls',
+            [keyPath, '/inheritance:r', '/grant:r', ...baseGrants, '*S-1-3-4:(F)'],
+            { ignoreStdin: true, timeoutMs: 10_000 },
+          ).catch(() => ({ code: 1 }));
+        }
         if (acl.code !== 0) return false;
       }
       return true;
@@ -1526,33 +1634,48 @@ export class ColabCliService {
     sessionName: string,
     opState: ActiveOperation,
     attempt = 0,
+    onDriveStage?: (waiting: boolean) => void,
   ): Promise<void> {
     this.stage = 'MOUNTING_DRIVE';
     this.appendLog('info', '正在挂载 Google Drive 到 /content/drive…');
     this.emit();
     const driveState: { stage: ColabConnectionStage } = { stage: 'MOUNTING_DRIVE' };
     let promptSeen = false;
+    let browserOpened = false;
     let outputAccum = '';
     let childRef: ChildProcess | null = null;
     const handleDriveChunk = (chunk: string): void => {
-      outputAccum += chunk;
+      outputAccum = appendOutputTail(outputAccum, chunk);
       this.appendCliOutputLogs(chunk, 'info');
       if (!promptSeen && isDriveAuthPrompt(outputAccum)) {
         promptSeen = true;
-        const url = extractDriveAuthUrl(outputAccum);
         this.stage = 'WAITING_DRIVE_AUTH';
         driveState.stage = 'WAITING_DRIVE_AUTH';
-        this.driveAuthUrl = url;
         opState.continueDriveAuth = () => {
+          const stdin = childRef?.stdin;
+          if (!stdin?.writable) {
+            throw colabError('Google Drive 授权连接已断开，请重新启动后重试。');
+          }
+          opState.continueDriveAuth = null;
           this.driveAuthUrl = null;
           this.stage = 'MOUNTING_DRIVE';
           driveState.stage = 'MOUNTING_DRIVE';
           this.appendLog('info', '已确认 Google Drive 授权，继续完成挂载…');
           this.emit();
-          childRef?.stdin?.write('\n');
+          onDriveStage?.(false);
+          stdin.write('\n');
         };
-        this.emit();
+        onDriveStage?.(true);
+      }
+      if (opState.continueDriveAuth && !browserOpened) {
+        // The CLI can emit the authorization heading and the URL in separate chunks.
+        const clean = stripAnsi(outputAccum);
+        const lastCompleteLine = clean.lastIndexOf('\n');
+        const url =
+          lastCompleteLine < 0 ? null : extractDriveAuthUrl(clean.slice(0, lastCompleteLine + 1));
         if (url) {
+          browserOpened = true;
+          this.driveAuthUrl = url;
           void this.openExternalUrl(url).catch(() => undefined);
         }
       }
@@ -1586,7 +1709,7 @@ export class ColabCliService {
       this.emit();
       await new Promise((resolve) => setTimeout(resolve, Math.min(2000, this.pollMs * 5)));
       if (opState.aborted || this.disposed) return;
-      return this.mountDriveWithInteractiveSupport(sessionName, opState, attempt + 1);
+      return this.mountDriveWithInteractiveSupport(sessionName, opState, attempt + 1, onDriveStage);
     }
     if (res.code !== 0 || res.timedOut) {
       throw this.createGuidedFailure(res.combined, res.code, {
@@ -1601,15 +1724,283 @@ export class ColabCliService {
       );
     }
   }
+  private async hasMountedDrive(sessionName: string, opState: ActiveOperation): Promise<boolean> {
+    const probe = await this.runExecWithWsRetry(
+      sessionName,
+      'import os\n' +
+        'if os.path.ismount("/content/drive") and os.path.isdir("/content/drive/MyDrive"):\n' +
+        '    print("HAIRUIBO_DRIVE_MOUNTED", flush=True)\n',
+      { timeoutMs: 20_000, timeoutSec: 16, opState, forceExec: true },
+    ).catch(() => null);
+    this.assertTelaOperation(opState);
+    return (
+      probe?.code === 0 &&
+      !probe.timedOut &&
+      probe.stdout.split(/\r?\n/u).some((line) => line.trim() === 'HAIRUIBO_DRIVE_MOUNTED')
+    );
+  }
+  async runTelaColabOperation(options: TelaColabOperation): Promise<{
+    sessionName: string;
+    sessionEndpoint: string;
+    output: string;
+    mappedUrl: string | null;
+  }> {
+    const target = sanitizeSessionName(options.sessionName);
+    if (target === this.config.sessionName || target === this.tunnel.sessionName) {
+      throw colabError('Tela 需要独立的 Colab 实例名称，不能使用 ComfyUI 实例。');
+    }
+    return this.withTelaOperation(options.signal, async (opState) => {
+      const announce = options.onStage;
+      const requireSessions = async (): Promise<ColabSessionInfo[]> => {
+        const result = await this.runColabCli(['sessions'], {
+          ignoreStdin: true,
+          timeoutMs: COMMAND_TIMEOUT_MS,
+          onSpawn: (child) => {
+            opState.child = child;
+          },
+        });
+        opState.child = null;
+        this.assertTelaOperation(opState);
+        if (result.code !== 0 || result.timedOut) {
+          throw this.createGuidedFailure(result.combined, result.code, {
+            timedOut: result.timedOut,
+          });
+        }
+        this.sessions = parseSessionsOutput(result.combined);
+        return this.sessions;
+      };
+      announce?.('PROVISIONING_COLAB', '正在查询 Colab 实例与 GPU…');
+      const identity = await this.runColabCli(['whoami'], {
+        ignoreStdin: true,
+        timeoutMs: 15_000,
+        onSpawn: (child) => {
+          opState.child = child;
+        },
+      });
+      opState.child = null;
+      this.assertTelaOperation(opState);
+      const account = identity.code === 0 ? parseWhoamiOutput(identity.combined) : null;
+      if (!account) {
+        throw colabError('Colab CLI 尚未登录，请先在 Colab 面板完成登录授权。');
+      }
+      this.auth = {
+        ...this.auth,
+        mode: account.authMode,
+        loggedIn: true,
+        email: account.email,
+        expiresIn: account.expiresIn,
+      };
+      const match = (item: ColabSessionInfo): boolean => !item.orphaned && item.name === target;
+      let session = (await requireSessions()).find(match);
+      if (!session) {
+        if (options.reuseOnly) {
+          throw Object.assign(colabError('原 Colab 实例已经停止，无法恢复已提交的 Tela 任务。'), {
+            name: 'TelaRuntimeGoneError',
+          });
+        }
+        announce?.('PROVISIONING_COLAB', `正在申请 Colab ${options.gpu} 实例…`);
+        const created = await this.runColabCli(['new', '-s', target, '--gpu', options.gpu], {
+          ignoreStdin: true,
+          timeoutMs: SESSION_NEW_TIMEOUT_MS,
+          onSpawn: (child) => {
+            opState.child = child;
+          },
+          onStdoutChunk: (chunk) => options.onLog?.('info', chunk),
+          onStderrChunk: (chunk) => options.onLog?.('warn', chunk),
+        });
+        opState.child = null;
+        this.assertTelaOperation(opState);
+        if (created.code !== 0 || created.timedOut) {
+          throw this.createGuidedFailure(created.combined, created.code, {
+            timedOut: created.timedOut,
+            stage: 'CREATING_SESSION',
+            gpu: options.gpu,
+          });
+        }
+        session = (await requireSessions()).find(match);
+      }
+      if (
+        !session ||
+        !new RegExp(`\\b${options.gpu}\\b`, 'iu').test(`${session.hardware} ${session.variant}`)
+      ) {
+        throw colabError(`Tela 需要 ${options.gpu} 实例，同名实例未就绪或 GPU 类型不符。`);
+      }
+      if (options.mountDrive) {
+        announce?.('SYNCING_MODELS', '正在检查 Google Drive 挂载…');
+        if (await this.hasMountedDrive(target, opState)) {
+          options.onLog?.('info', '已确认 Google Drive 挂载，继续同步模型。');
+        } else {
+          announce?.('SYNCING_MODELS', '正在挂载 Google Drive…');
+          await this.mountDriveWithInteractiveSupport(target, opState, 0, (waiting) => {
+            if (waiting) {
+              announce?.('WAITING_DRIVE_AUTH', '等待完成 Google Drive 授权…');
+            } else {
+              announce?.('SYNCING_MODELS', '正在完成 Google Drive 挂载…');
+            }
+          });
+        }
+        this.assertTelaOperation(opState);
+      }
+      announce?.('SYNCING_MODELS', '正在检查和同步 Tela 运行文件…');
+      const result = await this.runExecWithWsRetry(target, options.remoteScript, {
+        timeoutMs: options.timeoutMs,
+        timeoutSec: Math.ceil(options.timeoutMs / 1000),
+        opState,
+        forceExec: true,
+        onChunk: (text) => {
+          if (text.includes('TELA_SERVER:')) {
+            announce?.('STARTING_SERVER', '正在启动远端 Tela HTTP 服务…');
+          }
+          options.onLog?.('info', text);
+        },
+      });
+      this.assertTelaOperation(opState);
+      if (result.code !== 0 || result.timedOut) {
+        if (
+          options.reuseOnly &&
+          result.stdout.split(/\r?\n/u).some((line) => line.trim() === 'TELA_RUNTIME_GONE')
+        ) {
+          throw Object.assign(colabError('原 Colab Tela 进程已停止或切换模型，无法恢复任务。'), {
+            name: 'TelaRuntimeGoneError',
+          });
+        }
+        throw this.createGuidedFailure(result.combined, result.code, {
+          timedOut: result.timedOut,
+          gpu: options.gpu,
+        });
+      }
+      let mappedUrl: string | null = null;
+      const tunnel = options.openTunnelOnPort;
+      if (tunnel) {
+        if (!result.combined.split(/\r?\n/u).some((line) => line.trim() === 'TELA_READY')) {
+          throw colabError('远端 Tela 启动脚本未报告 TELA_READY。');
+        }
+        if (!this.environment.sshAvailable || !this.environment.sshPath) {
+          throw colabError('未检测到 OpenSSH，无法连接远端 Tela。');
+        }
+        announce?.('STARTING_TUNNEL', '正在建立 Tela SSH 隧道…');
+        this.disconnectTelaTunnel();
+        const keyPath = await this.ensureSshKey();
+        const localPort = await this.findPortFn(tunnel.preferredLocalPort);
+        this.assertTelaOperation(opState);
+        mappedUrl = await this.establishTunnelWithRetry(
+          target,
+          localPort,
+          tunnel.remotePort,
+          keyPath,
+          opState,
+          tunnel.probePath,
+          'tela',
+        );
+      }
+      if (!this.usage.updatedAt || Date.now() - Date.parse(this.usage.updatedAt) > 60_000) {
+        const usage = await this.runColabCli(['usage'], {
+          ignoreStdin: true,
+          timeoutMs: 4000,
+          onSpawn: (child) => {
+            opState.child = child;
+          },
+        }).catch(() => null);
+        opState.child = null;
+        const balance = usage?.code === 0 ? parseUsageOutput(usage.combined) : null;
+        if (balance) {
+          this.usage = { ...balance, updatedAt: this.now() };
+        }
+      }
+      if (this.isOperationAborted(opState)) {
+        if (tunnel) {
+          this.disconnectTelaTunnel();
+        }
+        this.assertTelaOperation(opState);
+      }
+      return {
+        sessionName: target,
+        sessionEndpoint: session.endpoint,
+        output: result.combined,
+        mappedUrl,
+      };
+    });
+  }
+  runTelaStagingScript(sessionName: string, script: string, signal?: AbortSignal): Promise<void> {
+    if (this.telaTunnelSession !== sessionName) {
+      return Promise.reject(colabError('Tela 隧道已断开，无法传输首尾帧。'));
+    }
+    return this.withTelaOperation(signal, async (opState) => {
+      const result = await this.runExecWithWsRetry(sessionName, script, {
+        timeoutMs: 90_000,
+        timeoutSec: 85,
+        opState,
+        forceExec: true,
+      });
+      this.assertTelaOperation(opState);
+      if (result.code !== 0 || result.timedOut || !result.combined.includes('TELA_STAGE_OK')) {
+        throw colabError('Tela 首尾帧传输或清理失败。请检查 Colab 连接和可用空间。');
+      }
+    });
+  }
+  private assertTelaOperation(operation: ActiveOperation): void {
+    if (this.isOperationAborted(operation)) {
+      throw colabError('已取消 Tela Colab 操作。');
+    }
+  }
+  private async withTelaOperation<TResult>(
+    signal: AbortSignal | undefined,
+    run: (operation: ActiveOperation) => Promise<TResult>,
+  ): Promise<TResult> {
+    if (this.disposed || this.busy) {
+      throw colabError('Colab 管理服务已关闭或当前有其他操作正在执行。');
+    }
+    signal?.throwIfAborted();
+    const priorStage = this.stage;
+    const operation: ActiveOperation = { aborted: false, child: null, continueDriveAuth: null };
+    const abort = (): void => {
+      operation.aborted = true;
+      if (operation.child) {
+        this.killProcessTree(operation.child);
+      }
+    };
+    this.busy = true;
+    this.errorGuide = null;
+    this.activeOperation = operation;
+    signal?.addEventListener('abort', abort, { once: true });
+    try {
+      if (!this.environment.checked) {
+        await this.detectEnvironment();
+      }
+      this.assertTelaOperation(operation);
+      if (!this.cliInvocation) {
+        throw colabError('尚未检测到 google-colab-cli，请先安装。');
+      }
+      const result = await run(operation);
+      return result;
+    } finally {
+      signal?.removeEventListener('abort', abort);
+      this.activeOperation = null;
+      this.driveAuthUrl = null;
+      this.stage = priorStage;
+      this.busy = false;
+      this.emit();
+    }
+  }
   private async establishTunnelWithRetry(
     sessionName: string,
     localPort: number,
     remotePort: number,
     keyPath: string,
     opState: ActiveOperation,
+    probePath = '/system_stats',
+    kind: 'comfy' | 'tela' = 'comfy',
   ): Promise<string> {
     try {
-      return await this.startSshTunnelAttempt(sessionName, localPort, remotePort, keyPath, opState);
+      return await this.startSshTunnelAttempt(
+        sessionName,
+        localPort,
+        remotePort,
+        keyPath,
+        opState,
+        probePath,
+        kind,
+      );
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       const guide = this.currentErrorGuide();
@@ -1624,7 +2015,15 @@ export class ColabCliService {
         if (this.isOperationAborted(opState)) {
           throw colabError('用户已取消本次 Colab 启动流程。');
         }
-        return this.startSshTunnelAttempt(sessionName, localPort, remotePort, keyPath, opState);
+        return this.startSshTunnelAttempt(
+          sessionName,
+          localPort,
+          remotePort,
+          keyPath,
+          opState,
+          probePath,
+          kind,
+        );
       }
       throw error;
     }
@@ -1635,6 +2034,8 @@ export class ColabCliService {
     remotePort: number,
     keyPath: string,
     opState: ActiveOperation,
+    probePath = '/system_stats',
+    kind: 'comfy' | 'tela' = 'comfy',
   ): Promise<string> {
     if (!this.cliInvocation || !this.environment.sshPath) {
       throw colabError('缺少 Colab CLI 或 OpenSSH 客户端。');
@@ -1694,7 +2095,20 @@ export class ColabCliService {
       env: this.childEnv(),
       stdio: ['ignore', 'pipe', 'pipe'],
     });
-    this.tunnelProcess = child;
+    const isTela = kind === 'tela';
+    const stopAttempt = (): void => {
+      if (isTela && this.telaTunnelProcess === child) {
+        this.disconnectTelaTunnel();
+      } else if (!isTela && this.tunnelProcess === child) {
+        this.killTunnelProcess();
+      }
+    };
+    if (isTela) {
+      this.telaTunnelProcess = child;
+      this.telaTunnelSession = sessionName;
+    } else {
+      this.tunnelProcess = child;
+    }
     let stderrLog = '';
     const procState: {
       exitedEarly: { code: number | null } | null;
@@ -1713,6 +2127,10 @@ export class ColabCliService {
     });
     child.once('close', (code) => {
       procState.exitedEarly = { code };
+      if (isTela && this.telaTunnelProcess === child) {
+        this.telaTunnelProcess = null;
+        this.telaTunnelSession = null;
+      }
       if (this.tunnelProcess === child) {
         this.tunnelProcess = null;
         if (this.tunnel.active && !this.disposed) {
@@ -1728,29 +2146,30 @@ export class ColabCliService {
     });
     const hasExited = (): boolean => procState.exitedEarly !== null;
     const mappedUrl = `http://127.0.0.1:${localPort}`;
+    const normalizedProbe = probePath.startsWith('/') ? probePath : `/${probePath}`;
     const deadline = Date.now() + TUNNEL_READY_TIMEOUT_MS;
     while (Date.now() < deadline) {
       await new Promise((resolve) => setTimeout(resolve, this.pollMs));
       if (opState.aborted || this.disposed) {
-        this.killTunnelProcess();
+        stopAttempt();
         throw colabError('用户已取消本次 Colab 启动流程。');
       }
       if (procState.spawnError) {
-        this.killTunnelProcess();
+        stopAttempt();
         throw this.createGuidedFailure(String(procState.spawnError), null, {
           stage: 'STARTING_TUNNEL',
           gpu: this.config.gpu,
         });
       }
       if (procState.exitedEarly) {
-        this.tunnelProcess = null;
+        stopAttempt();
         throw this.createGuidedFailure(stderrLog, procState.exitedEarly.code, {
           stage: 'STARTING_TUNNEL',
           gpu: this.config.gpu,
         });
       }
       try {
-        const res = await this.fetcher(`${mappedUrl}/system_stats`, {
+        const res = await this.fetcher(`${mappedUrl}${normalizedProbe}`, {
           method: 'GET',
           signal: AbortSignal.timeout(2000),
         });
@@ -1760,12 +2179,20 @@ export class ColabCliService {
         // Tunnel handshake or forwarding still initializing; keep polling.
       }
     }
-    this.killTunnelProcess();
+    stopAttempt();
     throw this.createGuidedFailure(
       stderrLog.trim() ? stderrLog : 'timed out establishing ssh tunnel',
       null,
       { timedOut: true, stage: 'STARTING_TUNNEL', gpu: this.config.gpu },
     );
+  }
+  disconnectTelaTunnel(): void {
+    const child = this.telaTunnelProcess;
+    this.telaTunnelProcess = null;
+    this.telaTunnelSession = null;
+    if (child) {
+      this.killProcessTree(child);
+    }
   }
   private killTunnelProcess(): void {
     if (!this.tunnelProcess) return;
@@ -1799,6 +2226,9 @@ export class ColabCliService {
     if (!this.cliInvocation) throw colabError('尚未检测到 google-colab-cli。');
     if (this.tunnel.active && this.tunnel.sessionName === sessionName) {
       this.stopTunnel(`准备停止实例「${sessionName}」，已关闭本地隧道。`);
+    }
+    if (this.telaTunnelSession === sessionName) {
+      this.disconnectTelaTunnel();
     }
     this.busy = true;
     this.lastError = null;
@@ -1834,6 +2264,7 @@ export class ColabCliService {
     if (!this.environment.checked) await this.detectEnvironment();
     if (!this.cliInvocation) throw colabError('尚未检测到 google-colab-cli。');
     this.stopTunnel('准备停止全部 Colab 实例，已关闭本地隧道。');
+    this.disconnectTelaTunnel();
     this.busy = true;
     this.lastError = null;
     this.errorGuide = null;
@@ -2119,9 +2550,11 @@ export class ColabCliService {
       readonly timeoutMs: number;
       readonly timeoutSec: number;
       readonly opState: ActiveOperation;
+      readonly forceExec?: boolean;
+      readonly onChunk?: ((text: string) => void) | undefined;
     },
   ): Promise<CommandResult> {
-    const direct = !this.config.mountDrive && !this.tunnel.active;
+    const direct = !options.forceExec && !this.config.mountDrive && !this.tunnel.active;
     const args = direct
       ? [
           'ssh',
@@ -2142,6 +2575,7 @@ export class ColabCliService {
         timeoutMs: options.timeoutMs,
         onStdoutChunk: (chunk) => {
           this.appendCliOutputLogs(chunk, 'info');
+          options.onChunk?.(chunk);
           this.emit();
         },
         onStderrChunk: (chunk) => {

@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { portfolioSegmentAssetIds } from '@hairuibo/portfolio-domain';
+import { readWorkPackPart } from '../../shared/work-pack';
 import type {
   PortfolioAssetCategoryKind,
   PortfolioAssetMeta,
@@ -293,6 +294,31 @@ export function PortfolioSegmentAssets({ state, store }: PortfolioViewProps): Re
   }, [matched]);
   const assetsList = state.sources?.assets ?? [];
   const assetMetaMap = state.sources?.assetMeta ?? {};
+  const [seriesSharedAssetIds, setSeriesSharedAssetIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const currentWork = business?.works.find((w) => w.id === scope?.workId);
+  const currentWorkTitle = state.sources?.works.find((w) => w.id === scope?.workId)?.title ?? '';
+  useEffect(() => {
+    const api = window.hairuiboAPI?.seriesBible;
+    const part = currentWorkTitle ? readWorkPackPart(currentWorkTitle) : null;
+    if (!projectId || !part || !currentWork || !api?.GET) {
+      setSeriesSharedAssetIds(new Set());
+      return;
+    }
+    let cancelled = false;
+    void api
+      .GET({ projectId, platform: currentWork.kind, seriesName: part.name })
+      .then((res) => {
+        if (!cancelled) setSeriesSharedAssetIds(new Set(res.record.sharedAssetIds));
+      })
+      .catch(() => {
+        if (!cancelled) setSeriesSharedAssetIds(new Set());
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [projectId, currentWorkTitle, currentWork]);
   const siblingsByEntryId = useMemo(() => {
     const map = new Map<string, SiblingStateOption[]>();
     for (const entry of matchedEntries) {
@@ -338,8 +364,9 @@ export function PortfolioSegmentAssets({ state, store }: PortfolioViewProps): Re
     for (const entry of matchedEntries) {
       for (const id of entry.assetIds) out.add(id);
     }
+    for (const id of seriesSharedAssetIds) out.add(id);
     return out;
-  }, [state.segmentView?.characters, matchedEntries, assetMetaMap]);
+  }, [state.segmentView?.characters, matchedEntries, assetMetaMap, seriesSharedAssetIds]);
   const tabCounts = useMemo(() => {
     let allCount = 0;
     let rec = 0;
@@ -869,6 +896,9 @@ export function PortfolioSegmentAssets({ state, store }: PortfolioViewProps): Re
                             <span className={`tag pf-material-kind is-${kind.toLowerCase()}`}>
                               {materialKindBadge(meta)}
                             </span>
+                            {seriesSharedAssetIds.has(asset.id) && (
+                              <span className="tag ok">系列共享</span>
+                            )}
                           </div>
                         </div>
                         <span className="pf-picker-name" title={asset.label}>

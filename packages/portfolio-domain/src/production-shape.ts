@@ -66,6 +66,12 @@ const shapes: Record<string, RowShape> = {
     numbers: ['durationSeconds'],
     orders: ['order', 'sourceRevision'],
     ids: ['previousSegmentIds', 'linkedAssetIds'],
+    archives: [
+      'firstFrameAssetId',
+      'firstFrameVersionId',
+      'lastFrameAssetId',
+      'lastFrameVersionId',
+    ],
     stringLists: ['plannedCharacters', 'plannedScenes', 'plannedProps'],
     enums: {
       state: states,
@@ -78,6 +84,10 @@ const shapes: Record<string, RowShape> = {
       'adoptedPromptBindingId',
       'previousSegmentIds',
       'linkedAssetIds',
+      'firstFrameAssetId',
+      'firstFrameVersionId',
+      'lastFrameAssetId',
+      'lastFrameVersionId',
       'plannedCharacters',
       'plannedScenes',
       'plannedProps',
@@ -113,7 +123,13 @@ const shapes: Record<string, RowShape> = {
       'adoptedShotPromptBindingId',
       'blockingCameraSetupId',
     ],
-    archives: ['coreShotId'],
+    archives: [
+      'coreShotId',
+      'firstFrameAssetId',
+      'firstFrameVersionId',
+      'lastFrameAssetId',
+      'lastFrameVersionId',
+    ],
     orders: ['order'],
     text: ['label', 'notes', 'cameraSlot'],
     numbers: ['lensMm', 'coverageStartOffsetSec', 'coverageDurationSec'],
@@ -136,6 +152,10 @@ const shapes: Record<string, RowShape> = {
       'targetCharacterIds',
       'coverageStartOffsetSec',
       'coverageDurationSec',
+      'firstFrameAssetId',
+      'firstFrameVersionId',
+      'lastFrameAssetId',
+      'lastFrameVersionId',
     ],
     provenance: true,
   },
@@ -194,6 +214,20 @@ function inspectStringList(value: unknown, maxItems = 64, maxLen = 128): void {
     seen.add(entry);
   }
 }
+const snapshotFrameKeys = [
+  'firstFrameAssetId',
+  'firstFrameVersionId',
+  'lastFrameAssetId',
+  'lastFrameVersionId',
+] as const;
+function inspectSnapshotFrames(value: Record<string, unknown>): void {
+  for (const key of snapshotFrameKeys) if (value[key] !== undefined) uuid(value[key]);
+  if (
+    (value['firstFrameVersionId'] !== undefined && value['firstFrameAssetId'] === undefined) ||
+    (value['lastFrameVersionId'] !== undefined && value['lastFrameAssetId'] === undefined)
+  )
+    invalid();
+}
 function inspectSceneSnapshot(value: unknown): void {
   const snap = exact(value, [
     'id',
@@ -203,6 +237,7 @@ function inspectSceneSnapshot(value: unknown): void {
     'timelineId',
     'createdAt',
     'reason',
+    'framesCaptured',
     'totalDurationSeconds',
     'nodes',
     'segments',
@@ -211,6 +246,7 @@ function inspectSceneSnapshot(value: unknown): void {
   for (const key of ['id', 'projectId', 'workId', 'actOrEpisodeId', 'timelineId']) uuid(snap[key]);
   iso(snap['createdAt']);
   text(snap['reason'], 300);
+  if (snap['framesCaptured'] !== undefined && snap['framesCaptured'] !== true) invalid();
   finite(snap['totalDurationSeconds'], 0);
   const nodes = snap['nodes'];
   if (!Array.isArray(nodes) || nodes.length > 4096) invalid();
@@ -233,10 +269,12 @@ function inspectSceneSnapshot(value: unknown): void {
       'plannedCharacters',
       'plannedScenes',
       'plannedProps',
+      ...snapshotFrameKeys,
     ]);
     uuid(seg['id']);
     order(seg['order']);
     finite(seg['durationSeconds'], Number.MIN_VALUE);
+    inspectSnapshotFrames(seg);
     if (seg['adoptedPromptBindingId'] !== undefined) uuid(seg['adoptedPromptBindingId']);
     if (seg['linkedAssetIds'] !== undefined) {
       const ids = seg['linkedAssetIds'];
@@ -258,6 +296,7 @@ function inspectSceneSnapshot(value: unknown): void {
         'state',
         'adoptedShotPromptBindingId',
         'coreShotId',
+        ...snapshotFrameKeys,
       ]);
       uuid(sh['shotId']);
       uuid(sh['segmentId']);
@@ -265,6 +304,7 @@ function inspectSceneSnapshot(value: unknown): void {
       if (sh['state'] !== 'ACTIVE' && sh['state'] !== 'ARCHIVED') invalid();
       if (sh['coreShotId'] !== undefined) archiveId(sh['coreShotId']);
       if (sh['adoptedShotPromptBindingId'] !== undefined) uuid(sh['adoptedShotPromptBindingId']);
+      inspectSnapshotFrames(sh);
     }
   }
 }

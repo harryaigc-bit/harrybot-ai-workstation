@@ -1,5 +1,6 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync } from 'node:fs';
 import { basename, extname, join, resolve } from 'node:path';
+const MAX_CUSTOM_LUT_BYTES = 32 * 1024 * 1024;
 export interface BuiltinLutPreset {
   readonly id: string;
   readonly name: string;
@@ -84,9 +85,20 @@ export function resolveLutFilePath(
 ): string | null {
   if (customLutPath && customLutPath.trim().length > 0) {
     const trimmed = customLutPath.trim();
-    if (extname(trimmed).toLowerCase() === '.cube' && existsSync(trimmed)) {
-      return resolve(trimmed);
+    if (/^(?:\\\\|\/\/)/.test(trimmed) || /^\\\\\?\\unc\\/i.test(trimmed)) {
+      return null;
     }
+    if (extname(trimmed).toLowerCase() === '.cube' && existsSync(trimmed)) {
+      try {
+        const st = lstatSync(trimmed);
+        if (st.isFile() && !st.isSymbolicLink() && st.size > 0 && st.size <= MAX_CUSTOM_LUT_BYTES) {
+          return resolve(trimmed);
+        }
+      } catch {
+        return null;
+      }
+    }
+    return null;
   }
   if (!lutPresetId || !lutPresetId.trim()) return null;
   const dir = resolveLutResourcesDirectory(options);

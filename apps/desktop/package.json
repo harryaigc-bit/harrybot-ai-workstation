@@ -1,6 +1,6 @@
 {
   "name": "@hairuibo/desktop",
-  "version": "0.1.140",
+  "version": "0.1.141",
   "private": true,
   "license": "MIT",
   "description": "Harrybot AI Workstation Desktop Application",
@@ -22,7 +22,6 @@
     "rebuild:native": "node scripts/rebuild-native-electron.cjs",
     "package": "node scripts/package-desktop.cjs",
     "package:linux": "node scripts/package-linux.cjs",
-    "package:mac": "node scripts/package-mac.cjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src/",
     "test": "vitest run"

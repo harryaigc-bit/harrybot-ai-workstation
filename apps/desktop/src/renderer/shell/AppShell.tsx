@@ -10,23 +10,29 @@ import { TitleBar } from './TitleBar';
 import { U1Nav } from './U1Nav';
 import { WorldMapProvider } from '../worldmap/WorldMapProvider';
 import { usePortfolioVideoRecovery } from '../portfolio/portfolio-video-recovery';
+import { onOpenTelaShot } from '../tela/tela-shot-handoff';
 import { SHELL_MODULES } from './modules';
 import { formatShellRoute, parseShellRoute } from './shell-route';
 import {
   NAV_CORNER_EVENT,
   readLastModule,
+  readLastRenderEngine,
   readNavCorner,
   readProjectModule,
   readStartupModuleMode,
   writeLastModule,
+  writeLastRenderEngine,
   writeProjectModule,
   type NavCornerPosition,
 } from './shell-preferences';
 import { useShellFocus } from './shell-focus';
+import { ShellRadialOpenContext } from './shell-radial-context';
 import type { ModuleSlotProps, ShellModuleId, ShellProject } from './shell-types';
 import '../styles/design-system.css';
 import './shell.css';
-const CodexAssistant = lazy(() => import('../codex/CodexAssistant').then((m) => ({ default: m.CodexAssistant })));
+const CodexAssistant = lazy(() =>
+  import('../codex/CodexAssistant').then((m) => ({ default: m.CodexAssistant })),
+);
 const MODULE_IDS: readonly ShellModuleId[] = SHELL_MODULES.map((module) => module.id);
 const DEFAULT_MODULE: ShellModuleId = 'workflow';
 const NO_PROJECT_KEY = 'no-project';
@@ -53,22 +59,34 @@ function initialState(
     ? (readProjectModule(project.projectId, MODULE_IDS) ?? DEFAULT_MODULE)
     : readLastModule(MODULE_IDS);
   const active = fromHash?.module ?? startupTarget ?? remembered ?? DEFAULT_MODULE;
+  const rememberedEngine = readLastRenderEngine();
+  if (fromHash?.module === 'comfyui' && fromHash.subRoute === 'tela') {
+    writeLastRenderEngine('tela');
+  }
+  const subRoutes: Partial<Record<ShellModuleId, string | null>> = {
+    ...(rememberedEngine === 'tela' ? { comfyui: 'tela' } : {}),
+    ...(fromHash?.subRoute ? { [active]: fromHash.subRoute } : {}),
+  };
   return {
     active,
-    subRoutes: fromHash?.subRoute ? { [active]: fromHash.subRoute } : {},
+    subRoutes,
     sessionKey,
     mounted: new Set([active]),
   };
 }
 function ShellLayout({
   active,
+  activeSubRoute,
+  nativeCanvas,
   stealth,
   onSelect,
   children,
 }: {
   readonly active: ShellModuleId | null;
+  readonly activeSubRoute?: string | null;
+  readonly nativeCanvas?: boolean;
   readonly stealth?: boolean;
-  readonly onSelect: (id: ShellModuleId) => void;
+  readonly onSelect: (id: ShellModuleId, subRoute?: string | null) => void;
   readonly children: React.ReactNode;
 }): React.ReactElement {
   const focus = useShellFocus();
@@ -88,12 +106,15 @@ function ShellLayout({
         data-nav-corner={navCorner}
         data-radial-open={radialOpen ? 'true' : undefined}
       >
-        {children}
+        <ShellRadialOpenContext.Provider value={radialOpen}>
+          {children}
+        </ShellRadialOpenContext.Provider>
         <U1Nav
           modules={SHELL_MODULES}
           active={active}
+          activeSubRoute={activeSubRoute}
           corner={navCorner}
-          stealth={stealth || active === 'comfyui'}
+          stealth={stealth || nativeCanvas}
           onExpandedChange={setRadialOpen}
           onSelect={onSelect}
         />
@@ -117,10 +138,24 @@ function ReadyShell({ project }: { readonly project: ShellProject | null }): Rea
   );
   const navigate = useCallback<ModuleSlotProps['navigate']>(
     (target, subRoute) => {
+      if (target === 'comfyui') {
+        if (subRoute === 'tela') writeLastRenderEngine('tela');
+        else if (subRoute === null) writeLastRenderEngine('comfyui');
+      }
       setState((current) => {
         const sameSession = current.sessionKey === sessionKey;
+        const resolvedSubRoute =
+          target === 'comfyui' && subRoute === undefined
+            ? current.subRoutes.comfyui !== undefined
+              ? current.subRoutes.comfyui
+              : readLastRenderEngine() === 'tela'
+                ? 'tela'
+                : null
+            : subRoute;
         const subRoutes =
-          subRoute === undefined ? current.subRoutes : { ...current.subRoutes, [target]: subRoute };
+          resolvedSubRoute === undefined
+            ? current.subRoutes
+            : { ...current.subRoutes, [target]: resolvedSubRoute };
         return {
           active: target,
           subRoutes,
@@ -139,23 +174,40 @@ function ReadyShell({ project }: { readonly project: ShellProject | null }): Rea
       subRoute: state.subRoutes[state.active] ?? null,
     });
     if (window.location.hash !== hash) window.history.replaceState(null, '', hash);
-    document.title = `${module.label} · 哈睿波特 AI 工作站`;
+    const titleLabel =
+      state.active === 'comfyui' && state.subRoutes.comfyui === 'tela'
+        ? 'Tela 操作台'
+        : module.label;
+    document.title = `${titleLabel} · 哈睿波特 AI 工作站`;
     if (project) writeProjectModule(project.projectId, state.active);
     else writeLastModule(state.active);
   }, [state.active, state.subRoutes, project]);
   useEffect(() => {
     const onHashChange = (): void => {
       const route = parseShellRoute(window.location.hash, MODULE_IDS);
-      if (route) navigate(route.module, route.subRoute);
+      if (route) {
+        if (route.module === 'comfyui' && route.subRoute === null) navigate('comfyui');
+        else navigate(route.module, route.subRoute);
+      }
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, [navigate]);
-  const handleSelect = useCallback((id: ShellModuleId) => navigate(id), [navigate]);
+  useEffect(() => onOpenTelaShot(() => navigate('comfyui', 'tela')), [navigate]);
+  const handleSelect = useCallback(
+    (id: ShellModuleId, subRoute?: string | null) => navigate(id, subRoute),
+    [navigate],
+  );
   return (
     <>
       <WorldMapProvider key={sessionKey}>
-        <ShellLayout active={state.active} stealth={activeU2Collapsed} onSelect={handleSelect}>
+        <ShellLayout
+          active={state.active}
+          activeSubRoute={state.subRoutes[state.active] ?? null}
+          nativeCanvas={state.active === 'comfyui'}
+          stealth={activeU2Collapsed}
+          onSelect={handleSelect}
+        >
           <ModuleHost
             key={sessionKey}
             modules={SHELL_MODULES}
@@ -168,7 +220,10 @@ function ReadyShell({ project }: { readonly project: ShellProject | null }): Rea
           />
         </ShellLayout>
       </WorldMapProvider>
-      <GeminiMcpApprovalDialog project={project} onOpenSettings={() => navigate('settings', 's-agent-mcp')} />
+      <GeminiMcpApprovalDialog
+        project={project}
+        onOpenSettings={() => navigate('settings', 's-agent-mcp')}
+      />
       <Suspense fallback={null}>
         <CodexAssistant
           project={project}

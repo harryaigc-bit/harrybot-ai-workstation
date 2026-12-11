@@ -18,6 +18,8 @@ import { M16_CREATIVE_CANDIDATES_MIGRATION } from './m16-creative-candidates-mig
 import { M17_GEMINI_CREATIVE_RUN_MIGRATION } from './m17-gemini-creative-run-migration';
 import { M18_FILM_COVERAGE_DAILIES_MIGRATION } from './m18-film-coverage-dailies-migration';
 import { M20_ASSEMBLY_CUT_MIGRATION } from './m20-assembly-cut-migration';
+import { M21_TELA_VIDEO_JOB_MIGRATION } from './m21-tela-video-job-migration';
+import { M21_WORK_SERIES_BIBLE_MIGRATION } from './m21-work-series-bible-migration';
 import { M14_CHARACTER_COLLECTION_SCOPE_MIGRATION } from './m14-character-collection-scope-migration';
 import { M14_CHARACTER_PROFILE_MIGRATION } from './m14-character-profile-migration';
 import { PRE_M14_CHARACTER_RELATION_MIGRATION } from './pre-m14-character-relation-migration';
@@ -2844,6 +2846,8 @@ export function getMigrationsForScope(scope: string): MigrationDefinition[] {
         M17_GEMINI_CREATIVE_RUN_MIGRATION,
         M18_FILM_COVERAGE_DAILIES_MIGRATION,
         M20_ASSEMBLY_CUT_MIGRATION,
+        M21_TELA_VIDEO_JOB_MIGRATION,
+        M21_WORK_SERIES_BIBLE_MIGRATION,
       ];
     default:
       return [];
@@ -2880,5 +2884,7 @@ export function getAllBuiltinMigrations(): MigrationDefinition[] {
     M17_GEMINI_CREATIVE_RUN_MIGRATION,
     M18_FILM_COVERAGE_DAILIES_MIGRATION,
     M20_ASSEMBLY_CUT_MIGRATION,
+    M21_TELA_VIDEO_JOB_MIGRATION,
+    M21_WORK_SERIES_BIBLE_MIGRATION,
   ];
 }

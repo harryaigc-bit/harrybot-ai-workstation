@@ -35,6 +35,7 @@ import { assertPortfolioHierarchy } from './portfolio-hierarchy';
 import { runPortfolioCommand } from './portfolio-commands';
 import { readPortfolioSources } from './portfolio-source-options';
 import { readSopEvidence } from '../exchange/sop-evidence';
+import { queueProjectMutation } from './project-mutation-queue';
 import { readVideoPreparation } from './video-preparation';
 import {
   MAX_TIMELINE_SEGMENT_SECONDS,
@@ -83,8 +84,12 @@ export class PortfolioMainService {
           'Project database is closed.',
         );
     };
-    guard();
-    const result = await this.dispatch(action, request, guard);
+    const dispatch = (): Promise<unknown> => {
+      guard();
+      return this.dispatch(action, request, guard);
+    };
+    const result = await (writes.has(action) || (action === 'load' && !this.deps.current()?.readOnly)
+      ? queueProjectMutation(request.projectId, dispatch) : dispatch());
     guard();
     return result as PortfolioIpcResponseMap[TChannel];
   }

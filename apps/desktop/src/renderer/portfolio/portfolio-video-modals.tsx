@@ -8,7 +8,10 @@ import { SegmentRangeTilePicker, SegmentTilePicker } from '../shell/SegmentTileP
 import { describeIpcError } from '../shell/ipc-error';
 import { DuplicateDialog } from '../writing-desk/tabs/AssetsTab';
 import { PortfolioModal } from './portfolio-modal';
-import { loadSceneSegmentFrames, type SceneSegmentFramesMap } from './portfolio-segment-frames';
+import {
+  buildSceneSegmentFramesMap,
+  type SceneSegmentFramesMap,
+} from './portfolio-segment-frames';
 import { portfolioDisabled } from './portfolio-view-props';
 import type { PortfolioViewProps } from './portfolio-view-props';
 import { buildVideoPreview, defaultVideoAspectRatio, VideoRequestPreview, type VideoAspectRatio, type VideoPreview } from './portfolio-video-preview';
@@ -631,8 +634,14 @@ export function PortfolioVideoGenerateModal({
   const [note, setNote] = useState('');
   const [aspectRatio, setAspectRatio] = useState<VideoAspectRatio>(() => defaultVideoAspectRatio(state));
   const framesMap = useMemo(
-    () => loadSceneSegmentFrames(projectId, divisionId),
-    [projectId, divisionId],
+    () =>
+      buildSceneSegmentFramesMap(
+        state.production?.state,
+        divisionId,
+        state.sources?.assets,
+        projectId,
+      ),
+    [state.production?.state, divisionId, state.sources?.assets, projectId],
   );
   const pickedSegments = useMemo(() => {
     if (scope === 'SCENE') return [...segments];
@@ -828,8 +837,14 @@ export function PortfolioVideoCustomTaskModal({
   onClose: () => void;
 }): React.ReactElement {
   const framesMap = useMemo(
-    () => loadSceneSegmentFrames(projectId, divisionId),
-    [projectId, divisionId],
+    () =>
+      buildSceneSegmentFramesMap(
+        state.production?.state,
+        divisionId,
+        state.sources?.assets,
+        projectId,
+      ),
+    [state.production?.state, divisionId, state.sources?.assets, projectId],
   );
   const selectableSegIds = useMemo(
     () =>

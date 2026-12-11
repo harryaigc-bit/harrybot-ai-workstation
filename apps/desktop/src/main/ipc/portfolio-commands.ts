@@ -131,6 +131,22 @@ export async function runPortfolioCommand(
       );
     case 'set-segment-assets':
       return production.setSegmentAssets(projectId, revision, command.segmentId, command.assetIds);
+    case 'set-segment-frames':
+      return production.setSegmentFrames(projectId, revision, command.segmentId, {
+        ...(command.shotId !== undefined ? { shotId: command.shotId } : {}),
+        ...(command.firstFrameAssetId !== undefined
+          ? { firstFrameAssetId: command.firstFrameAssetId }
+          : {}),
+        ...(command.firstFrameVersionId !== undefined
+          ? { firstFrameVersionId: command.firstFrameVersionId }
+          : {}),
+        ...(command.lastFrameAssetId !== undefined
+          ? { lastFrameAssetId: command.lastFrameAssetId }
+          : {}),
+        ...(command.lastFrameVersionId !== undefined
+          ? { lastFrameVersionId: command.lastFrameVersionId }
+          : {}),
+      });
     case 'resize-segment':
       return production.resizeSegment(
         projectId,

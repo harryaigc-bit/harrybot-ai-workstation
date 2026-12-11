@@ -1,8 +1,11 @@
 import { execFile } from 'node:child_process';
+import { existsSync, statSync } from 'node:fs';
 import { open, stat } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { promisify } from 'node:util';
+import { getConfiguredUserDataPath } from '../storage-location';
 import { resolveMediaBinary } from './binary-probe';
+import { managedFfprobeBinaryPath } from './ffmpeg-runtime';
 const execFileAsync = promisify(execFile);
 export interface ProbedMediaInfo {
   readonly durationMs: number | null;
@@ -16,6 +19,7 @@ export interface ProbedMediaInfo {
 }
 export interface ProbeMediaOptions {
   readonly ffprobePath?: string | null;
+  readonly userDataPath?: string | null;
   readonly runFfprobe?: (
     binPath: string,
     filePath: string,
@@ -147,24 +151,60 @@ export function parseMp4ContainerMetadata(data: Uint8Array): ProbedMediaInfo {
       trakH: number | null;
       mdTimescale: number | null;
       mdDuration: number | null;
-      sttsSampleDelta: number | null;
+      sttsTotalSamples: number;
+      sttsTotalDelta: number;
+      sttsFirstDelta: number | null;
+      stsdChannels: number | null;
+      stsdSampleRate: number | null;
     } = {
       trackKind: null,
       trakW: null,
       trakH: null,
       mdTimescale: null,
       mdDuration: null,
-      sttsSampleDelta: null,
+      sttsTotalSamples: 0,
+      sttsTotalDelta: 0,
+      sttsFirstDelta: null,
+      stsdChannels: null,
+      stsdSampleRate: null,
     };
     const inspectMinf = (minfStart: number, minfEnd: number): void => {
       readBoxes(minfStart, minfEnd, (type, bStart, bEnd) => {
         if (type === 'stbl') {
           readBoxes(bStart, bEnd, (stType, sbStart, sbEnd) => {
-            if (stType === 'stts' && sbStart + 16 <= sbEnd) {
+            if (stType === 'stts' && sbStart + 8 <= sbEnd) {
+              const entryCount = Math.min(100_000, bytes.readUInt32BE(sbStart + 4));
+              let pos = sbStart + 8;
+              for (let i = 0; i < entryCount && pos + 8 <= sbEnd; i += 1, pos += 8) {
+                const count = bytes.readUInt32BE(pos);
+                const delta = bytes.readUInt32BE(pos + 4);
+                if (count > 0 && delta > 0) {
+                  trak.sttsTotalSamples += count;
+                  trak.sttsTotalDelta += count * delta;
+                  if (trak.sttsFirstDelta === null) trak.sttsFirstDelta = delta;
+                }
+              }
+            } else if (stType === 'stsd' && sbStart + 16 <= sbEnd) {
               const entryCount = bytes.readUInt32BE(sbStart + 4);
-              if (entryCount >= 1) {
-                const delta = bytes.readUInt32BE(sbStart + 12);
-                if (delta > 0) trak.sttsSampleDelta = delta;
+              const entryPos = sbStart + 8;
+              if (entryCount >= 1 && entryPos + 8 <= sbEnd) {
+                const entrySize = bytes.readUInt32BE(entryPos);
+                const entryEnd = Math.min(sbEnd, entryPos + entrySize);
+                const ebStart = entryPos + 8;
+                if (entrySize >= 16 && ebStart + 28 <= entryEnd) {
+                  const qtVer = bytes.readUInt16BE(ebStart + 8);
+                  if (qtVer === 2 && ebStart + 44 <= entryEnd) {
+                    const rate = Math.round(bytes.readDoubleBE(ebStart + 32));
+                    const ch = bytes.readUInt32BE(ebStart + 40);
+                    if (ch >= 1 && ch <= 64) trak.stsdChannels = ch;
+                    if (rate > 0) trak.stsdSampleRate = rate;
+                  } else {
+                    const ch = bytes.readUInt16BE(ebStart + 16);
+                    const rate = bytes.readUInt32BE(ebStart + 24) >>> 16;
+                    if (ch >= 1 && ch <= 64) trak.stsdChannels = ch;
+                    if (rate > 0) trak.stsdSampleRate = rate;
+                  }
+                }
               }
             }
           });
@@ -216,20 +256,25 @@ export function parseMp4ContainerMetadata(data: Uint8Array): ProbedMediaInfo {
       if (state.durationMs === null && trak.mdTimescale && trak.mdDuration) {
         state.durationMs = Math.round((trak.mdDuration / trak.mdTimescale) * 1000);
       }
-      if (
-        state.fps === null &&
-        trak.mdTimescale &&
-        trak.sttsSampleDelta &&
-        trak.sttsSampleDelta > 0
-      ) {
-        state.fps = Number((trak.mdTimescale / trak.sttsSampleDelta).toFixed(3));
+      if (state.fps === null && trak.mdTimescale && trak.mdTimescale > 0) {
+        const effectiveDuration =
+          trak.mdDuration && trak.mdDuration > 0 ? trak.mdDuration : trak.sttsTotalDelta;
+        if (trak.sttsTotalSamples > 0 && effectiveDuration > 0) {
+          state.fps = Number(
+            ((trak.sttsTotalSamples * trak.mdTimescale) / effectiveDuration).toFixed(3),
+          );
+        } else if (trak.sttsFirstDelta && trak.sttsFirstDelta > 0) {
+          state.fps = Number((trak.mdTimescale / trak.sttsFirstDelta).toFixed(3));
+        }
       }
     } else if (trak.trackKind === 'soun') {
       state.hasAudio = true;
-      if (state.audioSampleRate === null && trak.mdTimescale) {
-        state.audioSampleRate = trak.mdTimescale;
+      if (state.audioSampleRate === null) {
+        state.audioSampleRate = trak.mdTimescale ?? trak.stsdSampleRate ?? null;
       }
-      if (state.audioChannels === null) state.audioChannels = 2;
+      if (state.audioChannels === null) {
+        state.audioChannels = trak.stsdChannels ?? 2;
+      }
     }
   };
   readBoxes(0, bytes.length, (type, bStart, bEnd) => {
@@ -310,38 +355,41 @@ export function parseWebmContainerMetadata(data: Uint8Array): ProbedMediaInfo {
         unknown = unknown && bytes[pos + i] === 0xff;
       }
       pos += sizeLen;
-      if (unknown) {
-        size = end - pos;
-      }
-      if (!Number.isSafeInteger(size) || size < 0 || pos + size > end) break;
-      if (
+      const rawSize = unknown ? -1 : size;
+      const isMaster =
         id === 0x18538067 ||
         id === 0x1549a966 ||
         id === 0x1654ae6b ||
         id === 0xae ||
         id === 0xe0 ||
-        id === 0xe1
-      ) {
-        walk(pos, pos + size);
-      } else if (id === 0x2ad7b1 && size >= 1 && size <= 8) {
-        state.timecodeScaleNs = Number(bytes.readUIntBE(pos, size));
-      } else if (id === 0x4489 && (size === 4 || size === 8)) {
-        state.durationUnits = size === 4 ? bytes.readFloatBE(pos) : bytes.readDoubleBE(pos);
-      } else if (id === 0x83 && size >= 1 && size <= 4) {
-        const trackType = bytes.readUIntBE(pos, size);
+        id === 0xe1;
+      if (isMaster) {
+        if (!unknown && (!Number.isSafeInteger(rawSize) || rawSize < 0)) break;
+        const childEnd = rawSize < 0 ? end : Math.min(end, pos + rawSize);
+        walk(pos, childEnd);
+        pos = childEnd;
+        continue;
+      }
+      if (rawSize < 0 || !Number.isSafeInteger(rawSize) || pos + rawSize > end) break;
+      if (id === 0x2ad7b1 && rawSize >= 1 && rawSize <= 8) {
+        state.timecodeScaleNs = Number(bytes.readUIntBE(pos, rawSize));
+      } else if (id === 0x4489 && (rawSize === 4 || rawSize === 8)) {
+        state.durationUnits = rawSize === 4 ? bytes.readFloatBE(pos) : bytes.readDoubleBE(pos);
+      } else if (id === 0x83 && rawSize >= 1 && rawSize <= 4) {
+        const trackType = bytes.readUIntBE(pos, rawSize);
         if (trackType === 2) state.hasAudio = true;
-      } else if (id === 0xb0 && size >= 1 && size <= 4) {
-        state.width = bytes.readUIntBE(pos, size);
-      } else if (id === 0xba && size >= 1 && size <= 4) {
-        state.height = bytes.readUIntBE(pos, size);
-      } else if (id === 0x9f && size >= 1 && size <= 4) {
-        state.audioChannels = bytes.readUIntBE(pos, size);
-      } else if (id === 0xb5 && (size === 4 || size === 8)) {
+      } else if (id === 0xb0 && rawSize >= 1 && rawSize <= 4) {
+        state.width = bytes.readUIntBE(pos, rawSize);
+      } else if (id === 0xba && rawSize >= 1 && rawSize <= 4) {
+        state.height = bytes.readUIntBE(pos, rawSize);
+      } else if (id === 0x9f && rawSize >= 1 && rawSize <= 4) {
+        state.audioChannels = bytes.readUIntBE(pos, rawSize);
+      } else if (id === 0xb5 && (rawSize === 4 || rawSize === 8)) {
         state.audioSampleRate = Math.round(
-          size === 4 ? bytes.readFloatBE(pos) : bytes.readDoubleBE(pos),
+          rawSize === 4 ? bytes.readFloatBE(pos) : bytes.readDoubleBE(pos),
         );
       }
-      pos += size;
+      pos += rawSize;
     }
   };
   walk(0, bytes.length);
@@ -401,14 +449,11 @@ async function readBoundedHeaderBytes(absPath: string): Promise<Uint8Array | nul
           }
           pos += size;
         }
-        // Unrecognized containers still get the original bounded WebM fallback.
+        // Unrecognized containers still get a contiguous bounded header slice.
       }
       const buf = Buffer.alloc(toRead);
-      const headSize = 2 * 1024 * 1024;
-      const tailSize = 2 * 1024 * 1024;
-      await handle.read(buf, 0, headSize, 0);
-      await handle.read(buf, headSize, tailSize, fileStat.size - tailSize);
-      return buf;
+      const { bytesRead } = await handle.read(buf, 0, toRead, 0);
+      return bytesRead > 0 ? buf.subarray(0, bytesRead) : null;
     } finally {
       await handle.close();
     }
@@ -420,10 +465,21 @@ export async function probeMediaFile(
   absPath: string,
   options: ProbeMediaOptions = {},
 ): Promise<ProbedMediaInfo> {
-  const ffprobeBin =
-    options.ffprobePath !== undefined
-      ? options.ffprobePath
-      : resolveMediaBinary('ffprobe').path;
+  const ffprobeBin = (() => {
+    if (options.ffprobePath !== undefined) return options.ffprobePath;
+    const direct = resolveMediaBinary('ffprobe');
+    if (direct.source === 'custom' || direct.source === 'env') return direct.path;
+    const userData = options.userDataPath ?? getConfiguredUserDataPath();
+    if (userData) {
+      const managedProbe = managedFfprobeBinaryPath(userData);
+      try {
+        if (existsSync(managedProbe) && statSync(managedProbe).isFile()) return managedProbe;
+      } catch {
+        /* ignore stat error */
+      }
+    }
+    return direct.path;
+  })();
   if (ffprobeBin) {
     try {
       const runner =

@@ -5,6 +5,7 @@ export interface PortfolioVideoClipEntry {
   readonly id: string;
   readonly scope: PortfolioVideoClipScope;
   readonly segmentIds: readonly string[];
+  readonly shotId?: string;
   readonly label: string;
   readonly assetId: string;
   readonly assetVersionId?: string;

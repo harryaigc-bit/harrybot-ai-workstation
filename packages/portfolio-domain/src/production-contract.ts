@@ -74,6 +74,10 @@ export interface PortfolioSegment extends PortfolioScope {
   plannedCharacters?: string[];
   plannedScenes?: string[];
   plannedProps?: string[];
+  firstFrameAssetId?: string;
+  firstFrameVersionId?: string;
+  lastFrameAssetId?: string;
+  lastFrameVersionId?: string;
 }
 export interface PortfolioBindingProvenance {
   sourceId: string;
@@ -97,6 +101,10 @@ export interface PortfolioSceneSnapshotSegment {
   plannedCharacters?: string[];
   plannedScenes?: string[];
   plannedProps?: string[];
+  firstFrameAssetId?: string;
+  firstFrameVersionId?: string;
+  lastFrameAssetId?: string;
+  lastFrameVersionId?: string;
 }
 export interface PortfolioSceneSnapshotShot {
   shotId: string;
@@ -105,6 +113,10 @@ export interface PortfolioSceneSnapshotShot {
   state: 'ACTIVE' | 'ARCHIVED';
   adoptedShotPromptBindingId?: string;
   coreShotId?: string;
+  firstFrameAssetId?: string;
+  firstFrameVersionId?: string;
+  lastFrameAssetId?: string;
+  lastFrameVersionId?: string;
 }
 export interface PortfolioSceneSnapshot {
   id: string;
@@ -114,6 +126,7 @@ export interface PortfolioSceneSnapshot {
   timelineId: string;
   createdAt: string;
   reason: string;
+  framesCaptured?: true;
   totalDurationSeconds: number;
   nodes: PortfolioSceneSnapshotNode[];
   segments: PortfolioSceneSnapshotSegment[];

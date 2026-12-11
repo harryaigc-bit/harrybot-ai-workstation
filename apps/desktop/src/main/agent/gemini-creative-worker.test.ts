@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { builtinModules, createRequire } from 'node:module';
 import { resolve } from 'node:path';
+import Database from 'better-sqlite3';
 import { build } from 'vite';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { useWorkspaceFixture } from '../../../../../packages/prompt-workspace/src/testing/workspace-fixture';
@@ -10,6 +11,7 @@ import type * as CreativeRun from './gemini-creative-run';
 const work = useWorkspaceFixture();
 let output: string;
 let invoke: typeof CreativeRun.invokeCreativeRun;
+let invokeWork: typeof CreativeRun.invokeCreativeWorkInWorker;
 beforeAll(async () => {
   const base = resolve('../../.tmp/creative-worker-tests');
   mkdirSync(base, { recursive: true });
@@ -22,9 +24,38 @@ beforeAll(async () => {
       fileName: (_format, name) => `${name}.cjs` },
     rollupOptions: { external: ['better-sqlite3', ...builtinModules, ...builtinModules.map((name) => `node:${name}`)] },
   } });
-  invoke = createRequire(import.meta.url)(resolve(output, 'run.cjs')).invokeCreativeRun;
+  const bundle = createRequire(import.meta.url)(resolve(output, 'run.cjs')) as typeof CreativeRun;
+  invoke = bundle.invokeCreativeRun;
+  invokeWork = bundle.invokeCreativeWorkInWorker;
 }, 60_000);
 afterAll(() => { if (output) rmSync(output, { recursive: true, force: true }); });
+
+it('serializes direct MCP save and read across a contended SQLite write lock', async () => {
+  const owner = randomUUID();
+  let ticks = 0;
+  const timer = setInterval(() => { ticks += 1; }, 10);
+  // Simulate a different DB connection holding the project write lock.
+  const blocker = new Database(work.db.name);
+  blocker.exec('BEGIN IMMEDIATE');
+  const release = setTimeout(() => blocker.exec('COMMIT'), 450);
+  const call = (tool: string, input: Record<string, unknown>) =>
+    invokeWork(work.db, work.projectId, owner, false, tool, input, null, () => undefined);
+  try {
+    const saved = call('save_creative_work', {
+      operationId: randomUUID(), target: { kind: 'new', title: 'MCP 并发写入', platform: 'MOVIE' },
+      patches: { briefPatch: { synopsis: '故事从海边开始。' } },
+    });
+    const listing = call('get_creative_work', {});
+    const [result, directory] = await Promise.all([saved, listing]);
+    expect(result).toMatchObject({ saved: true, storyId: expect.any(String) });
+    expect(directory).toMatchObject({ works: expect.arrayContaining([expect.objectContaining({ title: 'MCP 并发写入' })]) });
+    expect(ticks).toBeGreaterThan(15);
+  } finally {
+    clearTimeout(release);
+    clearInterval(timer);
+    blocker.close();
+  }
+});
 
 it('keeps the main event loop responsive throughout a slow atomic apply', async () => {
   const id = randomUUID();

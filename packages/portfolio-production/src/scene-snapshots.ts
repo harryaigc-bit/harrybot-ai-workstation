@@ -18,6 +18,28 @@ import {
 } from './scene-duration-plan';
 import { roundTimelineSeconds } from './timeline-precision';
 export const MAX_SCENE_SNAPSHOTS_PER_DIVISION = 20;
+const frameKeys = [
+  'firstFrameAssetId', 'firstFrameVersionId', 'lastFrameAssetId', 'lastFrameVersionId',
+] as const;
+type FrameBindings = Pick<PortfolioSegment, (typeof frameKeys)[number]>;
+function snapshotFrames(source: FrameBindings): FrameBindings {
+  const frames: FrameBindings = {};
+  for (const key of frameKeys) {
+    const value = source[key];
+    if (value !== undefined) frames[key] = value;
+  }
+  return frames;
+}
+function sameFrames(active: FrameBindings, captured: FrameBindings, complete: boolean): boolean {
+  return frameKeys.every((key) => (!complete && captured[key] === undefined) || active[key] === captured[key]);
+}
+function restoreFrames(active: FrameBindings, captured: FrameBindings, complete: boolean): void {
+  for (const key of frameKeys) {
+    const value = captured[key];
+    if (value !== undefined) active[key] = value;
+    else if (complete) delete active[key];
+  }
+}
 function requireActiveDivision(
   state: PortfolioProductionState,
   workId: string,
@@ -45,12 +67,19 @@ function activeMatchesSnapshot(
       seg.id === snapSeg.id &&
       Math.abs(seg.durationSeconds - snapSeg.durationSeconds) <= 1e-6 &&
       seg.adoptedPromptBindingId === snapSeg.adoptedPromptBindingId &&
+      sameFrames(seg, snapSeg, snapshot.framesCaptured === true) &&
       JSON.stringify(seg.linkedAssetIds ?? []) === JSON.stringify(snapSeg.linkedAssetIds ?? [])
     );
   });
   if (!segMatch) return false;
   const snapShots = snapshot.shots ?? [];
-  return JSON.stringify(activeShots) === JSON.stringify(snapShots);
+  return activeShots.length === snapShots.length && activeShots.every((shot, index) => {
+    const other = snapShots[index]!;
+    return shot.shotId === other.shotId && shot.segmentId === other.segmentId &&
+      shot.order === other.order && shot.state === other.state && shot.coreShotId === other.coreShotId &&
+      shot.adoptedShotPromptBindingId === other.adoptedShotPromptBindingId &&
+      sameFrames(shot, other, snapshot.framesCaptured === true);
+  });
 }
 export function captureSceneSnapshotInState(
   state: PortfolioProductionState,
@@ -75,6 +104,7 @@ export function captureSceneSnapshotInState(
       segmentId: shot.segmentId,
       order: shot.order,
       state: shot.state,
+      ...snapshotFrames(shot),
       ...(shot.coreShotId ? { coreShotId: shot.coreShotId } : {}),
       ...(shot.adoptedShotPromptBindingId
         ? { adoptedShotPromptBindingId: shot.adoptedShotPromptBindingId }
@@ -88,6 +118,7 @@ export function captureSceneSnapshotInState(
     timelineId: timeline.id,
     createdAt: nowIso(),
     reason,
+    framesCaptured: true,
     totalDurationSeconds: roundTimelineSeconds(
       activeNodes.at(-1)?.timeSeconds ?? timeline.totalDurationSeconds,
     ),
@@ -101,6 +132,7 @@ export function captureSceneSnapshotInState(
       id: seg.id,
       order: seg.order,
       durationSeconds: seg.durationSeconds,
+      ...snapshotFrames(seg),
       ...(seg.adoptedPromptBindingId
         ? { adoptedPromptBindingId: seg.adoptedPromptBindingId }
         : {}),
@@ -261,6 +293,7 @@ export function restoreSceneSnapshotInState(
       segmentId: shot.segmentId,
       order: shot.order,
       state: shot.state,
+      ...snapshotFrames(shot),
       ...(shot.coreShotId ? { coreShotId: shot.coreShotId } : {}),
       ...(shot.adoptedShotPromptBindingId
         ? { adoptedShotPromptBindingId: shot.adoptedShotPromptBindingId }
@@ -304,6 +337,7 @@ export function restoreSceneSnapshotInState(
     if (!seg) conflict('快照中的制作段已缺失，无法回退。');
     seg.order = snapSeg.order;
     seg.state = 'ACTIVE';
+    restoreFrames(seg, snapSeg, snapshot.framesCaptured === true);
     const startNode = nodeMap.get(seg.startNodeId);
     const endNode = nodeMap.get(seg.endNodeId);
     seg.durationSeconds =
@@ -358,6 +392,7 @@ export function restoreSceneSnapshotInState(
     shot.order = snapShot.order;
     if (snapShot.coreShotId) shot.coreShotId = snapShot.coreShotId;
     shot.state = snapShot.state;
+    restoreFrames(shot, snapShot, snapshot.framesCaptured === true);
     if (snapShot.adoptedShotPromptBindingId !== undefined) {
       shot.adoptedShotPromptBindingId = snapShot.adoptedShotPromptBindingId;
     } else {

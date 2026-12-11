@@ -67,6 +67,11 @@ export function resolveAppUserDataPath(options: ResolveAppUserDataOptions): Reso
 export function setActiveStorageLocation(location: ResolvedUserDataLocation): void {
   activeLocation = location;
 }
+export function getConfiguredUserDataPath(): string | null {
+  if (activeLocation) return activeLocation.userDataPath;
+  const envDir = process.env['HAIRUIBO_AGENT_USER_DATA']?.trim();
+  return envDir ? resolve(envDir) : null;
+}
 export function getActiveStorageLocation(
   fallback: Omit<ResolvedUserDataLocation, 'mode'>,
 ): ResolvedUserDataLocation {

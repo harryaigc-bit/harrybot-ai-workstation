@@ -15,3 +15,21 @@ export function notifyProjectClosed(): void {
     }
   }
 }
+
+type ProjectOpenHook = (projectId: string) => void;
+const openHooks = new Set<ProjectOpenHook>();
+export function registerProjectOpenHook(hook: ProjectOpenHook): () => void {
+  openHooks.add(hook);
+  return () => {
+    openHooks.delete(hook);
+  };
+}
+export function notifyProjectOpened(projectId: string): void {
+  for (const hook of [...openHooks]) {
+    try {
+      hook(projectId);
+    } catch (error) {
+      console.error('[project-open] a project open hook failed:', error);
+    }
+  }
+}

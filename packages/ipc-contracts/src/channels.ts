@@ -3,6 +3,7 @@ import { REFERENCE_LIBRARY_CHANNELS } from './reference-library';
 import { PORTFOLIO_CHANNELS } from './portfolio';
 import { WORKFLOW_CHANNELS } from './workflow';
 import { COMFYUI_CHANNELS } from './comfyui';
+import { TELA_CHANNELS } from './tela';
 import { EXECUTION_CHANNELS } from './execution';
 import { SETTINGS_CHANNELS } from './settings';
 import { CHARACTER_RELATION_CHANNELS } from './character-relation';
@@ -15,6 +16,7 @@ import { ASSET_VERSION_BYTES_CHANNELS } from './asset-version-bytes';
 import { LIBRARY_CHANNELS } from './library';
 import { WORLD_MAP_V2_CHANNELS } from './world-map-v2';
 import { FILM_PRODUCTION_CHANNELS } from './film-production';
+import { SERIES_BIBLE_CHANNELS } from './series-bible';
 export const APP_CHANNELS = {
   GET_VERSION: 'hairuibo:app:get-version',
 } as const;
@@ -1205,6 +1207,11 @@ export const IPC_CHANNELS = {
   FACS_KNOWLEDGE_GET_PROVENANCE_SUMMARY: FACS_KNOWLEDGE_CHANNELS.GET_PROVENANCE_SUMMARY,
   ...WORLD_MAP_V2_CHANNELS,
   ...FILM_PRODUCTION_CHANNELS,
+  ...TELA_CHANNELS,
+  SERIES_BIBLE_LIST: SERIES_BIBLE_CHANNELS.LIST,
+  SERIES_BIBLE_GET: SERIES_BIBLE_CHANNELS.GET,
+  SERIES_BIBLE_SAVE: SERIES_BIBLE_CHANNELS.SAVE,
+  SERIES_BIBLE_MATERIALIZE_PARTS: SERIES_BIBLE_CHANNELS.MATERIALIZE_PARTS,
 } as const;
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];
 export function isAllowedChannel(channel: string): channel is IpcChannel {

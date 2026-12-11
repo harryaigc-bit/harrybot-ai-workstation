@@ -1,9 +1,11 @@
 import type { PortfolioSegment } from '@hairuibo/portfolio-domain';
 import { notifyWorkflowTasks, taskStorageScopes } from '../shell/workflow-task-events';
 import type { VideoAspectRatio } from './portfolio-video-preview';
+export type PortfolioVideoEngine = 'COMFYUI' | 'TELA';
 export type PortfolioVideoTaskScope = 'SEGMENT' | 'RANGE' | 'SCENE' | 'SETUP';
 export type PortfolioVideoTaskStatus = 'pending' | 'running' | 'done' | 'failed' | 'cancelled';
 export interface PortfolioVideoTask {
+  readonly engine?: PortfolioVideoEngine;
   readonly id: string;
   readonly scope: PortfolioVideoTaskScope;
   readonly segmentIds: readonly string[];
@@ -25,6 +27,7 @@ export interface PortfolioVideoTask {
   readonly workId?: string;
 }
 export interface PortfolioVideoTaskDraftInput {
+  readonly engine?: PortfolioVideoEngine;
   readonly scope: PortfolioVideoTaskScope;
   readonly segmentIds: readonly string[];
   readonly label?: string;
@@ -85,6 +88,7 @@ function isValidTask(value: unknown): value is PortfolioVideoTask {
   const status = rec['status'];
   return (
     typeof rec['id'] === 'string' &&
+    (rec['engine'] === undefined || rec['engine'] === 'COMFYUI' || rec['engine'] === 'TELA') &&
     (scope === 'SEGMENT' || scope === 'RANGE' || scope === 'SCENE' || scope === 'SETUP') &&
     Array.isArray(rec['segmentIds']) &&
     rec['segmentIds'].every((id) => typeof id === 'string') &&
@@ -194,6 +198,7 @@ export function enqueueSceneVideoTasks(
     addedCount += 1;
     next.push({
       id: createTaskId(),
+      ...(input.engine ? { engine: input.engine } : {}),
       scope: input.scope,
       segmentIds: [...input.segmentIds],
       ...(input.shotId ? { shotId: input.shotId } : {}),
@@ -285,8 +290,12 @@ export function markSceneVideoTaskStatus(
   const now = new Date().toISOString();
   const existing = loadSceneVideoTasks(projectId, divisionId);
   const key = stageKey(projectId, divisionId, taskId);
-  if (status === 'running') runningStages.set(key, '准备提交至 ComfyUI…');
-  else runningStages.delete(key);
+  if (status === 'running') {
+    const engine = existing.find((item) => item.id === taskId)?.engine;
+    runningStages.set(key, engine === 'TELA' ? '等待唤醒算力引擎…' : '准备提交至 ComfyUI…');
+  } else {
+    runningStages.delete(key);
+  }
   const next = existing.map((item) => {
     if (item.id !== taskId) return item;
     const updated: PortfolioVideoTask = {

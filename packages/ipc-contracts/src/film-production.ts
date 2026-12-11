@@ -637,6 +637,7 @@ export interface ComposeSceneVideoIpcRequest {
   readonly name?: string;
   readonly transition: AssemblyTransitionKindDto;
   readonly quality: 'source' | '1080p';
+  readonly autoCoverageRoughCut?: boolean;
   readonly clips: readonly {
     readonly assetId: string;
     readonly assetVersionId?: string | null;

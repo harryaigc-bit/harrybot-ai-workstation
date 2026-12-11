@@ -1,4 +1,5 @@
 import { resolveCoverageCharacters } from './coverage-character-names';
+import { findSeriesBibleForStory } from './series-bible-service';
 import { app, powerSaveBlocker } from 'electron';
 import { join } from 'node:path';
 import { mkdirSync } from 'node:fs';
@@ -7,6 +8,7 @@ import { PromptWorkspaceRepository } from '@hairuibo/prompt-workspace';
 import { createAntigravityPlanningAdapter } from '../agent/antigravity-planning';
 import { findGeminiCommand, launchGemini } from '../agent/gemini-rpc';
 import { CharacterService } from '@hairuibo/character-core';
+import { AssetReferenceService, AssetRepository } from '@hairuibo/asset-core';
 import { LocationRepository } from '@hairuibo/database';
 import { readPromptMedia } from '@hairuibo/prompt-engine';
 import type { PromptRequestScope } from '@hairuibo/ipc-contracts';
@@ -32,6 +34,94 @@ import {
 } from '@hairuibo/portfolio-production';
 import { MAX_TIMELINE_SEGMENT_SECONDS } from '@hairuibo/portfolio-domain';
 import { HairuiboError } from '@hairuibo/error-codes';
+function listWorkScopedActiveCharacters(
+  db: ReturnType<ReturnType<typeof getSharedProjectSession>['getDb']>,
+  projectId: string,
+  workId: string,
+) {
+  const charSvc = new CharacterService(db);
+  const workRow = db
+    .prepare('SELECT collection_id AS collectionId FROM t_work_link WHERE project_id = ? AND story_id = ?')
+    .get(projectId, workId) as { collectionId: string | null } | undefined;
+  if (workRow?.collectionId) {
+    return charSvc.listCharacters(projectId, {
+      collectionId: workRow.collectionId,
+      archiveFilter: 'ACTIVE',
+    });
+  }
+  const castRows = db
+    .prepare('SELECT character_id AS characterId FROM t_cast_member WHERE project_id = ? AND story_id = ?')
+    .all(projectId, workId) as Array<{ characterId: string }>;
+  const allActive = charSvc.listCharacters(projectId, { archiveFilter: 'ACTIVE' });
+  if (castRows.length > 0) {
+    const castIds = new Set(castRows.map((r) => r.characterId));
+    const filtered = allActive.filter((c) => castIds.has(c.id));
+    if (filtered.length > 0) return filtered;
+  }
+  return allActive;
+}
+
+function buildWorkCharacterNameLookup(
+  db: ReturnType<ReturnType<typeof getSharedProjectSession>['getDb']>,
+  projectId: string,
+  chars: readonly ReturnType<CharacterService['listCharacters']>[number][],
+): Map<string, string> {
+  const normalizeKey = (raw: string): string => raw.normalize('NFKC').trim().toLowerCase();
+  const formalByKey = new Map<string, string>();
+  const ambiguousFormal = new Set<string>();
+  for (const c of chars) {
+    const key = normalizeKey(c.name);
+    if (!key) continue;
+    const prev = formalByKey.get(key);
+    if (prev && prev !== c.id) {
+      ambiguousFormal.add(key);
+      formalByKey.delete(key);
+    } else if (!ambiguousFormal.has(key)) {
+      formalByKey.set(key, c.id);
+    }
+  }
+  const defaultStateAliases = new Map<string, string>();
+  const stateRows = db
+    .prepare(
+      'SELECT id, aliases_override AS aliasesOverride FROM t_character_state WHERE project_id = ? AND aliases_override IS NOT NULL',
+    )
+    .all(projectId) as Array<{ id: string; aliasesOverride: string | null }>;
+  for (const row of stateRows) {
+    if (row.aliasesOverride?.trim()) defaultStateAliases.set(row.id, row.aliasesOverride);
+  }
+  const aliasByKey = new Map<string, string>();
+  const ambiguousAlias = new Set<string>();
+  const registerAlias = (rawAlias: string, charId: string): void => {
+    const key = normalizeKey(rawAlias);
+    if (!key || formalByKey.has(key) || ambiguousFormal.has(key)) return;
+    const prev = aliasByKey.get(key);
+    if (prev && prev !== charId) {
+      ambiguousAlias.add(key);
+      aliasByKey.delete(key);
+    } else if (!ambiguousAlias.has(key)) {
+      aliasByKey.set(key, charId);
+    }
+  };
+  for (const c of chars) {
+    const bare = c.name.replace(/[（(].*?[)）]/g, '').trim();
+    if (bare) registerAlias(bare, c.id);
+    const aliasSources = [
+      c.aliases,
+      c.defaultStateId ? defaultStateAliases.get(c.defaultStateId) : undefined,
+    ];
+    for (const src of aliasSources) {
+      if (!src) continue;
+      for (const part of src.split(/[,，、;/|]+/)) {
+        const trimmed = part.trim();
+        if (trimmed) registerAlias(trimmed, c.id);
+      }
+    }
+  }
+  const merged = new Map<string, string>(formalByKey);
+  for (const [k, v] of aliasByKey) merged.set(k, v);
+  return merged;
+}
+
 let cached: {
   sessionId: string;
   service: Promise<PromptWorkspaceService>;
@@ -67,8 +157,8 @@ export async function getPromptWorkspaceService(
             const scenes: string[] = [];
             const props: string[] = [];
             try {
-              for (const char of new CharacterService(db).listCharacters(projectId)) {
-                if (char.archiveStatus === 'ACTIVE') pushUnique(characters, char.name);
+              for (const char of listWorkScopedActiveCharacters(db, projectId, workId)) {
+                pushUnique(characters, char.name);
               }
             } catch {
               /* Optional character catalog. */
@@ -89,6 +179,34 @@ export async function getPromptWorkspaceService(
               }
             } catch {
               /* Optional work entry catalog. */
+            }
+            try {
+              const storyRow = db
+                .prepare('SELECT title FROM t_story WHERE project_id = ? AND id = ? AND deleted_at IS NULL')
+                .get(projectId, workId) as { title: string } | undefined;
+              const linkRow = db
+                .prepare('SELECT category FROM t_work_link WHERE project_id = ? AND story_id = ?')
+                .get(projectId, workId) as { category: string | null } | undefined;
+              const series = storyRow
+                ? findSeriesBibleForStory(db, projectId, storyRow.title, linkRow?.category)
+                : null;
+              if (series && series.sharedAssetIds.length > 0) {
+                const placeholders = series.sharedAssetIds.map(() => '?').join(',');
+                const sharedRows = db
+                  .prepare(
+                    `SELECT library_key AS libraryKey, name
+                     FROM t_work_entry
+                     WHERE project_id = ? AND id IN (${placeholders})
+                       AND library_key IN ('SCENE', 'PROP', 'COSTUME')`,
+                  )
+                  .all(projectId, ...series.sharedAssetIds) as { libraryKey: string; name: string }[];
+                for (const row of sharedRows) {
+                  if (row.libraryKey === 'SCENE') pushUnique(scenes, row.name);
+                  else pushUnique(props, row.name);
+                }
+              }
+            } catch {
+              /* Optional series shared asset catalog. */
             }
             try {
               const locs = new LocationRepository(db).findByProjectId(projectId, {
@@ -370,6 +488,57 @@ export async function getPromptWorkspaceService(
             }>;
             return rows;
           },
+          seriesBible: (projId, storyTitle, category) =>
+            findSeriesBibleForStory(db, projId, storyTitle, category),
+          resolveSeriesSharedAssets: (projId, sharedAssetIds) => {
+            if (sharedAssetIds.length === 0) return [];
+            const assetRepo = new AssetRepository(db);
+            const assetRefs = new AssetReferenceService(db);
+            const resolved: Array<{ assetId: string; name: string; libraryKey?: string }> = [];
+            const seenAssetIds = new Set<string>();
+            const isHealthyImage = (assetId: string): { id: string; name: string } | null => {
+              const asset = assetRepo.findByIdAndProject(assetId, projId);
+              if (
+                !asset ||
+                asset.deletedAt !== null ||
+                asset.lifecycleState !== 'ACTIVE' ||
+                asset.type !== 'IMAGE'
+              ) {
+                return null;
+              }
+              return { id: asset.id, name: asset.name };
+            };
+            const findEntryStmt = db.prepare(
+              `SELECT id, name, library_key AS libraryKey FROM t_work_entry WHERE project_id = ? AND id = ?`,
+            );
+            for (const sharedId of sharedAssetIds) {
+              const entry = findEntryStmt.get(projId, sharedId) as
+                | { id: string; name: string; libraryKey: string }
+                | undefined;
+              if (entry) {
+                const refs = assetRefs.list(projId, undefined, 'WORK_ENTRY', entry.id).references;
+                for (const ref of refs) {
+                  if (seenAssetIds.has(ref.assetId)) continue;
+                  const img = isHealthyImage(ref.assetId);
+                  if (!img) continue;
+                  seenAssetIds.add(img.id);
+                  resolved.push({
+                    assetId: img.id,
+                    name: entry.name,
+                    libraryKey: entry.libraryKey,
+                  });
+                }
+                continue;
+              }
+              if (seenAssetIds.has(sharedId)) continue;
+              const directImg = isHealthyImage(sharedId);
+              if (directImg) {
+                seenAssetIds.add(directImg.id);
+                resolved.push({ assetId: directImg.id, name: directImg.name });
+              }
+            }
+            return resolved;
+          },
           applyCoverageSheet: async (input) => {
             if (current()?.readOnly) return undefined;
             const prodRepo = new PortfolioProductionRepository(db);
@@ -386,12 +555,8 @@ export async function getPromptWorkspaceService(
               existing = new PortfolioStructureSync(db).reconcile(input.projectId);
             }
             if (!existing) return undefined;
-            const chars = new CharacterService(db)
-              .listCharacters(input.projectId)
-              .filter((c) => c.archiveStatus === 'ACTIVE');
-            const charIdByName = new Map(
-              chars.map((c) => [c.name.normalize('NFKC').trim().toLowerCase(), c.id] as const),
-            );
+            const chars = listWorkScopedActiveCharacters(db, input.projectId, input.workId);
+            const charIdByName = buildWorkCharacterNameLookup(db, input.projectId, chars);
             const droppedCharacterNames = new Set<string>();
             const beats = input.beats.map((beat) => ({
               ...(beat.sourceBeatId ? { sourceBeatId: beat.sourceBeatId } : {}),
@@ -413,7 +578,7 @@ export async function getPromptWorkspaceService(
                     : {}),
                   ...(setup.lensMm !== undefined ? { lensMm: setup.lensMm } : {}),
                   ...(setup.axisSide !== undefined ? { axisSide: setup.axisSide } : {}),
-                  ...(targetCharacterIds.length > 0 ? { targetCharacterIds } : {}),
+                  ...(setup.targetCharacterNames !== undefined ? { targetCharacterIds } : {}),
                   coverageStartOffsetSec: setup.coverageStartOffsetSec,
                   coverageDurationSec: setup.coverageDurationSec,
                 };

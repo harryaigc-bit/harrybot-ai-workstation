@@ -133,7 +133,8 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
     };
     window.addEventListener(PROMPT_WORKSPACE_EXTERNAL_EVENT, onExternalPrompt);
     const unsubscribe = window.hairuiboAgent?.onCreativeChanged?.((change) => {
-      if (change.projectId === projectId && change.module === 'promptWorkspace')
+      if (change.projectId === projectId &&
+          (change.module === 'promptWorkspace' || change.modules?.includes('promptWorkspace')))
         void store.refreshExternal().catch(() => undefined);
     });
     return () => {

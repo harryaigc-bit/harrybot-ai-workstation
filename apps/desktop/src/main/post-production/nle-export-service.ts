@@ -334,7 +334,24 @@ async function buildAssemblyPlan(
       let hasPrimaryClip = false;
       const sceneFolder = `${String(sceneIndex + 1).padStart(2, '0')}_${sanitizeExportSegmentName(sceneTitle, 'Scene')}`;
       const beatFolder = `Beat_${String(segIdx + 1).padStart(2, '0')}`;
+function preferredCoverageLane(role: string | undefined): number {
+  switch (role) {
+    case 'OTS':
+    case 'MCU':
+      return 1;
+    case 'CU':
+    case 'REACTION':
+      return 2;
+    case 'INSERT':
+    case 'CUSTOM':
+    case 'WIDE':
+    default:
+      return 3;
+  }
+}
+
       if (segShots.length > 0) {
+        const isCoverageBeat = seg.productionMode === 'COVERAGE' || segShots.length > 1;
         const shotPickById = new Map<string, DailiesTakeRow>();
         const shotTakesById = new Map<string, DailiesTakeRow[]>();
         for (const shot of segShots) {
@@ -350,17 +367,26 @@ async function buildAssemblyPlan(
         const primaryShot =
           segShots.find((sh) => {
             const matching = shotTakesById.get(sh.shotId) ?? [];
-            return sh.coverageRole === 'MASTER' && matching.some((t) => t.isCircleTake);
+            return (
+              (sh.coverageRole === 'MASTER' || sh.coverageRole === 'WIDE') &&
+              matching.some((t) => t.isCircleTake)
+            );
           }) ??
           segShots.find((sh) => (shotTakesById.get(sh.shotId) ?? []).some((t) => t.isCircleTake)) ??
-          segShots.find((sh) => sh.coverageRole === 'MASTER' && shotPickById.has(sh.shotId)) ??
+          segShots.find(
+            (sh) =>
+              (sh.coverageRole === 'MASTER' || sh.coverageRole === 'WIDE') &&
+              shotPickById.has(sh.shotId),
+          ) ??
           segShots.find((sh) => shotPickById.has(sh.shotId));
         if (primaryShot && shotPickById.has(primaryShot.shotId)) {
           const primaryTake = shotPickById.get(primaryShot.shotId)!;
           const { assetLoc, probed } = await inspectTakeAsset(primaryTake);
           const resolvedDur =
             probed?.durationMs ?? primaryTake.durationMs ?? chosenDurationMs;
-          chosenDurationMs = Math.max(1000, resolvedDur);
+          chosenDurationMs = isCoverageBeat
+            ? Math.max(1000, Math.round(seg.durationSeconds * 1000))
+            : Math.max(1000, resolvedDur);
           if (!assetLoc.valid) {
             missingMediaCount += 1;
             warnings.push(`「${sceneTitle}」第${segIdx + 1}段主机位媒体不可用：${assetLoc.reason ?? '缺失'}`);
@@ -389,7 +415,21 @@ async function buildAssemblyPlan(
               ),
             });
           }
-          let nextLane = 1;
+          const laneIntervals = new Map<number, Array<readonly [number, number]>>();
+          const reserveLane = (desiredLane: number, startMs: number, endMs: number): number => {
+            let candidate = Math.max(1, desiredLane);
+            while (candidate < 64) {
+              const occupied = laneIntervals.get(candidate) ?? [];
+              if (!occupied.some(([s, e]) => startMs < e && endMs > s)) {
+                occupied.push([startMs, endMs]);
+                laneIntervals.set(candidate, occupied);
+                return candidate;
+              }
+              candidate = candidate < 3 ? 4 : candidate + 1;
+            }
+            return candidate;
+          };
+          let sequentialFallbackLane = 1;
           if (includeAllCoverage) {
             for (const shot of segShots) {
               if (shot.shotId === primaryShot.shotId) continue;
@@ -401,12 +441,26 @@ async function buildAssemblyPlan(
                 warnings.push(`「${sceneTitle}」第${segIdx + 1}段机位 ${shot.label} 媒体缺失`);
                 continue;
               }
-              const altDur = Math.max(
+              const plannedSetupMs = Math.max(
                 1000,
-                altProbed?.durationMs ?? picked.durationMs ?? chosenDurationMs,
+                Math.round((shot.coverageDurationSec ?? seg.durationSeconds) * 1000),
               );
+              const startOffsetMs = isCoverageBeat
+                ? Math.max(0, Math.round((shot.coverageStartOffsetSec ?? 0) * 1000))
+                : 0;
+              const remainingMs = chosenDurationMs - startOffsetMs;
+              if (isCoverageBeat && remainingMs <= 0) continue;
+              const plannedAltMs = Math.max(500, altProbed?.durationMs ?? picked.durationMs ?? plannedSetupMs);
+              const altDur = isCoverageBeat ? Math.min(remainingMs, plannedAltMs) : Math.max(1000, plannedAltMs);
+              const clipOffsetMs = segStartMs + startOffsetMs;
+              const lane = isCoverageBeat
+                ? reserveLane(
+                    preferredCoverageLane(shot.coverageRole),
+                    clipOffsetMs,
+                    clipOffsetMs + altDur,
+                  )
+                : sequentialFallbackLane++;
               totalMarkerCount += picked.issueMarkers.length;
-              const lane = nextLane++;
               plannedTakes.push({
                 take: picked,
                 assetLoc: altLoc,
@@ -417,7 +471,7 @@ async function buildAssemblyPlan(
                 segmentId: seg.id,
                 segmentOrder: segIdx,
                 lane,
-                timelineOffsetMs: segStartMs,
+                timelineOffsetMs: clipOffsetMs,
                 durationMs: altDur,
                 clipName: `${sanitizeExportSegmentName(sceneTitle)}_${beatFolder}_${sanitizeExportSegmentName(shot.label || shot.coverageRole || 'Setup')}_T${picked.takeNumber}`,
                 coverageRole: shot.coverageRole ?? null,
@@ -430,6 +484,7 @@ async function buildAssemblyPlan(
               });
             }
           }
+          let altOverflowLane = isCoverageBeat ? 4 : sequentialFallbackLane;
           if (includeAlternateTakes) {
             for (const shot of segShots) {
               const selectedId = shotPickById.get(shot.shotId)?.id;
@@ -438,6 +493,20 @@ async function buildAssemblyPlan(
                 const { assetLoc: altLoc, probed: altProbed } = await inspectTakeAsset(alt);
                 if (!altLoc.valid) continue;
                 totalMarkerCount += alt.issueMarkers.length;
+                const altStartMs =
+                  segStartMs +
+                  (isCoverageBeat
+                    ? Math.max(0, Math.round((shot.coverageStartOffsetSec ?? 0) * 1000))
+                    : 0);
+                const altDurationMs = Math.max(
+                  1000,
+                  altProbed?.durationMs ??
+                    alt.durationMs ??
+                    Math.round((shot.coverageDurationSec ?? seg.durationSeconds) * 1000),
+                );
+                const altLane = isCoverageBeat
+                  ? reserveLane(altOverflowLane++, altStartMs, altStartMs + altDurationMs)
+                  : altOverflowLane++;
                 plannedTakes.push({
                   take: alt,
                   assetLoc: altLoc,
@@ -447,9 +516,9 @@ async function buildAssemblyPlan(
                   sceneOrder: sceneIndex,
                   segmentId: seg.id,
                   segmentOrder: segIdx,
-                  lane: nextLane++,
-                  timelineOffsetMs: segStartMs,
-                  durationMs: Math.max(1000, altProbed?.durationMs ?? alt.durationMs ?? chosenDurationMs),
+                  lane: altLane,
+                  timelineOffsetMs: altStartMs,
+                  durationMs: altDurationMs,
                   clipName: `${sanitizeExportSegmentName(sceneTitle)}_${beatFolder}_${sanitizeExportSegmentName(shot.label)}_Alt_T${alt.takeNumber}`,
                   coverageRole: shot.coverageRole ?? null,
                   cameraSlot: shot.cameraSlot ?? null,
@@ -661,7 +730,7 @@ export async function runNleExport(
         let destFileName = `${item.exportFileBase}${item.assetLoc.ext}`;
         let destAbsPath = join(destDir, destFileName);
         const pathKey = (p: string): string =>
-          process.platform === 'win32' || process.platform === 'darwin' ? p.toLowerCase() : p;
+          process.platform === 'win32' ? p.toLowerCase() : p;
         while (usedDestPaths.has(pathKey(destAbsPath))) {
           suffix += 1;
           destFileName = `${item.exportFileBase}_${suffix}${item.assetLoc.ext}`;

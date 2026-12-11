@@ -1,7 +1,12 @@
 import type { PromptModelAdapter, ModelMediaInput } from '@prompt-skills/h3-prompt-director';
 import type { AssetGetResult } from '@hairuibo/asset-core';
 import type { PromptWorkspaceRepository } from '@hairuibo/prompt-workspace';
-import type { PromptModelOptions, ReferenceFormatTrack, ReferenceWorkScope } from '@hairuibo/ipc-contracts';
+import type {
+  PromptModelOptions,
+  ReferenceFormatTrack,
+  ReferenceWorkScope,
+  WorkSeriesBibleDto,
+} from '@hairuibo/ipc-contracts';
 import type {
   BlockingCameraHint,
   CoverageSheetPlan,
@@ -96,6 +101,15 @@ export interface PromptWorkspaceDependencies {
     signal: AbortSignal;
   }): Promise<string | null>;
   blockingCameraHints?(projectId: string, presetId: string): readonly BlockingCameraHint[];
+  seriesBible?(
+    projectId: string,
+    storyTitle: string,
+    category?: string | null,
+  ): WorkSeriesBibleDto | null;
+  resolveSeriesSharedAssets?(
+    projectId: string,
+    sharedAssetIds: readonly string[],
+  ): readonly { readonly assetId: string; readonly name: string; readonly libraryKey?: string }[];
   applyCoverageSheet?(input: {
     projectId: string;
     workId: string;

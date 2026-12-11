@@ -159,22 +159,6 @@ const SKIP_FIELD_KEYS = new Set([
   'syncedGlobalAt',
 ]);
 export function composeWorkEntryImagePrompt(entry: WorkEntryDto, workTitle: string): string {
-  const kindLabel =
-    entry.libraryKey === 'SCENE'
-      ? '场景设定参考图'
-      : entry.libraryKey === 'COSTUME'
-        ? '服装造型设计图'
-        : entry.libraryKey === 'SOUND'
-          ? '声纹频谱图与音色样本'
-          : '道具多角度设定图';
-  const styleRule =
-    entry.libraryKey === 'SCENE'
-      ? '请生成电影感宽幅环境概念设计图（建议 16:9，空间结构清晰、光影气氛准确、无人脸抢镜）。'
-      : entry.libraryKey === 'COSTUME'
-        ? '请生成干净纯色背景下的人物服装正背面细节设计图（重点表现剪裁、面料材质、纹饰与配色）。'
-        : entry.libraryKey === 'SOUND'
-          ? '若本条目关联角色，优先调用 generate_character_voiceprint(projectId, characterId, stateId) 直接生成声纹频谱图与语音样本并同步绑定到这里。'
-          : '请生成干净纯色/中性棚拍背景下该道具的高清多角度设定图（正面与细节特写，突出材质质感、比例结构与磨损细节，不加多余文字水印）。';
   const details: string[] = [];
   if (entry.description?.trim()) details.push(`简介：${entry.description.trim()}`);
   for (const [key, value] of Object.entries(entry.fields)) {
@@ -182,11 +166,32 @@ export function composeWorkEntryImagePrompt(entry: WorkEntryDto, workTitle: stri
     details.push(`${key}: ${value.trim()}`);
   }
   const detailText = details.length > 0 ? details.join('；') : '（请结合剧本上下文补全材质与视觉细节）';
+  if (entry.libraryKey === 'SOUND') {
+    return (
+      `请整理作品《${workTitle}》的声音库条目「${entry.name}」（workEntryId=${entry.id}，类型=SOUND）：` +
+      `1) 先用 agent_context 与 get_creative_work 查看本作品时代背景、视听基调及该声音出现的场次描写；` +
+      `2) 结合当前设定（${detailText}）通过 save_creative_work 完善声音条目的音色特征、环境声学与情绪作用描述；` +
+      `3) 如需为关联角色生成试音与声纹频谱图，请引导使用「角色库 → 角色资产 → 音色卡片」生成试音并自动同步到声音库。`
+    );
+  }
+  if (entry.libraryKey === 'COSTUME') {
+    return (
+      `请为作品《${workTitle}》的服装条目「${entry.name}」（workEntryId=${entry.id}，类型=COSTUME）补全设计规格并同步对应角色造型：` +
+      `1) 先用 agent_context 与 get_creative_work 查看本作品画风、时代背景与该服装出现的场次描写；` +
+      `2) 结合当前条目设定（${detailText}）通过 save_creative_work 完善剪裁、面料材质、纹饰与配色说明；` +
+      `3) 若该服装对应本作品具体角色形象状态，请更新对应角色状态并在该 stateId 上调用 generate_three_view 生成四视图造型资产。`
+    );
+  }
+  const kindLabel = entry.libraryKey === 'SCENE' ? '场景设定参考图' : '道具多角度设定图';
+  const styleRule =
+    entry.libraryKey === 'SCENE'
+      ? '请生成电影感宽幅环境概念设计图（建议 16:9，空间结构清晰、光影气氛准确、无人脸抢镜）。'
+      : '请生成干净纯色/中性棚拍背景下该道具的高清多角度设定图（正面与细节特写，突出材质质感、比例结构与磨损细节，不加多余文字水印）。';
   return (
     `请为作品《${workTitle}》的数据库条目「${entry.name}」（workEntryId=${entry.id}，类型=${entry.libraryKey}）生成并入库「${kindLabel}」。` +
-    `1) 先用 agent_context 与 read_writing 查看本作品画风、时代背景与该条目出现的场次描写；` +
-    `2) 结合当前条目设定生成参考图（${detailText}）；${styleRule}` +
-    `3) 生成完成后，调用 save_generated_image，并直接传入 workEntryId="${entry.id}"（name 可填 "${entry.name}"）将成图入库并绑为该条目的主图；完成后用 read_project_image 复核成图质量。`
+    `1) 先用 agent_context 与 get_creative_work 查看本作品画风、时代背景与该条目出现的场次描写；` +
+    `2) 若条目文字设定尚不完整，可先用 save_creative_work 补全结构化视觉描述（${detailText}）；` +
+    `3) 调用 generate_work_reference（传入 projectId、workId 与 workEntryId="${entry.id}"）按以下视觉要求生成并自动绑定为该条目的参考主图：${styleRule}`
   );
 }
 interface WorkEntryRefRecord {

@@ -115,6 +115,31 @@ class CharacterIpcContext {
   }
 }
 const ctx = new CharacterIpcContext();
+function assertWritableActiveProject(
+  context: CharacterIpcContext,
+  requestProjectId: string,
+): ReturnType<ProjectSessionService['getDb']> {
+  if (requestProjectId === GENERAL_LIBRARY_PROJECT_ID) {
+    return getGeneralLibrary().db;
+  }
+  const active = context.sessionService.getCurrentContext();
+  if (!active) {
+    throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_NOT_OPEN, '请先打开目标项目。');
+  }
+  if (active.projectId !== requestProjectId) {
+    throw new HairuiboError(
+      PROJECT_ERROR_CODES.PROJECT_ID_MISMATCH,
+      'PROJECT_SESSION_MISMATCH: 当前打开项目与请求项目不一致。',
+    );
+  }
+  if (active.readOnly) {
+    throw new HairuiboError(
+      PROJECT_ERROR_CODES.PROJECT_PATH_NOT_WRITABLE,
+      '当前项目以只读方式打开，不能修改。',
+    );
+  }
+  return context.getProjectDb();
+}
 export function registerCharacterHandlers(): void {
   ipcMain.handle(CHARACTER_CHANNELS.LOOK_REUSE_OPTIONS, async (_event, input: unknown) => {
     try {
@@ -252,7 +277,7 @@ export function registerCharacterHandlers(): void {
     CHARACTER_CHANNELS.COLLECTION_CREATE,
     async (_event, request: CharacterCollectionCreateRequest) => {
       try {
-        const db = ctx.getProjectDb();
+        const db = assertWritableActiveProject(ctx, request.projectId);
         const service = new CharacterService(db);
         const collection = service.createCollection({
           projectId: request.projectId,
@@ -270,7 +295,7 @@ export function registerCharacterHandlers(): void {
     CHARACTER_CHANNELS.COLLECTION_UPDATE,
     async (_event, request: CharacterCollectionUpdateRequest) => {
       try {
-        const db = ctx.getProjectDb();
+        const db = assertWritableActiveProject(ctx, request.projectId);
         const service = new CharacterService(db);
         const collection = service.updateCollection(request.projectId, request.collectionId, {
           name: request.name,
@@ -286,7 +311,7 @@ export function registerCharacterHandlers(): void {
     CHARACTER_CHANNELS.COLLECTION_DELETE,
     async (_event, request: CharacterCollectionDeleteRequest) => {
       try {
-        const db = ctx.getProjectDb();
+        const db = assertWritableActiveProject(ctx, request.projectId);
         const service = new CharacterService(db);
         const deleted = service.deleteCollection(
           request.projectId,
@@ -374,7 +399,7 @@ export function registerCharacterHandlers(): void {
     CHARACTER_CHANNELS.CHARACTER_CREATE,
     async (_event, request: CharacterCreateRequest) => {
       try {
-        const db = ctx.getProjectDb();
+        const db = assertWritableActiveProject(ctx, request.projectId);
         const service = new CharacterService(db);
         const result = service.createCharacter({
           projectId: request.projectId,
@@ -402,7 +427,7 @@ export function registerCharacterHandlers(): void {
     CHARACTER_CHANNELS.CHARACTER_UPDATE,
     async (_event, request: CharacterUpdateRequest) => {
       try {
-        const db = ctx.getProjectDb();
+        const db = assertWritableActiveProject(ctx, request.projectId);
         const service = new CharacterService(db);
         const character = service.updateCharacter(request.projectId, request.characterId, {
           name: request.name,
@@ -419,7 +444,7 @@ export function registerCharacterHandlers(): void {
     CHARACTER_CHANNELS.CHARACTER_RENAME,
     async (_event, request: CharacterRenameRequest) => {
       try {
-        const db = ctx.getProjectDb();
+        const db = assertWritableActiveProject(ctx, request.projectId);
         const service = new CharacterService(db);
         const character = service.renameCharacter(
           request.projectId,
@@ -436,7 +461,7 @@ export function registerCharacterHandlers(): void {
     CHARACTER_CHANNELS.CHARACTER_MOVE,
     async (_event, request: CharacterMoveRequest) => {
       try {
-        const db = ctx.getProjectDb();
+        const db = assertWritableActiveProject(ctx, request.projectId);
         const service = new CharacterService(db);
         const character = service.moveCharacter(
           request.projectId,
@@ -462,7 +487,7 @@ export function registerCharacterHandlers(): void {
     CHARACTER_CHANNELS.CHARACTER_ARCHIVE,
     async (_event, request: CharacterArchiveRequest) => {
       try {
-        const db = ctx.getProjectDb();
+        const db = assertWritableActiveProject(ctx, request.projectId);
         const service = new CharacterService(db);
         const character = service.archiveCharacter(request.projectId, request.characterId);
         return { character };
@@ -475,7 +500,7 @@ export function registerCharacterHandlers(): void {
     CHARACTER_CHANNELS.CHARACTER_RESTORE,
     async (_event, request: CharacterArchiveRequest) => {
       try {
-        const db = ctx.getProjectDb();
+        const db = assertWritableActiveProject(ctx, request.projectId);
         const service = new CharacterService(db);
         const character = service.restoreCharacter(request.projectId, request.characterId);
         return { character };
@@ -488,7 +513,7 @@ export function registerCharacterHandlers(): void {
     CHARACTER_CHANNELS.CHARACTER_COPY,
     async (_event, request: CharacterCopyRequest) => {
       try {
-        const db = ctx.getProjectDb();
+        const db = assertWritableActiveProject(ctx, request.projectId);
         const service = new CharacterService(db);
         const result = service.copyCharacter(
           request.projectId,
@@ -531,7 +556,7 @@ export function registerCharacterHandlers(): void {
     CHARACTER_CHANNELS.CHARACTER_DELETE,
     async (_event, request: CharacterDeleteRequest) => {
       try {
-        const db = ctx.getProjectDb();
+        const db = assertWritableActiveProject(ctx, request.projectId);
         const service = new CharacterService(db);
         const actor = request.projectId !== GENERAL_LIBRARY_PROJECT_ID
           ? service.getCharacterWithStates(request.projectId, request.characterId) : null;
@@ -623,8 +648,14 @@ export function registerCharacterHandlers(): void {
     CHARACTER_CHANNELS.STATE_CREATE,
     async (_event, request: CharacterStateCreateRequest) => {
       try {
-        const db = ctx.getProjectDb();
+        const db = assertWritableActiveProject(ctx, request.projectId);
         validateCharacterStateWorkScope(db, request.projectId, 'createCharacterState', request);
+        if (request.copyFromStateId) {
+          validateCharacterStateWorkScope(db, request.projectId, 'copyCharacterState', {
+            storyId: request.storyId,
+            sourceStateId: request.copyFromStateId,
+          });
+        }
         const service = new CharacterService(db);
         const state = db.transaction(() => {
           const created = service.createState({
@@ -650,7 +681,7 @@ export function registerCharacterHandlers(): void {
     CHARACTER_CHANNELS.STATE_UPDATE,
     async (_event, request: CharacterStateUpdateRequest) => {
       try {
-        const db = ctx.getProjectDb();
+        const db = assertWritableActiveProject(ctx, request.projectId);
         validateCharacterStateWorkScope(db, request.projectId, 'updateCharacterState', request);
         const service = new CharacterService(db);
         const state = service.updateState(request.projectId, request.stateId, {
@@ -682,7 +713,7 @@ export function registerCharacterHandlers(): void {
     CHARACTER_CHANNELS.STATE_COPY,
     async (_event, request: CharacterStateCopyRequest) => {
       try {
-        const db = ctx.getProjectDb();
+        const db = assertWritableActiveProject(ctx, request.projectId);
         validateCharacterStateWorkScope(db, request.projectId, 'copyCharacterState', request);
         const service = new CharacterService(db);
         const state = service.copyState(request.projectId, request.sourceStateId, request.newName);
@@ -696,7 +727,7 @@ export function registerCharacterHandlers(): void {
     CHARACTER_CHANNELS.STATE_SET_DEFAULT,
     async (_event, request: CharacterStateSetDefaultRequest) => {
       try {
-        const db = ctx.getProjectDb();
+        const db = assertWritableActiveProject(ctx, request.projectId);
         validateCharacterStateWorkScope(db, request.projectId, 'setDefaultCharacterState', request);
         const service = new CharacterService(db);
         const character = service.setDefaultState(
@@ -727,7 +758,7 @@ export function registerCharacterHandlers(): void {
     CHARACTER_CHANNELS.STATE_DELETE,
     async (_event, request: CharacterStateDeleteRequest) => {
       try {
-        const db = ctx.getProjectDb();
+        const db = assertWritableActiveProject(ctx, request.projectId);
         validateCharacterStateWorkScope(db, request.projectId, 'deleteCharacterState', request);
         const service = new CharacterService(db);
         const deleted = service.deleteState(request.projectId, request.stateId);
@@ -851,7 +882,7 @@ export function registerCharacterHandlers(): void {
     CHARACTER_CHANNELS.TIMELINE_CREATE,
     async (_event, request: CharacterTimelineCreateRequest) => {
       try {
-        const db = ctx.getProjectDb();
+        const db = assertWritableActiveProject(ctx, request.projectId);
         const service = new CharacterService(db);
         const event = db.transaction(() => {
           if (request.characterId !== undefined) {
@@ -886,7 +917,7 @@ export function registerCharacterHandlers(): void {
     CHARACTER_CHANNELS.TIMELINE_UPDATE,
     async (_event, request: CharacterTimelineUpdateRequest) => {
       try {
-        const db = ctx.getProjectDb();
+        const db = assertWritableActiveProject(ctx, request.projectId);
         const service = new CharacterService(db);
         const event = service.updateTimelineEvent(request.projectId, request.eventId, {
           title: request.title,
@@ -906,7 +937,7 @@ export function registerCharacterHandlers(): void {
     CHARACTER_CHANNELS.TIMELINE_DELETE,
     async (_event, request: CharacterTimelineDeleteRequest) => {
       try {
-        const db = ctx.getProjectDb();
+        const db = assertWritableActiveProject(ctx, request.projectId);
         const service = new CharacterService(db);
         const deleted = service.deleteTimelineEvent(request.projectId, request.eventId);
         return { deleted };
@@ -919,7 +950,7 @@ export function registerCharacterHandlers(): void {
     CHARACTER_CHANNELS.TIMELINE_ADD_PARTICIPANT,
     async (_event, request: CharacterTimelineAddParticipantRequest) => {
       try {
-        const db = ctx.getProjectDb();
+        const db = assertWritableActiveProject(ctx, request.projectId);
         const service = new CharacterService(db);
         const participant = service.addTimelineParticipant({
           projectId: request.projectId,
@@ -939,7 +970,7 @@ export function registerCharacterHandlers(): void {
     CHARACTER_CHANNELS.TIMELINE_REMOVE_PARTICIPANT,
     async (_event, request: CharacterTimelineRemoveParticipantRequest) => {
       try {
-        const db = ctx.getProjectDb();
+        const db = assertWritableActiveProject(ctx, request.projectId);
         const service = new CharacterService(db);
         const removed = service.removeTimelineParticipant(request.projectId, request.participantId);
         return { removed };
@@ -952,7 +983,7 @@ export function registerCharacterHandlers(): void {
     CHARACTER_CHANNELS.TIMELINE_REORDER,
     async (_event, request: CharacterTimelineReorderRequest) => {
       try {
-        const db = ctx.getProjectDb();
+        const db = assertWritableActiveProject(ctx, request.projectId);
         const service = new CharacterService(db);
         const event = service.reorderTimelineEvent(
           request.projectId,
@@ -1012,6 +1043,7 @@ export function registerCharacterHandlers(): void {
     CHARACTER_CHANNELS.AI_PROPOSAL_APPLY,
     async (_event, request: CharacterAIProposalApplyRequest) => {
       try {
+        assertWritableActiveProject(ctx, request.projectId);
         const service = new CharacterAIProposalService();
         const result = service.applyProposal(request.projectId, request.proposalId);
         return result;
@@ -1024,6 +1056,7 @@ export function registerCharacterHandlers(): void {
     CHARACTER_CHANNELS.AI_PROPOSAL_REJECT,
     async (_event, request: CharacterAIProposalRejectRequest) => {
       try {
+        assertWritableActiveProject(ctx, request.projectId);
         const service = new CharacterAIProposalService();
         const rejected = service.rejectProposal(
           request.projectId,

@@ -11,6 +11,7 @@ export function recommendedMaxSegmentSecondsForModelMode(
   targetModel: string,
   generationMode: PromptConfiguration['generationMode'],
 ): number {
+  if (targetModel.toLowerCase().includes('tela')) return 10.1;
   if (targetModel === 'veo_3_1') return 8;
   if (targetModel === 'google_omni_flash_1_2') return generationMode === 'fl2v' ? 10 : 15;
   if (targetModel === 'kling_3_0') return 10;

@@ -26,6 +26,7 @@ import { validatePromptRequest } from './prompt-request-guard';
 import { getPromptWorkspaceService, disposePromptWorkspaceService } from './prompt-service-factory';
 import { registerProjectCloseHook } from './project-close-hooks';
 import { readPromptSourceOptions } from './prompt-source-options';
+import { queueProjectMutation } from './project-mutation-queue';
 export function promptIpcError(error: unknown): ReturnType<typeof serializeIpcError> {
   const code =
     error instanceof HairuiboError &&
@@ -77,7 +78,10 @@ export function registerPromptHandlers(): () => void {
       try {
         checkWorkspaceSender(event);
         validatePromptRequest(channel, value);
-        return await methods[key](await getPromptWorkspaceService(value), value);
+        const run = async (): Promise<unknown> => methods[key](await getPromptWorkspaceService(value), value);
+        // Cancellation must remain callable while a generation owns the project queue.
+        return await (['CANCEL', 'MODEL_OPTIONS', 'SOURCE_OPTIONS', 'CALL_LOG'].includes(key)
+          ? run() : queueProjectMutation(value.projectId, run));
       } catch (error) {
         throw promptIpcError(error);
       }

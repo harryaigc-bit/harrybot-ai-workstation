@@ -6,12 +6,14 @@ import { AssetRepository } from '@hairuibo/asset-core';
 import {
   AssemblyCutRepository,
   type AssemblyClipRow,
+  type AssemblyCutRow,
   type ReplaceAssemblyClipInput,
 } from '@hairuibo/database';
 import { HairuiboError, DB_ERROR_CODES } from '@hairuibo/error-codes';
 import { PortfolioProductionService, PortfolioStructureSync } from '@hairuibo/portfolio-production';
 import { ScriptService } from '@hairuibo/screenplay-engine';
 import { resolveKokoroSpeaker } from '../agent/voiceprint-tts-manager';
+import { probeMediaFile } from './media-probe';
 import { VoiceProviderRegistry } from '../voice-engine/registry';
 import {
   readCharacterVoiceIdentity,
@@ -201,37 +203,90 @@ interface CharacterVoiceProfileEntry {
 function resolveStorageAbsPath(projectRoot: string, storagePath: string): string {
   return isAbsolute(storagePath) ? resolve(storagePath) : resolve(projectRoot, storagePath);
 }
+function findPreferredAudioFirstCut(
+  cutRepo: AssemblyCutRepository,
+  projectId: string,
+  workId: string,
+  divisionId: string,
+): AssemblyCutRow | null {
+  const candidates = cutRepo
+    .listCutsByWork(projectId, workId)
+    .filter((c) => c.divisionId === divisionId);
+  if (candidates.length === 0) return null;
+  for (const cut of candidates) {
+    const full = cutRepo.getCutWithClips(projectId, cut.id);
+    if (full?.clips.some((cl) => cl.trackId === 'A1')) return cut;
+  }
+  const namedAudioFirst = candidates.find((c) => c.name === '声音先行粗剪轨');
+  if (namedAudioFirst) return namedAudioFirst;
+  return candidates.find((c) => c.name !== '场景一键合成') ?? null;
+}
 function loadProjectCharacterVoiceMap(
   db: Database.Database,
   projectId: string,
   projectRoot?: string,
+  workId?: string,
 ): Map<string, CharacterVoiceProfileEntry> {
   const result = new Map<string, CharacterVoiceProfileEntry>();
-  const chars = db
-    .prepare(
-      `SELECT id, name, aliases, default_state_id AS defaultStateId
-       FROM t_character
-       WHERE project_id = ? AND archive_status = 'ACTIVE'`,
-    )
-    .all(projectId) as Array<{
+  let collectionId: string | null = null;
+  let castIds: Set<string> | null = null;
+  if (workId) {
+    const workRow = db
+      .prepare('SELECT collection_id AS collectionId FROM t_work_link WHERE project_id = ? AND story_id = ?')
+      .get(projectId, workId) as { collectionId: string | null } | undefined;
+    collectionId = workRow?.collectionId ?? null;
+    if (!collectionId) {
+      const castRows = db
+        .prepare('SELECT character_id AS characterId FROM t_cast_member WHERE project_id = ? AND story_id = ?')
+        .all(projectId, workId) as Array<{ characterId: string }>;
+      if (castRows.length > 0) {
+        castIds = new Set(castRows.map((r) => r.characterId));
+      }
+    }
+  }
+  const allChars = (
+    collectionId
+      ? db
+          .prepare(
+            `SELECT id, name, aliases, default_state_id AS defaultStateId
+             FROM t_character
+             WHERE project_id = ? AND collection_id = ? AND archive_status = 'ACTIVE'`,
+          )
+          .all(projectId, collectionId)
+      : db
+          .prepare(
+            `SELECT id, name, aliases, default_state_id AS defaultStateId
+             FROM t_character
+             WHERE project_id = ? AND archive_status = 'ACTIVE'`,
+          )
+          .all(projectId)
+  ) as Array<{
     id: string;
     name: string;
     aliases: string | null;
     defaultStateId: string | null;
   }>;
+  const chars =
+    castIds && castIds.size > 0
+      ? (() => {
+          const matched = allChars.filter((c) => castIds!.has(c.id));
+          return matched.length > 0 ? matched : allChars;
+        })()
+      : allChars;
   if (chars.length === 0) return result;
   const states = db
     .prepare(
-      `SELECT id, character_id AS characterId, profile_fields AS profileFields, metadata
+      `SELECT id, character_id AS characterId, aliases_override AS aliasesOverride, profile_fields AS profileFields, metadata
        FROM t_character_state
        WHERE project_id = ?`,
     )
     .all(projectId) as Array<{
-    id: string;
-    characterId: string;
-    profileFields: string | null;
-    metadata: string | null;
-  }>;
+      id: string;
+      characterId: string;
+      aliasesOverride: string | null;
+      profileFields: string | null;
+      metadata: string | null;
+    }>;
   const statesByChar = new Map<string, typeof states>();
   for (const st of states) {
     const arr = statesByChar.get(st.characterId) ?? [];
@@ -365,8 +420,10 @@ function loadProjectCharacterVoiceMap(
     keys.add(char.name.trim());
     const bareName = char.name.replace(/[（(].*?[)）]/g, '').trim();
     if (bareName) keys.add(bareName);
-    if (char.aliases) {
-      for (const alias of char.aliases.split(/[,，、/;\s]+/)) {
+    const defaultState = charStates.find((s) => s.id === char.defaultStateId);
+    for (const aliasSrc of [char.aliases, defaultState?.aliasesOverride]) {
+      if (!aliasSrc) continue;
+      for (const alias of aliasSrc.split(/[,，、;/|\s]+/)) {
         const cleaned = alias.trim();
         if (cleaned) keys.add(cleaned);
       }
@@ -477,9 +534,9 @@ export function inspectSceneDialogue(
   projectRoot?: string,
 ): SceneDialogueInspectionResult {
   const lines = extractSceneDialogueLines(db, projectId, workId, sceneId);
-  const charMap = loadProjectCharacterVoiceMap(db, projectId, projectRoot);
+  const charMap = loadProjectCharacterVoiceMap(db, projectId, projectRoot, workId);
   const cutRepo = new AssemblyCutRepository(db);
-  const cut = cutRepo.listCutsByWork(projectId, workId).find((c) => c.divisionId === sceneId) ?? null;
+  const cut = findPreferredAudioFirstCut(cutRepo, projectId, workId, sceneId);
   const existingClips = cut
     ? (cutRepo.getCutWithClips(projectId, cut.id)?.clips ?? []).filter((c) => c.trackId === 'A1')
     : [];
@@ -554,9 +611,7 @@ export async function generateAudioFirstDialogueTrack(
   const cutRepo = new AssemblyCutRepository(db);
   const cut = request.cutId
     ? cutRepo.findCutById(request.projectId, request.cutId)
-    : cutRepo.listCutsByWork(request.projectId, request.workId).find(
-        (c) => c.divisionId === request.divisionId,
-      ) ??
+    : findPreferredAudioFirstCut(cutRepo, request.projectId, request.workId, request.divisionId) ??
       cutRepo.createCut({
         projectId: request.projectId,
         workId: request.workId,
@@ -566,7 +621,7 @@ export async function generateAudioFirstDialogueTrack(
   if (!cut) {
     throw new HairuiboError(DB_ERROR_CODES.RECORD_NOT_FOUND, `找不到目标粗剪序列：${request.cutId}`);
   }
-  const charByName = loadProjectCharacterVoiceMap(db, request.projectId, projectRoot);
+  const charByName = loadProjectCharacterVoiceMap(db, request.projectId, projectRoot, request.workId);
   const registry = deps.synthesize
     ? null
     : new VoiceProviderRegistry(deps.voiceCredentials ?? DEFAULT_VOICE_CREDENTIALS, {
@@ -712,12 +767,32 @@ export async function generateAudioFirstDialogueTrack(
   const shortfallBeats: BeatDurationShortfall[] = [];
   let updatedSegmentCount = 0;
   if (sceneSegments.length > 0 && lineSummaries.length > 0) {
-    const perSegCount = Math.ceil(lineSummaries.length / sceneSegments.length);
+    const segBuckets: SynthesizedLineClipSummary[][] = sceneSegments.map(() => []);
+    const totalSegSec = sceneSegments.reduce((s, seg) => s + Math.max(1, seg.durationSeconds), 0);
+    const segEndFracs: number[] = [];
+    let accSegSec = 0;
+    for (const seg of sceneSegments) {
+      accSegSec += Math.max(1, seg.durationSeconds);
+      segEndFracs.push(accSegSec / totalSegSec);
+    }
+    const lineCharWeights = lines.map((l) => Math.max(1, Array.from(l.text.trim()).length));
+    const totalChars = lineCharWeights.reduce((s, w) => s + w, 0);
+    let accChars = 0;
+    for (let j = 0; j < lineSummaries.length; j++) {
+      const w = lineCharWeights[j] ?? 1;
+      const midFrac = (accChars + w / 2) / totalChars;
+      accChars += w;
+      let bucketIdx = segEndFracs.findIndex((endFrac) => midFrac <= endFrac);
+      if (bucketIdx < 0 || bucketIdx >= sceneSegments.length) {
+        bucketIdx = sceneSegments.length - 1;
+      }
+      segBuckets[bucketIdx]!.push(lineSummaries[j]!);
+    }
     const portfolioSvc = new PortfolioProductionService(db);
     let rev = structure!.revision;
     for (let i = 0; i < sceneSegments.length; i++) {
       const seg = sceneSegments[i]!;
-      const segLines = lineSummaries.slice(i * perSegCount, (i + 1) * perSegCount);
+      const segLines = segBuckets[i]!;
       if (segLines.length === 0) continue;
       const segNeededMs = segLines.reduce((sum, l) => sum + l.durationMs + pauseMs, -pauseMs);
       const neededSeconds = Math.ceil(Math.max(5, Math.min(30, segNeededMs / 1000)));
@@ -819,7 +894,7 @@ export async function resynthesizeSingleDialogueLine(
       : typeof target.metadata?.['emotionInstruction'] === 'string'
         ? target.metadata['emotionInstruction']
         : null;
-  const charMap = loadProjectCharacterVoiceMap(db, request.projectId, projectRoot);
+  const charMap = loadProjectCharacterVoiceMap(db, request.projectId, projectRoot, request.workId);
   const charMeta = charMap.get(metaSpeaker);
   const gender = charMeta?.gender ?? 'female';
   const explicitSpeaker = charMeta?.explicitSpeaker ?? undefined;
@@ -868,69 +943,80 @@ export async function resynthesizeSingleDialogueLine(
   const sha = createHash('sha256').update(wavBuf).digest('hex');
   const audioDir = join(projectRoot, 'assets', 'audio', 'audio-first');
   mkdirSync(audioDir, { recursive: true });
-  const fileName = `a1_${request.cutId.slice(0, 8)}_${Date.now()}_${sha.slice(0, 8)}.wav`;
+  const fileName = `a1_${request.cutId.slice(0, 8)}_${Date.now()}_${sha.slice(0, 8)}_${randomUUID().slice(0, 8)}.wav`;
   const storageRel = `assets/audio/audio-first/${fileName}`;
-  writeFileSync(join(projectRoot, storageRel), wavBuf);
+  const absPath = join(projectRoot, storageRel);
+  writeFileSync(absPath, wavBuf, { flag: 'wx' });
   const assetRepo = new AssetRepository(db);
-  const asset = assetRepo.create({
-    projectId: request.projectId,
-    type: 'AUDIO',
-    name: `${metaSpeaker}_重配_${sha.slice(0, 6)}.wav`,
-    mimeType: 'audio/wav',
-    storagePath: storageRel,
-    sizeBytes: wavBuf.length,
-    hashSha256: sha,
-    durationMs,
-    metadata: JSON.stringify({
-      role: 'DIALOGUE_TRACK',
-      speaker: metaSpeaker,
-      text: fallbackText,
-      emotionInstruction,
-      characterId: charMeta?.characterId ?? null,
-      blockId: metaBlockId,
-      provider: usedProvider,
-    }),
-  });
   const pauseMs = Math.max(0, Math.round(request.pauseMs ?? 350));
-  const totalDialogueDurationMs = reflowA1ClipsAndSave(
-    cutRepo,
-    request.projectId,
-    request.cutId,
-    full.clips,
-    target.id,
-    {
-      assetId: asset.id,
-      durationMs,
-      label: `${metaSpeaker}：${fallbackText.slice(0, 24)}`,
-      metadata: {
-        ...(target.metadata ?? {}),
-        role: 'DIALOGUE_TRACK',
-        speaker: metaSpeaker,
-        text: fallbackText,
-        emotionInstruction,
-        characterId: charMeta?.characterId ?? null,
-        blockId: metaBlockId,
-        provider: usedProvider,
-        speakerLabel: usedSpeakerLabel,
-      },
-    },
-    pauseMs,
-  );
+  let assetId = '';
+  let totalDialogueDurationMs = 0;
+  try {
+    db.transaction(() => {
+      const asset = assetRepo.create({
+        projectId: request.projectId,
+        type: 'AUDIO',
+        name: `${metaSpeaker}_重配_${sha.slice(0, 6)}.wav`,
+        mimeType: 'audio/wav',
+        storagePath: storageRel,
+        sizeBytes: wavBuf.length,
+        hashSha256: sha,
+        durationMs,
+        metadata: JSON.stringify({
+          role: 'DIALOGUE_TRACK',
+          speaker: metaSpeaker,
+          text: fallbackText,
+          emotionInstruction,
+          characterId: charMeta?.characterId ?? null,
+          blockId: metaBlockId,
+          provider: usedProvider,
+        }),
+      });
+      assetId = asset.id;
+      totalDialogueDurationMs = reflowA1ClipsAndSave(
+        cutRepo,
+        request.projectId,
+        request.cutId,
+        full.clips,
+        target.id,
+        {
+          assetId: asset.id,
+          durationMs,
+          label: `${metaSpeaker}：${fallbackText.slice(0, 24)}`,
+          metadata: {
+            ...(target.metadata ?? {}),
+            role: 'DIALOGUE_TRACK',
+            speaker: metaSpeaker,
+            text: fallbackText,
+            emotionInstruction,
+            characterId: charMeta?.characterId ?? null,
+            blockId: metaBlockId,
+            provider: usedProvider,
+            speakerLabel: usedSpeakerLabel,
+          },
+        },
+        pauseMs,
+      );
+    })();
+  } catch (err) {
+    rmSync(absPath, { force: true });
+    throw err;
+  }
   return {
     cutId: request.cutId,
     clipId: target.id,
-    assetId: asset.id,
+    assetId,
     durationMs,
     totalDialogueDurationMs,
     provider: usedProvider,
     speakerLabel: usedSpeakerLabel,
   };
 }
-export function replaceDialogueLineAsset(
+export async function replaceDialogueLineAsset(
   db: Database.Database,
   projectRoot: string,
   request: ReplaceDialogueLineAssetRequest,
-): ReplaceDialogueLineAssetResult {
+): Promise<ReplaceDialogueLineAssetResult> {
   const cutRepo = new AssemblyCutRepository(db);
   const full = cutRepo.getCutWithClips(request.projectId, request.cutId);
   if (!full) {
@@ -955,16 +1041,31 @@ export function replaceDialogueLineAsset(
   }
   let durationMs = assetRow.durationMs ?? 0;
   if (durationMs <= 0 && assetRow.storagePath) {
-    try {
-      const absPath = resolveStorageAbsPath(projectRoot, assetRow.storagePath);
-      if (existsSync(absPath)) {
-        durationMs = parseWavDurationMs(readFileSync(absPath));
+    const absPath = resolveStorageAbsPath(projectRoot, assetRow.storagePath);
+    if (existsSync(absPath)) {
+      try {
+        const probed = await probeMediaFile(absPath);
+        if (typeof probed.durationMs === 'number' && probed.durationMs > 0) {
+          durationMs = Math.round(probed.durationMs);
+        }
+      } catch {
+        /* Fall back to RIFF/WAVE header parser if probe fails */
       }
-    } catch {
-      durationMs = 0;
+      if (durationMs <= 0) {
+        try {
+          durationMs = parseWavDurationMs(readFileSync(absPath));
+        } catch {
+          durationMs = 0;
+        }
+      }
     }
   }
-  if (durationMs <= 0) durationMs = 3000;
+  if (durationMs <= 0) {
+    throw new HairuiboError(
+      DB_ERROR_CODES.INVALID_QUERY_PARAMS,
+      `无法读取替换音频「${assetRow.name}」的真实时长，请检查音频文件完整性或安装本地 FFmpeg/ffprobe 组件`,
+    );
+  }
   const pauseMs = Math.max(0, Math.round(request.pauseMs ?? 350));
   const totalDialogueDurationMs = reflowA1ClipsAndSave(
     cutRepo,

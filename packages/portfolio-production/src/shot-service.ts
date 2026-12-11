@@ -141,6 +141,10 @@ export class PortfolioShotService {
       'targetCharacterIds',
       'coverageStartOffsetSec',
       'coverageDurationSec',
+      'firstFrameAssetId',
+      'firstFrameVersionId',
+      'lastFrameAssetId',
+      'lastFrameVersionId',
     ]);
     const supplied: unknown = patch;
     if (
@@ -154,6 +158,10 @@ export class PortfolioShotService {
       const segment = activePortfolioSegment(state, segmentId);
       const shot = scopedPortfolioShot(state, segmentId, shotId);
       if (patch.linkedAssetIds) assertPortfolioAssets(this.db, projectId, patch.linkedAssetIds);
+      const frameAssets = [patch.firstFrameAssetId, patch.lastFrameAssetId].filter(
+        (id): id is string => typeof id === 'string' && id.trim().length > 0,
+      );
+      if (frameAssets.length > 0) assertPortfolioAssets(this.db, projectId, [...new Set(frameAssets)]);
       if (patch.targetCharacterIds) {
         assertProjectCharacterIds(this.db, projectId, patch.targetCharacterIds);
       }
@@ -174,7 +182,28 @@ export class PortfolioShotService {
       ) {
         conflict('机位覆盖区间超出所属 Beat 时长范围。');
       }
-      Object.assign(shot, patch);
+      const {
+        firstFrameAssetId,
+        firstFrameVersionId,
+        lastFrameAssetId,
+        lastFrameVersionId,
+        ...restPatch
+      } = patch;
+      Object.assign(shot, restPatch);
+      const setFrameField = (
+        key: 'firstFrameAssetId' | 'firstFrameVersionId' | 'lastFrameAssetId' | 'lastFrameVersionId',
+        val: string | null | undefined,
+      ): void => {
+        if (val === undefined) return;
+        if (val === null || val === '') delete shot[key];
+        else shot[key] = val;
+      };
+      setFrameField('firstFrameAssetId', firstFrameAssetId);
+      setFrameField('firstFrameVersionId', firstFrameVersionId);
+      setFrameField('lastFrameAssetId', lastFrameAssetId);
+      setFrameField('lastFrameVersionId', lastFrameVersionId);
+      if (firstFrameAssetId === null) delete shot.firstFrameVersionId;
+      if (lastFrameAssetId === null) delete shot.lastFrameVersionId;
       markPortfolioShotStale(state, shotId);
     });
   }

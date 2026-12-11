@@ -29,6 +29,7 @@ export type {
   PortfolioCharacterView,
 } from './character-binding-service';
 export { PortfolioShotService } from './shot-service';
+export { appendPortfolioShot } from './shot-mutations';
 export type { PortfolioShotPatch, PortfolioShotView } from './shot-service';
 export { PortfolioCoverageService, hashCoverageSetupSpec } from './coverage-service';
 export type {

@@ -50,7 +50,14 @@ public static class UserPipeHost {
     await client.ConnectAsync(IPAddress.Loopback, port);
     var network = client.GetStream(); var proof = Encoding.ASCII.GetBytes(secret + "\n");
     await network.WriteAsync(proof, 0, proof.Length);
-    await Task.WhenAny(pipe.CopyToAsync(network, 65536), network.CopyToAsync(pipe, 65536));
+    var toServer = Task.Run(async () => {
+     try { await pipe.CopyToAsync(network, 65536); client.Client.Shutdown(SocketShutdown.Send); } catch { }
+    });
+    var toClient = Task.Run(async () => {
+     try { await network.CopyToAsync(pipe, 65536); await pipe.FlushAsync(); } catch { }
+     finally { try { pipe.Dispose(); } catch { } }
+    });
+    await Task.WhenAll(toServer, toClient);
    } catch (System.IO.IOException) { } catch (SocketException) { } catch (ObjectDisposedException) { }
    finally { slots.Release(); }
   }
@@ -84,10 +91,12 @@ export async function startWindowsUserPipe(
     sockets.add(socket);
     socket.once('close', () => sockets.delete(socket));
     socket.on('error', () => socket.destroy());
+    socket.setTimeout(2_000, () => socket.destroy());
     void readHandshakeLine(socket).then((proof) => {
       if (proof.length !== secret.length || !timingSafeEqual(Buffer.from(proof), Buffer.from(secret))) {
         socket.destroy(); return;
       }
+      socket.setTimeout(0);
       onConnection(socket);
     }).catch(() => socket.destroy());
   });

@@ -1,14 +1,8 @@
-import type { PortfolioLoadView, PromptWorkspaceDraft, PromptWorkspaceView } from '@hairuibo/ipc-contracts';
 import type { PortfolioSegment } from '@hairuibo/portfolio-domain';
-import { promptScriptScenes } from '@hairuibo/prompt-domain';
-import { ANTIGRAVITY_PLANNING_MODEL_ID } from '../../shared/prompt-planning';
 import {
   emitPortfolioPromptImported,
   PROMPT_WORKSPACE_EXTERNAL_EVENT,
 } from '../prompt-workspace/prompt-handoff';
-import { resolvePortfolioPlanningModelId } from '../prompt-workspace/scene-auto-segment';
-import { matchScriptSceneToPortfolioUnit } from '../prompt-workspace/script-scene-match';
-import { readAntigravityPlanningModel } from '../settings/settings-preferences';
 import { regeneratePortfolioSegmentInPlace } from './portfolio-segment-regenerate';
 import type { PortfolioStore } from './portfolio-store';
 
@@ -56,51 +50,8 @@ function isCancellationError(err: unknown): boolean {
     msg.includes('cancel') ||
     msg.includes('aborted') ||
     msg.includes('取消') ||
-    msg.includes('PROMPT_STALE_SESSION'.toLowerCase())
+    msg.includes('prompt_stale_session')
   );
-}
-
-async function resolveMatchedScriptScene(
-  projectId: string,
-  workId: string,
-  divisionId: string,
-  store: PortfolioStore,
-): Promise<{ scriptId: string; headingBlockId: string } | null> {
-  const api = window.hairuiboAPI;
-  if (typeof api.listScriptDocuments !== 'function' || typeof api.getScriptDocument !== 'function') {
-    return null;
-  }
-  const uiState = store.getState();
-  const fakePortfolio: PortfolioLoadView = {
-    production: uiState.production,
-    sources: uiState.sources ?? {
-      works: [],
-      divisions: [],
-      characters: [],
-      assets: [],
-      promptHistory: null,
-    },
-  };
-  try {
-    const docsRes = await api.listScriptDocuments({ projectId, storyId: workId });
-    const docs = docsRes.records
-      .filter((d) => d.projectId === projectId && d.storyId === workId && d.status === 'ACTIVE')
-      .sort((a, b) => (a.documentType === b.documentType ? 0 : a.documentType === 'MAIN' ? -1 : 1));
-    for (const doc of docs) {
-      const full = await api.getScriptDocument({ projectId, documentId: doc.id });
-      const matched = promptScriptScenes(full.blocks).find(
-        (sc) =>
-          sc.sceneId === divisionId ||
-          matchScriptSceneToPortfolioUnit(sc, workId, fakePortfolio)?.id === divisionId,
-      );
-      if (matched) {
-        return { scriptId: doc.id, headingBlockId: matched.headingBlockId };
-      }
-    }
-  } catch {
-    return null;
-  }
-  return null;
 }
 
 export async function generateScenePromptsInBatches(
@@ -115,11 +66,111 @@ export async function generateScenePromptsInBatches(
     divisionKind,
     divisionTitle,
     workKind,
-    onRequestStarted,
     onProgress,
     isCancelled,
   } = options;
   const segments = activeDivisionSegments(store, divisionId);
+  const allActiveShots = (store.getState().production?.state.shots ?? []).filter(
+    (sh) => sh.state === 'ACTIVE',
+  );
+  const coverageSetups = segments.flatMap((seg) =>
+    allActiveShots
+      .filter((sh) => sh.segmentId === seg.id)
+      .sort((a, b) => a.order - b.order)
+      .map((shot) => ({ segment: seg, shot })),
+  );
+  const isCoverageMode =
+    workKind === 'MOVIE' &&
+    (segments.some((s) => s.productionMode === 'COVERAGE') || coverageSetups.length > 0);
+  if (isCoverageMode && coverageSetups.length > 0) {
+    const totalSetups = coverageSetups.length;
+    const initialSetupCompleted = coverageSetups.filter(({ shot }) =>
+      Boolean(shot.adoptedShotPromptBindingId),
+    ).length;
+    const unfilledSetups = coverageSetups.filter(
+      ({ shot }) => !shot.adoptedShotPromptBindingId,
+    );
+    if (unfilledSetups.length === 0) {
+      return {
+        completed: initialSetupCompleted,
+        total: totalSetups,
+        cancelled: false,
+        alreadyComplete: true,
+      };
+    }
+    let completed = initialSetupCompleted;
+    onProgress?.({ completed, total: totalSetups });
+    const setupsByBeat = new Map<string, typeof unfilledSetups>();
+    for (const setup of unfilledSetups) {
+      const beat = setupsByBeat.get(setup.segment.id) ?? [];
+      beat.push(setup);
+      setupsByBeat.set(setup.segment.id, beat);
+    }
+    for (const setups of setupsByBeat.values()) {
+      const pendingBindings: { segmentId: string; shotId: string; promptVersionId: string }[] = [];
+      try {
+        for (const { segment, shot } of setups) {
+          if (isCancelled?.()) break;
+          onProgress?.({
+            completed,
+            total: totalSetups,
+            detailText: '节拍' + String(segment.order + 1).padStart(2, '0') + ' · ' + shot.label,
+          });
+          const regenRes = await regeneratePortfolioSegmentInPlace({
+            project: { projectId, sessionId },
+            store,
+            workId,
+            divisionId,
+            divisionKind,
+            divisionTitle,
+            segment,
+            portfolioShotId: shot.shotId,
+            skipAutoAdopt: true,
+          });
+          const promptVersionId = regenRes.versionIds.at(-1);
+          if (!promptVersionId) throw new Error('未能为机位「' + shot.label + '」编译出可用提示词版本。');
+          pendingBindings.push({ segmentId: segment.id, shotId: shot.shotId, promptVersionId });
+        }
+      } catch (error) {
+        if (!isCancellationError(error)) throw error;
+      } finally {
+        if (pendingBindings.length) {
+          const ok = await store.mutate({
+            action: 'adopt-shot-prompts-batch',
+            workId,
+            actOrEpisodeId: divisionId,
+            bindings: pendingBindings,
+            confirmReplace: true,
+          });
+          if (!ok) throw new Error(store.getState().error ?? '采纳当前节拍提示词失败。');
+          completed += pendingBindings.length;
+          onProgress?.({ completed, total: totalSetups });
+        }
+      }
+      if (pendingBindings.length < setups.length || isCancelled?.()) {
+        return { completed, total: totalSetups, cancelled: true };
+      }
+    }
+    await store.refreshStructure();
+    try {
+      window.dispatchEvent(new Event(PROMPT_WORKSPACE_EXTERNAL_EVENT));
+      emitPortfolioPromptImported({
+        projectId,
+        workId,
+        divisionId,
+        ...(divisionTitle ? { divisionTitle } : {}),
+        segmentCount: unfilledSetups.length,
+      });
+    } catch {
+      /* ignore event errors in tests */
+    }
+    return {
+      completed,
+      total: totalSetups,
+      cancelled: Boolean(isCancelled?.()),
+    };
+  }
+
   const total = segments.length;
   if (total === 0) {
     return { completed: 0, total: 0, cancelled: false, alreadyComplete: true };
@@ -131,203 +182,7 @@ export async function generateScenePromptsInBatches(
   }
   onProgress?.({ completed: initialCompleted, total });
 
-  const api = window.hairuiboAPI;
-  const matchedScript = await resolveMatchedScriptScene(projectId, workId, divisionId, store);
-
-  if (matchedScript && typeof api.promptWorkspace?.GENERATE === 'function') {
-    const [workspaceView, modelOptions] = await Promise.all([
-      api.promptWorkspace.LOAD({
-        projectId,
-        sessionId,
-        revision: 0,
-        requestId: crypto.randomUUID(),
-      }),
-      api.promptWorkspace.MODEL_OPTIONS({
-        projectId,
-        sessionId,
-        revision: 0,
-        requestId: crypto.randomUUID(),
-      }),
-    ]);
-    const planningModelId = resolvePortfolioPlanningModelId(modelOptions);
-    if (!planningModelId) {
-      throw new Error('请先在「设置 → 能力渠道 → AI 助手 / 作品集」中配置并启用可用的规划渠道。');
-    }
-
-    const base = workspaceView.state;
-    const selection = {
-      ...base.selection,
-      storyId: workId,
-      scriptId: matchedScript.scriptId,
-      ...(divisionKind === 'SCENE' ? { sceneId: divisionId } : {}),
-    };
-    delete selection.locationId;
-    delete selection.anchorIds;
-    delete selection.blockingPresetIds;
-
-    const controls = {
-      ...base.controls,
-      autoImportPortfolio: true,
-      resumeFromBreakpoint: true,
-      maxSegmentSeconds: Math.min(30, Math.max(5, ...segments.map((s) => Math.ceil(s.durationSeconds)))),
-    };
-    delete controls.segmentPlan;
-    delete controls.smartSegmentation;
-    delete controls.overwriteExistingSegments;
-    delete controls.targetDuration;
-
-    const draft: PromptWorkspaceDraft = {
-      configuration: {
-        ...base.configuration,
-        ...(base.configuration.creativeProfile ? {} : { creativeProfile: workKind }),
-      },
-      selection,
-      controls,
-      assetSelections: base.assetSelections ?? [],
-      materialPlacements: base.materialPlacements ?? [],
-      input: {
-        kind: 'SCRIPT',
-        sceneHeadingBlockId: matchedScript.headingBlockId,
-        portfolioUnit: { id: divisionId, kind: divisionKind },
-        direction: '',
-      },
-    };
-
-    const requestId = crypto.randomUUID();
-    onRequestStarted?.(requestId);
-
-    let pollingBusy = false;
-    const pollHandle = globalThis.setInterval(() => {
-      if (pollingBusy) return;
-      pollingBusy = true;
-      void (async () => {
-        try {
-          if (typeof store.refreshStructure === 'function') {
-            await store.refreshStructure();
-          }
-          const latestSegs = activeDivisionSegments(store, divisionId);
-          const completed = countPrompted(latestSegs);
-          let detailText: string | undefined;
-          if (typeof api.promptWorkspace.CALL_LOG === 'function') {
-            const logView = await api.promptWorkspace
-              .CALL_LOG({
-                projectId,
-                sessionId,
-                revision: 0,
-                requestId: crypto.randomUUID(),
-                logRequestId: requestId,
-              })
-              .catch(() => null);
-            const lastEntry = logView?.entries.at(-1)?.text;
-            if (lastEntry) detailText = lastEntry;
-          }
-          onProgress?.({
-            completed,
-            total: latestSegs.length || total,
-            ...(detailText ? { detailText } : {}),
-          });
-        } finally {
-          pollingBusy = false;
-        }
-      })();
-    }, 1500);
-
-    try {
-      let resultView: PromptWorkspaceView & { portfolioStreamed?: boolean };
-      try {
-        resultView = await api.promptWorkspace.GENERATE({
-          projectId,
-          sessionId,
-          requestId,
-          revision: workspaceView.revision,
-          draft,
-          planningModelProfileId: planningModelId,
-          ...(planningModelId === ANTIGRAVITY_PLANNING_MODEL_ID
-            ? { antigravityModelId: readAntigravityPlanningModel() }
-            : {}),
-        });
-      } catch (err) {
-        if (isCancelled?.() || isCancellationError(err)) {
-          await store.refreshStructure();
-          const finalSegs = activeDivisionSegments(store, divisionId);
-          return {
-            completed: countPrompted(finalSegs),
-            total: finalSegs.length || total,
-            cancelled: true,
-          };
-        }
-        throw err;
-      } finally {
-        globalThis.clearInterval(pollHandle);
-      }
-
-      if (resultView.portfolioStreamed !== true && resultView.state.director?.resultId) {
-        let compiledView = resultView;
-        const resultId = resultView.state.director.resultId;
-        const allShotIds =
-          compiledView.state.director?.planning.directorIR.legacy.segments.flatMap((seg) =>
-            seg.shots.map((shot) => shot.id),
-          ) ?? [];
-        const compiledShotIds = new Set(
-          compiledView.state.history.core.versions
-            .filter((ver) => compiledView.state.history.origins[ver.id]?.resultId === resultId)
-            .map((ver) => ver.shotId),
-        );
-        for (const shotId of allShotIds) {
-          if (compiledShotIds.has(shotId)) continue;
-          if (isCancelled?.()) break;
-          compiledView = await api.promptWorkspace.COMPILE({
-            projectId,
-            sessionId,
-            requestId: crypto.randomUUID(),
-            revision: compiledView.revision,
-            configuration: compiledView.state.configuration,
-            shotId,
-          });
-        }
-        const versionIds = compiledView.state.history.core.versions
-          .filter((ver) => compiledView.state.history.origins[ver.id]?.resultId === resultId)
-          .map((ver) => ver.id);
-        if (versionIds.length > 0) {
-          await store.mutate({
-            action: 'fill-prompts',
-            workId,
-            actOrEpisodeId: divisionId,
-            resultId,
-            versionIds,
-            mode: 'update-existing',
-          });
-        }
-      }
-
-      await store.refreshStructure();
-      const finalSegs = activeDivisionSegments(store, divisionId);
-      const completed = countPrompted(finalSegs);
-      onProgress?.({ completed, total: finalSegs.length || total });
-
-      try {
-        window.dispatchEvent(new Event(PROMPT_WORKSPACE_EXTERNAL_EVENT));
-        emitPortfolioPromptImported({
-          projectId,
-          workId,
-          divisionId,
-          ...(divisionTitle ? { divisionTitle } : {}),
-          segmentCount: unfilled.length,
-        });
-      } catch {
-        /* ignore event errors in tests */
-      }
-
-      return {
-        completed,
-        total: finalSegs.length || total,
-        cancelled: Boolean(isCancelled?.()),
-      };
-    } finally {
-      globalThis.clearInterval(pollHandle);
-    }
-  }
-
+  // Lock existing timeline slots 1:1 (never trigger unconstrained whole-scene re-segmentation when segments exist).
   let completed = initialCompleted;
   for (const seg of unfilled) {
     if (isCancelled?.()) {
@@ -338,17 +193,51 @@ export async function generateScenePromptsInBatches(
       total,
       detailText: `正在生成第 ${seg.order + 1}/${total} 镜画面提示词…`,
     });
-    await regeneratePortfolioSegmentInPlace({
-      project: { projectId, sessionId },
-      store,
-      workId,
-      divisionId,
-      divisionKind,
-      divisionTitle,
-      segment: seg,
-    });
+    try {
+      await regeneratePortfolioSegmentInPlace({
+        project: { projectId, sessionId },
+        store,
+        workId,
+        divisionId,
+        divisionKind,
+        divisionTitle,
+        segment: seg,
+      });
+    } catch (err) {
+      if (isCancelled?.() || isCancellationError(err)) {
+        await store.refreshStructure();
+        const latest = activeDivisionSegments(store, divisionId);
+        return {
+          completed: countPrompted(latest),
+          total: latest.length || total,
+          cancelled: true,
+        };
+      }
+      throw err;
+    }
     completed += 1;
     onProgress?.({ completed, total });
   }
-  return { completed, total, cancelled: Boolean(isCancelled?.()) };
+
+  await store.refreshStructure();
+  const finalSegs = activeDivisionSegments(store, divisionId);
+  const finalCompleted = countPrompted(finalSegs);
+  onProgress?.({ completed: finalCompleted, total: finalSegs.length || total });
+  try {
+    window.dispatchEvent(new Event(PROMPT_WORKSPACE_EXTERNAL_EVENT));
+    emitPortfolioPromptImported({
+      projectId,
+      workId,
+      divisionId,
+      ...(divisionTitle ? { divisionTitle } : {}),
+      segmentCount: unfilled.length,
+    });
+  } catch {
+    /* ignore event errors in tests */
+  }
+  return {
+    completed: finalCompleted,
+    total: finalSegs.length || total,
+    cancelled: Boolean(isCancelled?.()),
+  };
 }

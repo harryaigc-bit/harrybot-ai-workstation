@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
-import { inflateRawSync } from 'node:zlib';
+import { promisify } from 'node:util';
+import { inflateRaw } from 'node:zlib';
+const inflateRawAsync = promisify(inflateRaw);
 import { existsSync, realpathSync, statSync } from 'node:fs';
 import { lstat, mkdir, mkdtemp, rename, rm, symlink, unlink, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -145,7 +147,8 @@ export async function installReferenceLibrary(
   const initial = host.status();
   if (
     initial.state === 'ready' &&
-    (!requestedVersion || !isNewerVersion(requestedVersion, installedVersion(initial)))
+    requestedVersion !== undefined &&
+    !isNewerVersion(requestedVersion, installedVersion(initial))
   ) {
     return initial;
   }
@@ -153,6 +156,9 @@ export async function installReferenceLibrary(
     throw new ReferenceLibraryError('invalid', '当前资料库由环境变量指定，请先检查该目录。');
   }
   const snapshot = await checkReferenceLibraryUpdate(initial, request);
+  if (snapshot === null && requestedVersion === undefined && initial.state === 'ready') {
+    return initial;
+  }
   if (!snapshot || (requestedVersion && snapshot.version !== requestedVersion)) {
     throw new ReferenceLibraryError('invalid', '请重新检查资料库更新。');
   }
@@ -177,8 +183,10 @@ export async function installReferenceLibrary(
         if (entry.header.method !== 0 && entry.header.method !== 8)
           throw new ReferenceLibraryError('invalid', '资料库压缩格式不受支持。');
         const compressed = entry.getCompressedData();
-        const data = entry.header.method === 0 ? compressed :
-          inflateRawSync(compressed, { maxOutputLength: entry.header.size });
+        const data =
+          entry.header.method === 0
+            ? compressed
+            : await inflateRawAsync(compressed, { maxOutputLength: entry.header.size });
         if (data.byteLength !== entry.header.size || data.byteLength > limit)
           throw new ReferenceLibraryError('invalid', '资料库解压长度不匹配。');
         await writeFile(join(staging, file), data, { flag: 'wx' });

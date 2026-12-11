@@ -110,7 +110,7 @@ function collect(type, prefix = '') {
         ? 'map'
         : /^(?:.*Character|.*State|.*Collection|.*Relation)/.test(name)
           ? 'characters'
-          : /^(?:.*Story|.*Act|.*Sequence|.*Scene|.*Beat|.*Work|.*Script|.*WorldEntry|.*Writing|.*Note|.*Event|.*Arc)/.test(
+          : /^(?:.*Story|.*Act|.*Sequence|.*Scene|.*Beat|.*Work|.*Script|.*WorldEntry|.*Writing|.*Note|.*Event|.*Arc|.*SeriesBible|.*SeriesParts)/.test(
                 name,
               )
             ? 'writing'

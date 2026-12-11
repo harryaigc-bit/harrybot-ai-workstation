@@ -9,12 +9,13 @@ import {
 import type {
   PortfolioProductionState,
   PortfolioSegment,
+  SegmentShotBinding,
   GenerationSegmentBinding,
 } from '@hairuibo/portfolio-domain';
 import { PromptWorkspaceRepository } from '@hairuibo/prompt-workspace';
 import type { PromptWorkspaceState } from '@hairuibo/prompt-domain';
 import { loadDirectorCore } from '@hairuibo/prompt-engine';
-import { AssetVersionRepository } from '@hairuibo/asset-core';
+import { AssetRepository, AssetVersionRepository } from '@hairuibo/asset-core';
 import { StoryService } from '@hairuibo/story-engine';
 import {
   assertWorkflowSelection,
@@ -354,7 +355,7 @@ export class WorkflowSourceResolver {
         )
           blocked('执行包与采纳的提示词、模型、能力或生成单元不一致。');
         core.assertNoCredentials(pkg);
-        const assets = this.assetRequirements(pkg, generation);
+        const assets = this.assetRequirements(pkg, generation, state.projectId, segment, shot);
         result.push({
           projectId: state.projectId,
           workId: segment.workId,
@@ -383,9 +384,54 @@ export class WorkflowSourceResolver {
   private assetRequirements(
     pkg: CanonicalExecutionPackage,
     generation: GenerationSegmentBinding,
+    projectId: string,
+    segment: PortfolioSegment,
+    shot: SegmentShotBinding,
   ): WorkflowAssetSnapshot[] {
     const references = pkg.promptVersion.legacyVersion.references.items;
     const result: WorkflowAssetSnapshot[] = [];
+    const firstFrameAssetId = shot.firstFrameAssetId ?? segment.firstFrameAssetId;
+    const firstFrameVersionId = shot.firstFrameAssetId
+      ? shot.firstFrameVersionId
+      : segment.firstFrameVersionId;
+    const lastFrameAssetId = shot.lastFrameAssetId ?? segment.lastFrameAssetId;
+    const lastFrameVersionId = shot.lastFrameAssetId
+      ? shot.lastFrameVersionId
+      : segment.lastFrameVersionId;
+    const frameSlots: ReadonlyArray<{
+      readonly role: 'first_frame' | 'last_frame';
+      readonly assetId: string | undefined;
+      readonly versionId: string | undefined;
+      readonly purpose: string;
+    }> = [
+      { role: 'first_frame', assetId: firstFrameAssetId, versionId: firstFrameVersionId, purpose: '首帧参考' },
+      { role: 'last_frame', assetId: lastFrameAssetId, versionId: lastFrameVersionId, purpose: '尾帧参考' },
+    ];
+    const invalidFrame = '绑定的首帧或尾帧素材已失效或被移除，请重新绑定后再导出。';
+    const boundFrames: WorkflowAssetSnapshot[] = [];
+    for (const slot of frameSlots) {
+      if (!slot.assetId) continue;
+      const asset = new AssetRepository(this.db).findById(slot.assetId);
+      if (!asset || asset.projectId !== projectId || asset.lifecycleState !== 'ACTIVE' || asset.deletedAt !== null) {
+        blocked(invalidFrame);
+      }
+      const version = new AssetVersionRepository(this.db).findById(
+        slot.versionId ?? asset.currentVersionId ?? '',
+      );
+      if (!version || version.assetId !== asset.id) blocked(invalidFrame);
+      boundFrames.push({
+        assetId: asset.id,
+        assetVersionId: version.id,
+        hashSha256: version.hashSha256,
+        mimeType: version.mimeType,
+        sizeBytes: version.sizeBytes,
+        role: slot.role,
+        order: 0,
+        referenceId: asset.id,
+        subjectIds: [],
+        purpose: slot.purpose,
+      });
+    }
     for (const [order, reference] of references.entries()) {
       const asset = pkg.assetContext?.assets.find((item) => item.id === reference.referenceId);
       const metadata = asset?.metadata;
@@ -414,6 +460,16 @@ export class WorkflowSourceResolver {
         subjectIds: [...reference.subjectIds],
         purpose: reference.purpose,
       });
+    }
+    for (const frame of boundFrames) {
+      const existing = result.findIndex((item) => item.role === frame.role);
+      if (existing < 0) {
+        result.push({ ...frame, order: result.length });
+      } else {
+        const original = result[existing]!;
+        if (original.assetId !== frame.assetId || original.assetVersionId !== frame.assetVersionId)
+          blocked('绑定的首帧或尾帧与采纳的执行包版本不一致，请重新生成执行包。');
+      }
     }
     if (generation.assetIds.some((id) => !result.some((asset) => asset.assetId === id)))
       blocked('执行包缺少所选素材的明确用途，无法安全打包。');

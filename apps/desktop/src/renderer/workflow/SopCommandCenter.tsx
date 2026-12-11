@@ -1,748 +1,587 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { VideoPreparationSopStage } from '@hairuibo/ipc-contracts';
-import type { GeminiRunPhase, GeminiRunStatus } from '../../shared/gemini-creative-run';
-import type { GeminiMcpActivity, GeminiMcpActivityEntry } from '../../shared/gemini-mcp-activity';
-import { requestAssistantCompose } from '../codex/assistant-compose';
+import type { WorkSeriesBibleDto } from '@hairuibo/ipc-contracts';
+import type { GeminiRunStatus } from '../../shared/gemini-creative-run';
+import type { GeminiMcpActivity } from '../../shared/gemini-mcp-activity';
 import { openInWritingDesk } from '../portfolio/overview/jump-to-writing';
-import {
-  requestPortfolioTargetHandoff,
-  requestPromptTargetHandoff,
-} from '../prompt-workspace/prompt-handoff';
-import { Icon } from '../shell/Icon';
-import { ExchangeDialog } from '../writing-desk/creative-pack/ExchangeDialog';
+import { requestPortfolioTargetHandoff } from '../prompt-workspace/prompt-handoff';
+import { useActiveWorkContext } from '../shell/active-work-context';
 import { counts } from './ProductionPreparation';
-import {
-  SOP_PHASE_META,
-  SOP_STAGE_DEFS,
-  stageMetric,
-} from './sop-stages';
+import type { QuickFixTarget } from './SceneQuickFixDrawer';
 import { useWorkflow } from './WorkflowProvider';
 
-type StageStatus = VideoPreparationSopStage['status'];
+type LaneFilter = 'all' | 'gaps' | 'unprompted' | 'unrendered' | 'ready';
 
-const PHASES_5: readonly GeminiRunPhase[] = ['foundation', 'cast', 'outline', 'scene', 'audit'];
-
-const RUN_PHASE_LABEL: Record<GeminiRunPhase, string> = {
-  foundation: '简介与世界观',
-  cast: '角色建档',
-  cast_skeleton: '角色建档',
-  character_deepen: '角色深化',
-  outline: '分场大纲',
-  scene: '剧本正文',
-  audit: '连戏审校',
-  complete: '已完成',
-};
-
-const FEED_TIME = new Intl.DateTimeFormat('zh-CN', {
-  hour: '2-digit',
-  minute: '2-digit',
-});
-
-function formatFeedTime(iso: string): string {
-  const date = new Date(iso);
-  return Number.isFinite(date.getTime()) ? FEED_TIME.format(date) : '—';
-}
-
-function feedTone(status: GeminiMcpActivityEntry['status']): 'ok' | 'ac' | 'warn' | 'bad' | 'idle' {
-  if (status === 'saved') return 'ok';
-  if (status === 'reported' || status === 'running') return 'ac';
-  if (status === 'review' || status === 'partial') return 'warn';
-  if (status === 'failed') return 'bad';
-  return 'idle';
+export interface SopCommandCenterProps {
+  readonly activity: GeminiMcpActivity | null;
+  readonly onOpenAutoDialog: (job?: GeminiRunStatus) => void;
+  readonly onOpenQuickFix?: (target: QuickFixTarget) => void;
 }
 
 export function SopCommandCenter({
   activity,
   onOpenAutoDialog,
-}: {
-  readonly activity: GeminiMcpActivity | null;
-  readonly onOpenAutoDialog: (job?: GeminiRunStatus) => void;
-}): React.ReactElement {
-  const {
-    project,
-    readOnly,
-    preparation,
-    navigate,
-    setView,
-    setMcpFilter,
-    selectedSopStageId,
-    setSelectedSopStageId,
-  } = useWorkflow();
+  onOpenQuickFix,
+}: SopCommandCenterProps): React.ReactElement {
+  const { project, preparation, navigate, focusedSceneId, setView } = useWorkflow();
+  const projectId = project?.projectId ?? '';
+  const [ctx, setCtx] = useActiveWorkContext(projectId);
   const { work, works, loading } = preparation;
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [expandedMissing, setExpandedMissing] = useState(false);
-  const [candidate, setCandidate] = useState<{
-    projectId: string;
-    storyId: string;
-    id: string;
-    archived?: boolean;
-  }>();
-  const [actionError, setActionError] = useState('');
-  const menuRef = useRef<HTMLDivElement | null>(null);
+  const [filter, setFilter] = useState<LaneFilter>('all');
+  const [seriesBible, setSeriesBible] = useState<WorkSeriesBibleDto | null>(null);
+  const rowRefs = useRef<Map<string, HTMLTableRowElement>>(new Map());
+
+  const isSeriesMacroMode = Boolean(
+    ctx.activePackName && !ctx.activeWorkId && ctx.viewMode === 'SERIES_BIBLE',
+  );
 
   useEffect(() => {
-    setExpandedMissing(false);
-  }, [selectedSopStageId, work?.id]);
-
-  useEffect(() => {
-    if (!menuOpen) return undefined;
-    const onPointerDown = (event: MouseEvent): void => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setMenuOpen(false);
-      }
+    const api = window.hairuiboAPI.seriesBible;
+    if (!isSeriesMacroMode || !projectId || !ctx.activePackName || !api) {
+      setSeriesBible(null);
+      return;
+    }
+    let alive = true;
+    void api
+      .GET({ projectId, platform: ctx.platform, seriesName: ctx.activePackName })
+      .then((res) => {
+        if (alive) setSeriesBible(res.record);
+      })
+      .catch(() => {
+        if (alive) setSeriesBible(null);
+      });
+    return () => {
+      alive = false;
     };
-    window.addEventListener('mousedown', onPointerDown);
-    return () => window.removeEventListener('mousedown', onPointerDown);
-  }, [menuOpen]);
+  }, [isSeriesMacroMode, projectId, ctx.platform, ctx.activePackName]);
 
-  const api = window.hairuiboAgent;
-  const projectId = project?.projectId;
+  useEffect(() => {
+    if (!focusedSceneId) return;
+    const el = rowRefs.current.get(focusedSceneId);
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [focusedSceneId, work?.id]);
+
   const totals = useMemo(() => (work ? counts(work.scenes) : null), [work]);
 
-  const stageMap = useMemo(() => {
-    const map = new Map<string, VideoPreparationSopStage>();
-    for (const item of work?.sopEvidence?.stages ?? []) map.set(item.id, item);
-    return map;
-  }, [work]);
+  const activeRunningCount = useMemo(() => {
+    const activeRuns = activity?.runs?.filter((r) => r.status === 'active').length ?? 0;
+    const runningMcp = activity?.entries.filter((e) => e.status === 'running').length ?? 0;
+    return activeRuns + runningMcp;
+  }, [activity]);
 
-  const completedCount = work?.sopEvidence?.completedSopStages.length ?? 0;
-  const completionPct = Math.round((completedCount / SOP_STAGE_DEFS.length) * 100);
-  const earliestId = work?.sopEvidence?.earliestIncompleteSopStage ?? null;
-  const activeStageId = selectedSopStageId ?? earliestId ?? 'SOP-10';
-  const activeDef = SOP_STAGE_DEFS.find((item) => item.id === activeStageId) ?? SOP_STAGE_DEFS[0]!;
-  const focusDef = SOP_STAGE_DEFS.find((item) => item.id === earliestId) ?? SOP_STAGE_DEFS[SOP_STAGE_DEFS.length - 1]!;
-  const activeStage = stageMap.get(activeDef.id);
-  const activeMissing = activeStage?.missingSlots ?? [];
-
-  function openWriting(storyId: string, tab: 'story' | 'outline' | 'script'): void {
-    if (!projectId) return;
-    setActionError('');
-    void openInWritingDesk(projectId, storyId, undefined, tab).then(
-      (route) => navigate('writing', route),
-      () => setActionError('暂时无法跳转到写作台。'),
-    );
-  }
-
-  function jumpToStage(stageId: string, secondary = false): void {
-    if (!work || !projectId) return;
-    switch (stageId) {
-      case 'SOP-01':
-      case 'SOP-02':
-      case 'SOP-03':
-        openWriting(work.id, 'story');
-        return;
-      case 'SOP-04':
-        navigate('characters');
-        return;
-      case 'SOP-05':
-        openWriting(work.id, 'outline');
-        return;
-      case 'SOP-06':
-        openWriting(work.id, 'script');
-        return;
-      case 'SOP-07':
-        navigate('database');
-        return;
-      case 'SOP-08':
-        navigate(secondary ? 'database' : 'characters');
-        return;
-      case 'SOP-09': {
-        const scene =
-          work.scenes.find((item) => item.divisionId && item.script === 'saved' && item.segments.length === 0) ??
-          work.scenes.find((item) => item.divisionId && item.segments.some((seg) => seg.prompt !== 'ready')) ??
-          work.scenes.find((item) => item.divisionId);
-        navigate(
-          'prompts',
-          scene?.divisionId && scene.divisionKind
-            ? requestPromptTargetHandoff({
-                projectId,
-                workId: work.id,
-                divisionId: scene.divisionId,
-                divisionKind: scene.divisionKind,
-              })
-            : undefined,
-        );
-        return;
-      }
-      case 'SOP-10':
-        if (secondary) {
-          setView('production');
-          return;
-        }
-        navigate(
-          'portfolio',
-          requestPortfolioTargetHandoff({
-            projectId,
-            workId: work.id,
-          }),
-        );
-        return;
-      default:
-        return;
+  const stageStats = useMemo(() => {
+    if (!work || !totals) {
+      return {
+        worldCount: 0,
+        beatScenes: 0,
+        charReady: 0,
+        charTotal: 0,
+        materialGaps: 0,
+        promptReady: 0,
+        totalSegs: 0,
+        hasCoverage: false,
+        circledSetups: 0,
+        filmedSetups: 0,
+        totalSetups: 0,
+        readySetupPrompts: 0,
+        totalCoverageBeats: 0,
+      };
     }
-  }
+    const profile = work.profile;
+    const people = profile.people;
+    const charReady = people.filter((p) => p.created && p.profileGaps.length === 0).length;
+    const materialGaps =
+      work.scenes.filter((s) => s.location && !s.location.assetSaved).length +
+      work.scenes.reduce(
+        (sum, s) => sum + s.segments.filter((seg) => seg.materialGaps.length > 0).length,
+        0,
+      );
+    const hasCoverage = work.scenes.some(
+      (s) => s.coverageSummary && s.coverageSummary.totalSetups > 0,
+    );
+    const totalSetups = work.scenes.reduce(
+      (sum, s) =>
+        sum +
+        (s.coverageSummary && s.coverageSummary.totalSetups > 0
+          ? s.coverageSummary.totalSetups
+          : s.segments.length),
+      0,
+    );
+    const circledSetups = work.scenes.reduce(
+      (sum, s) => sum + (s.coverageSummary?.circledSetups ?? 0),
+      0,
+    );
+    const filmedSetups = work.scenes.reduce(
+      (sum, s) =>
+        sum + (s.coverageSummary?.filmedSetups ?? s.coverageSummary?.circledSetups ?? 0),
+      0,
+    );
+    const readySetupPrompts = work.scenes.reduce(
+      (sum, s) =>
+        sum +
+        (s.coverageSummary && s.coverageSummary.totalSetups > 0
+          ? s.coverageSummary.readyPrompts
+          : s.segments.filter((seg) => seg.prompt === 'ready').length),
+      0,
+    );
+    const totalCoverageBeats = work.scenes.reduce(
+      (sum, s) => sum + (s.coverageSummary?.coverageBeats ?? 0),
+      0,
+    );
+    return {
+      worldCount: profile.worldEntries,
+      beatScenes: profile.outline.scenesWithBeats ?? profile.outline.scenes,
+      charReady,
+      charTotal: people.length,
+      materialGaps,
+      promptReady: totals.prompts,
+      totalSegs: totals.segments,
+      hasCoverage,
+      circledSetups,
+      filmedSetups,
+      totalSetups,
+      readySetupPrompts,
+      totalCoverageBeats,
+    };
+  }, [work, totals]);
 
-  function sendStageToAssistant(): void {
-    if (!projectId || !work) return;
-    const missingText =
-      activeMissing.length > 0
-        ? `当前缺项：${activeMissing.slice(0, 4).join('；')}${activeMissing.length > 4 ? `（共 ${activeMissing.length} 项）` : ''}`
-        : '该阶段核心证据已完整，请帮忙核对质量与下一阶段衔接建议';
-    requestAssistantCompose({
-      projectId,
-      text: `请协助推进作品《${work.title}》的 ${activeDef.id}（${activeDef.title}）。${missingText}。`,
-      autoSend: false,
+  const filteredScenes = useMemo(() => {
+    if (!work) return [];
+    return work.scenes.filter((scene) => {
+      const hasAssetGap =
+        Boolean(scene.location && !scene.location.assetSaved) ||
+        scene.segments.some((s) => s.materialGaps.length > 0 || s.castReview);
+      const needsPrompt =
+        scene.segments.length === 0 || scene.segments.some((s) => s.prompt !== 'ready');
+      const totalSetups =
+        scene.coverageSummary && scene.coverageSummary.totalSetups > 0
+          ? scene.coverageSummary.totalSetups
+          : scene.segments.length;
+      const circled = scene.coverageSummary?.circledSetups ?? 0;
+      const isRendered = totalSetups > 0 && circled >= totalSetups;
+
+      switch (filter) {
+        case 'gaps':
+          return scene.script !== 'saved' || hasAssetGap;
+        case 'unprompted':
+          return needsPrompt;
+        case 'unrendered':
+          return scene.segments.length > 0 && !isRendered;
+        case 'ready':
+          return isRendered;
+        default:
+          return true;
+      }
     });
-  }
+  }, [work, filter]);
 
-  if (!project) {
+  // Layer 1: Series Macro Heatmap
+  if (isSeriesMacroMode && seriesBible) {
+    const materialized = seriesBible.partsPlan.filter((p) => p.boundStoryId !== null).length;
+    const outlined = seriesBible.partsPlan.filter((p) => p.synopsis.trim() !== '').length;
     return (
-      <div className="wf-deck-empty" data-od-id="wf-sop-empty">
-        <Icon name="workflow" size={28} />
-        <strong>请先打开或创建一个项目</strong>
-        <p>工作流全局统筹台将在项目加载后展示 SOP 流水线进度与 MCP 协作状态。</p>
-      </div>
-    );
-  }
-
-  if (loading && !work) {
-    return (
-      <div className="wf-deck-empty" data-od-id="wf-sop-loading">
-        <Icon name="workflow" size={26} />
-        <strong>正在加载统筹视图…</strong>
-      </div>
-    );
-  }
-
-  if (!work) {
-    return (
-      <div className="wf-deck-empty" data-od-id="wf-sop-no-work">
-        <Icon name="workflow" size={28} />
-        <strong>当前项目暂无作品</strong>
-        <p>此处用于一屏统筹整部作品的 10 个 SOP 阶段。先创建作品，或直接发起全自动创作。</p>
-        <div className="wf-deck-empty-actions">
-          <button type="button" className="wf-deck-btn is-primary" onClick={() => navigate('writing')}>
-            前往写作台新建作品
-          </button>
-          {api?.startAutoCreativeRun && !readOnly && (
-            <button type="button" className="wf-deck-btn" onClick={() => onOpenAutoDialog()}>
-              + 全自动创作
+      <div className="wf-deck" data-od-id="wf-series-macro-sandbox">
+        <div className="wf-deck-bar">
+          <div className="wf-deck-bar-l">
+            <strong>📚 《{seriesBible.seriesName}》系列制片宏观热力盘</strong>
+          </div>
+          <div className="wf-deck-bar-r">
+            <button type="button" className="wf-deck-btn" onClick={() => navigate('writing')}>
+              在系列总纲台编辑 ↗
             </button>
-          )}
+          </div>
+        </div>
+
+        <div className="wf-sbx-scroll">
+          <div className="wf-sbx-kpi-grid">
+            <div className="wf-sbx-kpi-card">
+              <span className="wf-sbx-kpi-val">
+                {seriesBible.totalTargetMinutes ? `${seriesBible.totalTargetMinutes}m` : '未设'}
+              </span>
+              <span className="wf-sbx-kpi-label">系列规划总时长</span>
+            </div>
+            <div className="wf-sbx-kpi-card">
+              <span className="wf-sbx-kpi-val">
+                {outlined} / {seriesBible.targetPartsCount}
+              </span>
+              <span className="wf-sbx-kpi-label">总纲已定部数</span>
+            </div>
+            <div className="wf-sbx-kpi-card">
+              <span className="wf-sbx-kpi-val">
+                {materialized} / {seriesBible.targetPartsCount}
+              </span>
+              <span className="wf-sbx-kpi-label">已立项派生部数</span>
+            </div>
+            <div className="wf-sbx-kpi-card">
+              <span className="wf-sbx-kpi-val">{activeRunningCount}</span>
+              <span className="wf-sbx-kpi-label">运行中制片任务</span>
+            </div>
+          </div>
+
+          <div className="wf-sbx-series-grid">
+            {seriesBible.partsPlan.map((part) => (
+              <button
+                key={part.ordinal}
+                type="button"
+                className="wf-sbx-part-card"
+                onClick={() => {
+                  if (part.boundStoryId) {
+                    setCtx({
+                      platform: seriesBible.platform,
+                      activePackName: seriesBible.seriesName,
+                      activeWorkId: part.boundStoryId,
+                      viewMode: 'WORK',
+                    });
+                    preparation.selectWork(part.boundStoryId);
+                  } else {
+                    setCtx({
+                      platform: seriesBible.platform,
+                      activePackName: seriesBible.seriesName,
+                      activeWorkId: null,
+                      viewMode: 'SERIES_BIBLE',
+                    });
+                    navigate('writing');
+                  }
+                }}
+              >
+                <div className="wf-sbx-stage-head">
+                  <span>
+                    第 {String(part.ordinal).padStart(2, '0')} 部
+                    {part.subtitle ? ` · ${part.subtitle}` : ''}
+                  </span>
+                  <span className="wf-sbx-stage-sub">
+                    {part.boundStoryId ? '已立项' : '规划槽位'}
+                  </span>
+                </div>
+                <div className="wf-sbx-bars" aria-label="剧本 / 美术资产 / 分镜提示词 / 视频成片">
+                  <div className="wf-sbx-bar-seg">
+                    <div
+                      className="wf-sbx-bar-fill"
+                      style={{ width: part.boundStoryId ? '100%' : part.synopsis ? '40%' : '0%' }}
+                    />
+                  </div>
+                  <div className="wf-sbx-bar-seg">
+                    <div
+                      className="wf-sbx-bar-fill"
+                      style={{ width: part.boundStoryId ? '60%' : '0%' }}
+                    />
+                  </div>
+                  <div className="wf-sbx-bar-seg">
+                    <div
+                      className="wf-sbx-bar-fill"
+                      style={{ width: part.boundStoryId ? '30%' : '0%' }}
+                    />
+                  </div>
+                  <div className="wf-sbx-bar-seg">
+                    <div className="wf-sbx-bar-fill" style={{ width: '0%' }} />
+                  </div>
+                </div>
+                <div className="wf-sbx-stage-sub">
+                  {part.targetMinutes ? `${part.targetMinutes} 分钟 · ` : ''}
+                  {part.boundStoryId ? '点击下钻单部制片沙盘' : '点击前往系列总纲立项'}
+                </div>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     );
   }
 
-  const scriptedScenes = work.scenes.filter((scene) => scene.script === 'saved').length;
-  const totalScenes = Math.max(work.profile.outline.scenes, work.scenes.length);
-  const createdPeople = work.profile.people.filter((person) => person.created).length;
-  const visuals = work.profile.materials.filter((item) => item.kind !== 'SOUND');
-  const visualEntries = visuals.filter((item) => item.entrySaved).length;
-  const segmentTotal = totals?.segments ?? 0;
-  const promptReady = totals?.prompts ?? 0;
-  const videoReady = totals?.ready ?? 0;
+  // Empty / loading state
+  if (!work || !totals) {
+    return (
+      <div className="wf-deck">
+        <div className="wf-deck-bar">
+          <div className="wf-deck-bar-l">
+            <strong>制片全景沙盘</strong>
+          </div>
+          <div className="wf-deck-bar-r">
+            {project && (
+              <button
+                type="button"
+                className="wf-deck-btn is-primary"
+                onClick={() => onOpenAutoDialog()}
+              >
+                ✨ 启动 AI 自动统筹
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="wf-sbx-scroll">
+          <div className="wf-quickfix-card">
+            <div className="wf-quickfix-title">
+              {loading
+                ? '正在加载制片数据…'
+                : works.length === 0
+                  ? '当前项目还没有作品'
+                  : '请在左侧选择系列或作品进入制片沙盘'}
+            </div>
+            <div className="wf-quickfix-sub">
+              选择左侧系列即可俯瞰全系列热力盘；点击具体分部或单部作品即可逐场检查资产与提示词缺口。
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
-  // Compute completed prefix percentage for the 10-node connector line.
-  const firstPendingIdx = SOP_STAGE_DEFS.findIndex(
-    (def) => stageMap.get(def.id)?.status !== 'complete',
-  );
-  const doneNodes = firstPendingIdx === -1 ? SOP_STAGE_DEFS.length : firstPendingIdx;
-  const railFillPct =
-    doneNodes <= 0 ? 0 : Math.min(90, Math.round(((doneNodes - 1) / (SOP_STAGE_DEFS.length - 1)) * 90));
-
-  const entries = activity?.entries ?? [];
-  const totalEntries = activity?.totalEntries ?? entries.length;
-  const activeRuns = (activity?.runs ?? []).filter(
-    (run) =>
-      run.status === 'active' ||
-      run.status === 'paused' ||
-      (run.status === 'stopped' && run.recovery?.revision !== undefined),
-  );
-  const leadRun = activeRuns[0];
-  const reviewEntries = entries.filter((entry) => entry.status === 'review' || entry.status === 'partial');
-  const recentEntries = entries.slice(0, 3);
-  const runningMcp = entries.filter((entry) => entry.status === 'running').length;
-
-  const shownChecklist = expandedMissing ? activeMissing : activeMissing.slice(0, 4);
-  const remainingChecklist = Math.max(0, activeMissing.length - shownChecklist.length);
+  const openWriting = (tab: 'story' | 'outline' | 'script'): void => {
+    if (!projectId) return;
+    void openInWritingDesk(projectId, work.id, undefined, tab).then((route) =>
+      navigate('writing', route),
+    );
+  };
 
   return (
-    <div className="wf-deck" data-od-id="wf-sop-board">
-      {/* Layer 1: Slim 56px Sticky Top Bar */}
-      <header className="wf-deck-bar">
-        <div className="wf-deck-bar-left">
-          <div className="wf-deck-work-wrap">
-            <select
-              className="wf-deck-work-select"
-              aria-label="切换统筹作品"
-              value={preparation.selectedWorkId || work.id}
-              onChange={(event) => preparation.selectWork(event.target.value)}
-            >
-              {works.map((item) => (
-                <option key={item.id} value={item.id}>
-                  《{item.title}》
-                </option>
-              ))}
-            </select>
-            <span className="wf-deck-work-caret" aria-hidden="true">▾</span>
-          </div>
-          <span className="wf-deck-track-pill">
-            {work.formatTrack === 'SHORT_DRAMA' ? '抖音短剧台' : '电影台'}
+    <div className="wf-deck" data-od-id="wf-single-work-sandbox">
+      <div className="wf-deck-bar">
+        <div className="wf-deck-bar-l">
+          <strong>{work.title}</strong>
+          <span className="wf-sbx-stage-sub">
+            {totals.scenes} 场 · {totals.segments} 镜
           </span>
         </div>
-
-        <div className="wf-deck-bar-right">
-          {api?.startAutoCreativeRun && !readOnly && (
-            <button
-              type="button"
-              className="wf-deck-btn is-ghost"
-              onClick={() => onOpenAutoDialog()}
-            >
-              + 全自动创作
-            </button>
-          )}
-          <div className="wf-deck-menu-wrap" ref={menuRef}>
-            <button
-              type="button"
-              className="wf-deck-btn is-icon is-ghost"
-              aria-label="更多统筹操作"
-              aria-expanded={menuOpen}
-              onClick={() => setMenuOpen((prev) => !prev)}
-            >
-              ⋯
-            </button>
-            {menuOpen && (
-              <div className="wf-deck-menu" role="menu">
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    preparation.refresh();
-                  }}
-                >
-                  刷新创作进度
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setView('colab');
-                  }}
-                >
-                  打开 Colab 算力
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    navigate('comfyui');
-                  }}
-                >
-                  进入 ComfyUI 工作区
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    navigate('settings', 's-agent-mcp');
-                  }}
-                >
-                  MCP 连接设置
-                </button>
-              </div>
-            )}
-          </div>
+        <div className="wf-deck-bar-r">
+          <button type="button" className="wf-deck-btn" onClick={() => setView('stream')}>
+            任务流 ({activeRunningCount})
+          </button>
+          <button
+            type="button"
+            className="wf-deck-btn is-primary"
+            onClick={() => onOpenAutoDialog()}
+          >
+            ✨ AI 自动统筹
+          </button>
         </div>
-      </header>
-
-      <div className="wf-deck-wrap">
-        {actionError && (
-          <p className="wf-task-warning" role="alert">
-            {actionError}
-          </p>
-        )}
-
-        {/* Layer 2: Executive Headline */}
-        <section className="wf-deck-headline" aria-label="总体创作进度">
-          <div>
-            <div className="wf-deck-big">
-              {completionPct}
-              <small>%</small>
-            </div>
-            <p className="wf-deck-sub">
-              已完成 {completedCount} / {SOP_STAGE_DEFS.length} 个 SOP 阶段 ·{' '}
-              {earliestId ? `${focusDef.title}推进中` : '全流程证据已齐备'}
-            </p>
-          </div>
-          <div className="wf-deck-focus">
-            <span>{earliestId ? '下一步' : '收尾'}</span>
-            <button
-              type="button"
-              className="wf-deck-btn is-primary"
-              onClick={() => jumpToStage(earliestId ?? 'SOP-10')}
-            >
-              {earliestId
-                ? `继续推进 ${focusDef.id} ${focusDef.shortLabel} →`
-                : '前往作品集核验收尾 →'}
-            </button>
-          </div>
-        </section>
-
-        {/* Layer 3: 10-Node Horizontal SOP Pipeline Rail */}
-        <section className="wf-deck-rail" aria-label="SOP 十阶段流水线">
-          <div className="wf-deck-phases">
-            {SOP_PHASE_META.map((phase) => {
-              const defs = SOP_STAGE_DEFS.filter((def) => def.phase === phase.phase);
-              const doneInPhase = defs.filter(
-                (def) => stageMap.get(def.id)?.status === 'complete',
-              ).length;
-              const phaseDone = doneInPhase === defs.length;
-              const phaseCurrent = !phaseDone && defs.some((def) => def.id === earliestId);
-              return (
-                <div
-                  key={phase.phase}
-                  className={`wf-deck-phase${phaseDone ? ' is-done' : phaseCurrent ? ' is-cur' : ''}`}
-                >
-                  <b>{phase.title}</b>
-                  <span>
-                    {doneInPhase}/{defs.length}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-
-          <div
-            className="wf-deck-nodes"
-            style={{ ['--wf-rail-fill' as string]: `${railFillPct}%` }}
-          >
-            {SOP_STAGE_DEFS.map((def) => {
-              const status: StageStatus = stageMap.get(def.id)?.status ?? 'pending';
-              const isDone = status === 'complete';
-              const isCur = def.id === earliestId;
-              const isWarn = !isDone && !isCur && status === 'incomplete';
-              const isSel = def.id === activeDef.id;
-              return (
-                <button
-                  key={def.id}
-                  type="button"
-                  data-od-id={`wf-sop-node-${def.id.toLowerCase()}`}
-                  className={`wf-deck-node${isDone ? ' is-done' : ''}${isCur ? ' is-cur' : ''}${isWarn ? ' is-warn' : ''}${isSel ? ' is-sel' : ''}`}
-                  aria-pressed={isSel}
-                  onClick={() => setSelectedSopStageId(def.id)}
-                >
-                  <span className="wf-deck-dot">{isDone ? '✓' : def.shortNo}</span>
-                  <span className="wf-deck-lbl">{def.shortLabel}</span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Layer 4: Asymmetric Split (Current Stage + MCP Collaboration Pulse) */}
-        <section className="wf-deck-split" aria-label="阶段清单与协作脉搏">
-          <div className="wf-deck-panel" data-od-id="wf-sop-stage-panel">
-            <h3>{activeDef.id === earliestId ? '当前阶段' : '已选阶段'}</h3>
-            <div className="wf-deck-stage-title">
-              <code>{activeDef.id}</code>
-              <strong>{activeDef.title}</strong>
-            </div>
-            <p className="wf-deck-metric">{stageMetric(activeDef.id, work)}</p>
-
-            <ul className="wf-deck-checklist">
-              {activeMissing.length > 0 ? (
-                shownChecklist.map((item, idx) => (
-                  <li key={idx}>
-                    <i aria-hidden="true" />
-                    <span>{item}</span>
-                    <em>待补齐</em>
-                  </li>
-                ))
-              ) : (
-                <li className="is-ok">
-                  <i aria-hidden="true" />
-                  <span>{activeDef.title}核心交付证据已核验通过</span>
-                  <em>已核验</em>
-                </li>
-              )}
-            </ul>
-
-            {remainingChecklist > 0 && (
-              <button
-                type="button"
-                className="wf-deck-more-link"
-                onClick={() => setExpandedMissing((prev) => !prev)}
-              >
-                {expandedMissing ? '收起部分缺项' : `展开其余 ${remainingChecklist} 项缺口`}
-              </button>
-            )}
-
-            <div className="wf-deck-panel-actions">
-              <button
-                type="button"
-                className="wf-deck-btn is-ink-sub"
-                onClick={() => jumpToStage(activeDef.id)}
-              >
-                {activeDef.targetLabel}
-              </button>
-              {activeDef.secondaryLabel && (
-                <button
-                  type="button"
-                  className="wf-deck-btn"
-                  onClick={() => jumpToStage(activeDef.id, true)}
-                >
-                  {activeDef.secondaryLabel}
-                </button>
-              )}
-              <button
-                type="button"
-                className="wf-deck-btn"
-                onClick={sendStageToAssistant}
-              >
-                交给 AI 助手
-              </button>
-            </div>
-          </div>
-
-          <div className="wf-deck-panel" data-od-id="wf-sop-mcp-card">
-            <div className="wf-deck-pulse-head">
-              <h3>协作脉搏</h3>
-              <span className={`wf-deck-live is-${activity?.state ?? 'offline'}`}>
-                {activity?.state === 'linked'
-                  ? 'MCP 已连接'
-                  : activity?.state === 'waiting-for-link'
-                    ? '等待授权'
-                    : '未启动'}
-              </span>
-            </div>
-
-            {leadRun && (
-              <div className="wf-deck-run">
-                <div className="wf-deck-run-top">
-                  <span>{leadRun.title}</span>
-                  <span>
-                    {leadRun.completedScenes} / {leadRun.sceneCount} 场
-                  </span>
-                </div>
-                <div className="wf-deck-steps" aria-label="自动创作阶段进度">
-                  {(() => {
-                    const normalized: GeminiRunPhase =
-                      leadRun.phase === 'cast_skeleton' || leadRun.phase === 'character_deepen'
-                        ? 'cast'
-                        : leadRun.phase;
-                    const idx = Math.max(0, PHASES_5.indexOf(normalized));
-                    return PHASES_5.map((phase, stepIdx) => (
-                      <b
-                        key={phase}
-                        className={stepIdx < idx ? 'is-d' : stepIdx === idx ? 'is-c' : ''}
-                      />
-                    ));
-                  })()}
-                </div>
-                <small>
-                  {RUN_PHASE_LABEL[leadRun.phase] ?? '创作推进中'} ·{' '}
-                  {leadRun.status === 'paused'
-                    ? '已暂停'
-                    : leadRun.autoRunning
-                      ? '自动执行中'
-                      : '等待续跑'}
-                </small>
-              </div>
-            )}
-
-            {reviewEntries.length > 0 && (
-              <div className="wf-deck-review">
-                <span>{reviewEntries.length} 条修订待审核</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const first = reviewEntries.find(
-                      (entry) => entry.storyId && (entry.candidateId || entry.revisionId),
-                    );
-                    if (first?.storyId) {
-                      setCandidate({
-                        projectId: project.projectId,
-                        storyId: first.storyId,
-                        id: (first.candidateId ?? first.revisionId)!,
-                        ...(first.candidateId ? {} : { archived: true }),
-                      });
-                    } else {
-                      setMcpFilter('changes');
-                      setView('mcp-log');
-                    }
-                  }}
-                >
-                  去审核 →
-                </button>
-              </div>
-            )}
-
-            {recentEntries.length > 0 ? (
-              <ul className="wf-deck-feed">
-                {recentEntries.map((entry) => (
-                  <li key={entry.id}>
-                    <i className={`is-${feedTone(entry.status)}`} aria-hidden="true" />
-                    <span>
-                      {entry.details[0]
-                        ? `${entry.title} · ${entry.details[0]}`
-                        : entry.title}
-                    </span>
-                    <time dateTime={entry.updatedAt}>{formatFeedTime(entry.updatedAt)}</time>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="wf-deck-feed-empty">暂无最近协作动态，所有调用与进度将持久留存于此。</p>
-            )}
-
-            <button
-              type="button"
-              className="wf-deck-more-link"
-              onClick={() => {
-                setMcpFilter('all');
-                setView('mcp-log');
-              }}
-            >
-              全部 {totalEntries} 条协作记录 →
-            </button>
-          </div>
-        </section>
-
-        {/* Layer 5: 6-Tile Module Direct Jump Bar */}
-        <div className="wf-deck-sec-label">
-          <span>模块直达</span>
-          <span>细节创作请进入各专属操作区</span>
-        </div>
-        <section className="wf-deck-modules" aria-label="模块直达入口">
-          <button
-            type="button"
-            className="wf-deck-mod"
-            onClick={() => openWriting(work.id, 'script')}
-          >
-            <span>写作台</span>
-            <strong>
-              {scriptedScenes}
-              <small> / {totalScenes} 场</small>
-            </strong>
-            <div className="wf-deck-mod-bar">
-              <b style={{ width: `${totalScenes > 0 ? Math.round((scriptedScenes / totalScenes) * 100) : 0}%` }} />
-            </div>
-          </button>
-
-          <button
-            type="button"
-            className="wf-deck-mod"
-            onClick={() => navigate('characters')}
-          >
-            <span>角色库</span>
-            <strong>
-              {createdPeople}
-              <small> / {work.profile.people.length} 人</small>
-            </strong>
-            <div className="wf-deck-mod-bar">
-              <b
-                style={{
-                  width: `${
-                    work.profile.people.length > 0
-                      ? Math.round((createdPeople / work.profile.people.length) * 100)
-                      : 0
-                  }%`,
-                }}
-              />
-            </div>
-          </button>
-
-          <button
-            type="button"
-            className="wf-deck-mod"
-            onClick={() => navigate('database')}
-          >
-            <span>资料库</span>
-            <strong>
-              {visualEntries}
-              <small> / {visuals.length} 项</small>
-            </strong>
-            <div className="wf-deck-mod-bar">
-              <b
-                style={{
-                  width: `${
-                    visuals.length > 0 ? Math.round((visualEntries / visuals.length) * 100) : 0
-                  }%`,
-                }}
-              />
-            </div>
-          </button>
-
-          <button
-            type="button"
-            className="wf-deck-mod"
-            onClick={() => jumpToStage('SOP-09')}
-          >
-            <span>提示词</span>
-            <strong>
-              {promptReady}
-              <small> / {segmentTotal} 段</small>
-            </strong>
-            <div className="wf-deck-mod-bar">
-              <b
-                style={{
-                  width: `${segmentTotal > 0 ? Math.round((promptReady / segmentTotal) * 100) : 0}%`,
-                }}
-              />
-            </div>
-          </button>
-
-          <button
-            type="button"
-            className="wf-deck-mod"
-            onClick={() => jumpToStage('SOP-10')}
-          >
-            <span>作品集</span>
-            <strong>
-              {videoReady}
-              <small> / {segmentTotal} 段</small>
-            </strong>
-            <div className="wf-deck-mod-bar">
-              <b
-                style={{
-                  width: `${segmentTotal > 0 ? Math.round((videoReady / segmentTotal) * 100) : 0}%`,
-                }}
-              />
-            </div>
-          </button>
-
-          <button
-            type="button"
-            className="wf-deck-mod"
-            onClick={() => navigate('comfyui')}
-          >
-            <span>ComfyUI</span>
-            <strong>
-              {runningMcp > 0 ? `${runningMcp}` : '空闲'}
-              <small>{runningMcp > 0 ? ' 项运行中' : ''}</small>
-            </strong>
-            <div className="wf-deck-mod-bar">
-              <b style={{ width: runningMcp > 0 ? '100%' : '0%' }} />
-            </div>
-          </button>
-        </section>
       </div>
 
-      {candidate?.projectId === project.projectId && (
-        <ExchangeDialog
-          projectId={project.projectId}
-          mode="import"
-          readOnly={readOnly}
-          initialCandidate={candidate}
-          onClose={() => setCandidate(undefined)}
-          onSaved={() => setCandidate(undefined)}
-        />
-      )}
+      <div className="wf-sbx-scroll">
+        {/* Upper half: 4 core stage topology cards */}
+        <div className="wf-sbx-stage-grid" role="region" aria-label="四大核心制片阶段">
+          <button type="button" className="wf-sbx-stage-card" onClick={() => openWriting('script')}>
+            <div className="wf-sbx-stage-head">
+              <span>01 剧本企划</span>
+              <span>↗</span>
+            </div>
+            <div className="wf-sbx-stage-metric">
+              {totals.scripted}/{totals.scenes} 场
+            </div>
+            <div className="wf-sbx-stage-sub">
+              世界观 {stageStats.worldCount} 条 · 大纲 {stageStats.beatScenes} 场
+            </div>
+          </button>
+
+          <button
+            type="button"
+            className="wf-sbx-stage-card"
+            onClick={() => navigate('characters')}
+          >
+            <div className="wf-sbx-stage-head">
+              <span>02 角色与美术</span>
+              <span>↗</span>
+            </div>
+            <div className="wf-sbx-stage-metric">
+              {stageStats.charReady}/{stageStats.charTotal} 角色
+            </div>
+            <div className="wf-sbx-stage-sub">景物图缺口 {stageStats.materialGaps} 处</div>
+          </button>
+
+          <button type="button" className="wf-sbx-stage-card" onClick={() => navigate('prompts')}>
+            <div className="wf-sbx-stage-head">
+              <span>03 分镜提示词</span>
+              <span>↗</span>
+            </div>
+            <div className="wf-sbx-stage-metric">
+              {stageStats.hasCoverage
+                ? `${stageStats.readySetupPrompts}/${stageStats.totalSetups} 机位词`
+                : `${stageStats.promptReady}/${stageStats.totalSegs} 段`}
+            </div>
+            <div className="wf-sbx-stage-sub">
+              {stageStats.hasCoverage
+                ? `${stageStats.totalCoverageBeats} 节拍 · 已拆镜 ${totals.segmented}/${totals.scenes} 场`
+                : `已拆镜 ${totals.segmented}/${totals.scenes} 场`}
+            </div>
+          </button>
+
+          <button
+            type="button"
+            className="wf-sbx-stage-card"
+            onClick={() =>
+              navigate('portfolio', requestPortfolioTargetHandoff({ projectId, workId: work.id }))
+            }
+          >
+            <div className="wf-sbx-stage-head">
+              <span>04 视频成片</span>
+              <span>↗</span>
+            </div>
+            <div className="wf-sbx-stage-metric">
+              {stageStats.hasCoverage
+                ? `${stageStats.filmedSetups}/${stageStats.totalSetups} 机位`
+                : `${stageStats.circledSetups}/${stageStats.totalSetups} 镜`}
+            </div>
+            <div className="wf-sbx-stage-sub">
+              {stageStats.hasCoverage
+                ? `已选用 ${stageStats.circledSetups}/${stageStats.totalSetups} · 活跃渲染 ${activeRunningCount} 个`
+                : `活跃渲染 ${activeRunningCount} 个`}
+            </div>
+          </button>
+        </div>
+
+        {/* Lower half: Per-scene / Per-episode swimlane matrix */}
+        <div className="wf-sbx-filter-row">
+          <div className="wf-sbx-filter-pills" role="tablist" aria-label="场次状态过滤">
+            {(
+              [
+                ['all', `全部 (${work.scenes.length})`],
+                ['gaps', '待补缺项'],
+                ['unprompted', '待拆镜出词'],
+                ['unrendered', '待出片'],
+                ['ready', '已成片'],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={filter === key}
+                className={`wf-sbx-pill${filter === key ? ' is-active' : ''}`}
+                onClick={() => setFilter(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="wf-deck-btn" onClick={() => void preparation.refresh()}>
+            ↻ 刷新制片状态
+          </button>
+        </div>
+
+        <div className="wf-sbx-table-wrap">
+          <table className="wf-sbx-table">
+            <thead>
+              <tr>
+                <th className="wf-sbx-th">场次 / 集标题</th>
+                <th className="wf-sbx-th">① 剧本与预计秒数</th>
+                <th className="wf-sbx-th">② 出镜角色与景物图</th>
+                <th className="wf-sbx-th">③ 分镜与提示词</th>
+                <th className="wf-sbx-th">④ 视频渲染与成片</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredScenes.map((scene) => {
+                const totalSec = Math.round(
+                  scene.segments.reduce((s, seg) => s + seg.durationSeconds, 0),
+                );
+                const gapCount =
+                  (scene.location && !scene.location.assetSaved ? 1 : 0) +
+                  scene.segments.reduce((s, seg) => s + seg.materialGaps.length, 0);
+                const readyPrompts = scene.segments.filter((s) => s.prompt === 'ready').length;
+                const totalSegs = scene.segments.length;
+                const cov =
+                  scene.coverageSummary && scene.coverageSummary.totalSetups > 0
+                    ? scene.coverageSummary
+                    : null;
+                const circled = cov?.circledSetups ?? 0;
+                const filmed = cov?.filmedSetups ?? circled;
+                const totalSetups = cov?.totalSetups ?? totalSegs;
+                const setupPromptsReady = cov?.readyPrompts ?? readyPrompts;
+                const coverageBeats = cov?.coverageBeats ?? 0;
+                const shootingRatio = cov?.shootingRatio ?? 0;
+
+                return (
+                  <tr
+                    key={scene.id}
+                    ref={(el) => {
+                      if (el) rowRefs.current.set(scene.id, el);
+                      else rowRefs.current.delete(scene.id);
+                    }}
+                    className={`wf-sbx-tr${focusedSceneId === scene.id ? ' is-focused' : ''}`}
+                  >
+                    <td className="wf-sbx-td">
+                      <strong>{scene.title}</strong>
+                    </td>
+                    <td className="wf-sbx-td">
+                      <button
+                        type="button"
+                        className={`wf-sbx-cell-btn${scene.script === 'saved' ? ' is-ok' : ' is-warn'}`}
+                        onClick={() => openWriting('script')}
+                      >
+                        {scene.script === 'saved' ? '已就绪' : '待补剧本'} · {totalSec}s
+                      </button>
+                    </td>
+                    <td className="wf-sbx-td">
+                      <button
+                        type="button"
+                        className={`wf-sbx-cell-btn${gapCount > 0 ? ' is-warn' : ' is-ok'}`}
+                        onClick={() => onOpenQuickFix?.({ mode: 'assets', scene })}
+                      >
+                        {gapCount > 0
+                          ? `🟡 缺 ${gapCount} 项图`
+                          : `🟢 角色 ${scene.cast.length} · 齐备`}
+                      </button>
+                    </td>
+                    <td className="wf-sbx-td">
+                      <button
+                        type="button"
+                        className={`wf-sbx-cell-btn${
+                          totalSegs === 0 ||
+                          (cov ? setupPromptsReady < totalSetups : readyPrompts < totalSegs)
+                            ? ' is-warn'
+                            : ' is-ok'
+                        }`}
+                        onClick={() => onOpenQuickFix?.({ mode: 'split-prompt', scene })}
+                      >
+                        {totalSegs === 0
+                          ? '⚪ 未拆镜 / 点此拆镜出词'
+                          : cov
+                            ? setupPromptsReady === totalSetups
+                              ? `🟢 ${coverageBeats || totalSegs}节拍 · ${setupPromptsReady}/${totalSetups}机位词已齐`
+                              : `🟡 ${coverageBeats || totalSegs}节拍 · ${setupPromptsReady}/${totalSetups}机位词`
+                            : readyPrompts === totalSegs
+                              ? `🟢 ${readyPrompts}/${totalSegs} 段就绪`
+                              : `🟡 ${readyPrompts}/${totalSegs} 段已出词`}
+                      </button>
+                    </td>
+                    <td className="wf-sbx-td">
+                      <button
+                        type="button"
+                        className={`wf-sbx-cell-btn${
+                          totalSetups > 0 && circled >= totalSetups ? ' is-ok' : ''
+                        }`}
+                        onClick={() =>
+                          navigate(
+                            'portfolio',
+                            requestPortfolioTargetHandoff({
+                              projectId,
+                              workId: work.id,
+                              ...(scene.divisionId ? { divisionId: scene.divisionId } : {}),
+                            }),
+                          )
+                        }
+                      >
+                        {cov
+                          ? circled >= totalSetups && totalSetups > 0
+                            ? `🟢 已齐 ${circled}/${totalSetups}机位 (片比 ${shootingRatio.toFixed(1)}x)`
+                            : `🔵 已拍 ${filmed}/${totalSetups}机位 (片比 ${shootingRatio.toFixed(1)}x)`
+                          : totalSetups > 0 && circled >= totalSetups
+                            ? `🟢 ${circled}/${totalSetups} 已成片`
+                            : `🎬 前往拍片台 (${circled}/${totalSetups}) ↗`}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+              {filteredScenes.length === 0 && (
+                <tr>
+                  <td className="wf-sbx-td" colSpan={5}>
+                    当前过滤条件下没有场次记录。
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   );
 }

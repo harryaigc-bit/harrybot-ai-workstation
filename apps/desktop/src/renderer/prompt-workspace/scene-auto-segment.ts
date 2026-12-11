@@ -77,6 +77,12 @@ export function buildUniformSegmentDurations(
     maxSegmentSeconds: Math.min(30, Math.max(15, Math.ceil(per))),
   };
 }
+export function scenePlanningModelLimit(videoEngine: 'TELA' | 'COMFYUI' | undefined, targetModel: string): number {
+  if (videoEngine === 'TELA' || /tela/iu.test(targetModel)) return 30;
+  if (/kling/iu.test(targetModel)) return 10;
+  if (/veo/iu.test(targetModel)) return 8;
+  return 15;
+}
 export interface PlanSceneSegmentsOptions {
   readonly projectId: string;
   readonly sessionId: string;
@@ -88,6 +94,7 @@ export interface PlanSceneSegmentsOptions {
   readonly targetDurationSeconds?: number | null;
   readonly planningModelId?: string;
   readonly maxSegmentSeconds?: number;
+  readonly videoEngine?: 'TELA' | 'COMFYUI';
   readonly minSegmentSeconds?: number;
   readonly portfolio?: PortfolioLoadView | null;
 }
@@ -97,14 +104,20 @@ export interface PlanSceneSegmentsResult {
   readonly segments: readonly { readonly seconds: number; readonly reason: string }[];
   readonly skippedReason?: string;
 }
-export async function planSceneSegmentsWithAi(
-  options: PlanSceneSegmentsOptions,
-): Promise<PlanSceneSegmentsResult> {
+export interface PlanSceneCoverageResult {
+  readonly totalSeconds: number;
+  readonly maxSetupSeconds: number;
+  readonly beatCount: number;
+  readonly setupCount: number;
+  readonly skippedReason?: string;
+}
+async function prepareScenePlanningDraft(options: PlanSceneSegmentsOptions): Promise<{
+  readonly workspaceRevision: number;
+  readonly draft: PromptWorkspaceDraft;
+  readonly resolvedPlanningId: string;
+  readonly maxSegmentSeconds: number;
+}> {
   const api = window.hairuiboAPI;
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- Test doubles or older hosts may omit PLAN_SEGMENTS.
-  if (typeof api.promptWorkspace?.PLAN_SEGMENTS !== 'function') {
-    throw new Error('当前环境暂不支持 AI 自动分段。');
-  }
   let portfolio = options.portfolio ?? null;
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
   if (!portfolio && typeof api.portfolio?.LOAD === 'function') {
@@ -190,10 +203,11 @@ export async function planSceneSegmentsWithAi(
   }
   const base = workspaceView.state;
   const segPrefs = readPromptSegmentationPrefs();
+  const modelMaxCap = scenePlanningModelLimit(options.videoEngine, base.configuration.targetModel);
   const maxSegmentSeconds =
     typeof options.maxSegmentSeconds === 'number' && Number.isFinite(options.maxSegmentSeconds)
       ? Math.min(30, Math.max(5, Math.round(options.maxSegmentSeconds)))
-      : resolveEffectiveMaxSegmentSeconds(segPrefs, 15);
+      : resolveEffectiveMaxSegmentSeconds(segPrefs, modelMaxCap);
   const portfolioEstimated =
     portfolio?.sources.divisions.find((div) => div.id === options.divisionId)?.scene
       ?.estimatedDurationSeconds ?? null;
@@ -241,10 +255,27 @@ export async function planSceneSegmentsWithAi(
     assetSelections: base.assetSelections ?? [],
     materialPlacements: base.materialPlacements ?? [],
   };
+  return {
+    workspaceRevision: workspaceView.revision,
+    draft,
+    resolvedPlanningId,
+    maxSegmentSeconds,
+  };
+}
+export async function planSceneSegmentsWithAi(
+  options: PlanSceneSegmentsOptions,
+): Promise<PlanSceneSegmentsResult> {
+  const api = window.hairuiboAPI;
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- Test doubles or older hosts may omit PLAN_SEGMENTS.
+  if (typeof api.promptWorkspace?.PLAN_SEGMENTS !== 'function') {
+    throw new Error('当前环境暂不支持 AI 自动分段。');
+  }
+  const { workspaceRevision, draft, resolvedPlanningId, maxSegmentSeconds } =
+    await prepareScenePlanningDraft(options);
   const response = await api.promptWorkspace.PLAN_SEGMENTS({
     projectId: options.projectId,
     sessionId: options.sessionId,
-    revision: workspaceView.revision,
+    revision: workspaceRevision,
     requestId: crypto.randomUUID(),
     draft,
     planningModelProfileId: resolvedPlanningId,
@@ -275,6 +306,52 @@ export async function planSceneSegmentsWithAi(
     ...(response.syncedPortfolio?.skippedReason
       ? { skippedReason: response.syncedPortfolio.skippedReason }
       : {}),
+  };
+}
+export async function planSceneCoverageWithAi(
+  options: PlanSceneSegmentsOptions,
+): Promise<PlanSceneCoverageResult> {
+  const api = window.hairuiboAPI;
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+  if (typeof api.promptWorkspace?.PLAN_COVERAGE !== 'function') {
+    throw new Error('当前环境暂不支持 AI 多机位拆表。');
+  }
+  const { workspaceRevision, draft, resolvedPlanningId, maxSegmentSeconds } =
+    await prepareScenePlanningDraft(options);
+  const response = await api.promptWorkspace.PLAN_COVERAGE({
+    projectId: options.projectId,
+    sessionId: options.sessionId,
+    revision: workspaceRevision,
+    requestId: crypto.randomUUID(),
+    draft: {
+      ...draft,
+      configuration: {
+        ...draft.configuration,
+        creativeProfile: 'MOVIE',
+      },
+    },
+    planningModelProfileId: resolvedPlanningId,
+    ...(resolvedPlanningId === ANTIGRAVITY_PLANNING_MODEL_ID
+      ? { antigravityModelId: readAntigravityPlanningModel() }
+      : {}),
+    maxSegmentSeconds,
+    applyToPortfolio: true,
+  });
+  emitStructureChanged({
+    projectId: options.projectId,
+    storyId: options.storyId,
+    source: 'prompts',
+  });
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(PROMPT_WORKSPACE_EXTERNAL_EVENT));
+  }
+  return {
+    totalSeconds: response.appliedPortfolio?.totalSeconds ?? response.totalSeconds,
+    maxSetupSeconds: response.maxSetupSeconds,
+    beatCount: response.appliedPortfolio?.segmentCount ?? response.beats.length,
+    setupCount:
+      response.appliedPortfolio?.setupCount ??
+      response.beats.reduce((sum, b) => sum + b.setups.length, 0),
   };
 }
 export interface CreateUniformSceneSegmentsOptions {

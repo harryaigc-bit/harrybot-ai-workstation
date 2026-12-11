@@ -13,6 +13,7 @@ import type { ReferenceLibraryIpcRequestMap } from './reference-library';
 import type { PortfolioIpcRequestMap } from './portfolio';
 import type { WorkflowIpcRequestMap } from './workflow';
 import type { ComfyUiRequestMap } from './comfyui';
+import type { TelaIpcRequestMap } from './tela';
 import type { ExecutionIpcRequestMap } from './execution';
 import type { SettingsIpcRequestMap } from './settings';
 import type { ScreenplayIpcRequestMap } from './screenplay';
@@ -24,6 +25,7 @@ import type { WritingIpcRequestMap } from './writing';
 import type { WorkspaceIpcRequestMap } from './workspace';
 import type { AssetVersionBytesIpcRequestMap } from './asset-version-bytes';
 import type { LibraryIpcRequestMap } from './library';
+import type { SeriesBibleIpcRequestMap } from './series-bible';
 export interface ProjectCreateRequest {
   readonly name: string;
   readonly type: string;
@@ -2123,6 +2125,7 @@ export interface IpcRequestMap
     PortfolioIpcRequestMap,
     WorkflowIpcRequestMap,
     ComfyUiRequestMap,
+    TelaIpcRequestMap,
     ExecutionIpcRequestMap,
     SettingsIpcRequestMap,
     ScreenplayIpcRequestMap,
@@ -2133,7 +2136,8 @@ export interface IpcRequestMap
     WritingIpcRequestMap,
     WorkspaceIpcRequestMap,
     AssetVersionBytesIpcRequestMap,
-    LibraryIpcRequestMap {
+    LibraryIpcRequestMap,
+    SeriesBibleIpcRequestMap {
   'hairuibo:app:get-version': void;
   'hairuibo:project:create': ProjectCreateRequest;
   'hairuibo:project:open': ProjectOpenRequest;

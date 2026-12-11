@@ -55,8 +55,12 @@ export interface VideoPreparationScene {
   readonly coverageSummary?: {
     readonly totalSetups: number;
     readonly circledSetups: number;
+    readonly filmedSetups?: number;
     readonly readyPrompts: number;
     readonly coverageBeats: number;
+    readonly editDurationSec?: number;
+    readonly rawFootageDurationSec?: number;
+    readonly shootingRatio?: number;
   };
 }
 export interface VideoPreparationProfile {

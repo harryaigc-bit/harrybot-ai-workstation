@@ -37,7 +37,7 @@ import {
   type ProjectSessionService,
 } from '@hairuibo/project-core';
 import { getRegistryDatabase, getSharedProjectSession } from './project-session-access';
-import { notifyProjectClosed } from './project-close-hooks';
+import { notifyProjectClosed, notifyProjectOpened } from './project-close-hooks';
 import { readWorksCatalog } from './project-works-catalog';
 type RegistryDb = Awaited<ReturnType<typeof getRegistryDatabase>>;
 const PROJECT_DB_FILE_NAME = 'project.db';
@@ -55,6 +55,7 @@ export interface ProjectEntryIpcDeps {
   getSession(): ProjectSessionService;
   createProjectService(): ProjectService;
   onProjectClosed(): void;
+  onProjectOpened?(projectId: string): void;
 }
 function defaultDeps(): ProjectEntryIpcDeps {
   return {
@@ -78,6 +79,7 @@ function defaultDeps(): ProjectEntryIpcDeps {
     getSession: getSharedProjectSession,
     createProjectService: () => new ProjectService(),
     onProjectClosed: notifyProjectClosed,
+    onProjectOpened: notifyProjectOpened,
   };
 }
 function refuse(
@@ -391,6 +393,7 @@ export function registerProjectEntryHandlers(
               projectRoot: created.projectRoot,
             });
             sessionId = opened.context.sessionId;
+            deps.onProjectOpened?.(opened.context.projectId);
             registry.updateRecentMetadata(projectId, registryDb);
           } catch (error) {
             const rejection = toIpcRejection(error);
@@ -539,6 +542,7 @@ export function registerProjectEntryHandlers(
             readOnly,
           });
           sessionId = opened.context.sessionId;
+          deps.onProjectOpened?.(opened.context.projectId);
         }
         registry.updateRecentMetadata(projectId, registryDb);
         const lastSeenAt =

@@ -1,3 +1,5 @@
+import { snapTelaH3Frames } from '@hairuibo/ipc-contracts';
+import { usePortfolioVideoEngine } from './portfolio-video-engine';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AssemblyClipDto,
@@ -11,7 +13,11 @@ import type {
   SceneDpLockDto,
 } from '@hairuibo/ipc-contracts';
 import type { ComfyConnectionView } from '@hairuibo/workflow-domain';
-import { portfolioSegmentAssetIds, type PortfolioSegment } from '@hairuibo/portfolio-domain';
+import {
+  portfolioSegmentAssetIds,
+  type PortfolioSegment,
+  type SegmentShotBinding,
+} from '@hairuibo/portfolio-domain';
 import type { PortfolioCharacterView } from '@hairuibo/portfolio-production';
 import {
   countPerformableSceneChars,
@@ -20,7 +26,15 @@ import {
 } from '@hairuibo/prompt-domain';
 import { readMedia } from '../characters/AssetMedia';
 import {
+  loadProjectCharacterBehaviors,
+  type CharacterBehaviorEntry,
+} from '../characters/behavior-lookup';
+import { readWorkPackPart } from '../../shared/work-pack';
+import { rememberPortfolioTelaLaunch, requestOpenTelaShot } from '../tela/tela-shot-handoff';
+import { PortfolioSegmentFrames } from './PortfolioSegmentFrames';
+import {
   buildUniformSegmentDurations,
+  planSceneCoverageWithAi,
   planSceneSegmentsWithAi,
 } from '../prompt-workspace/scene-auto-segment';
 import { matchScriptSceneToPortfolioUnit } from '../prompt-workspace/script-scene-match';
@@ -39,7 +53,13 @@ import { displayedSegmentPrompt, partitionSegmentPromptBindings } from './portfo
 import { generateScenePromptsInBatches } from './portfolio-scene-batch-prompts';
 import { PortfolioSegmentAssets } from './portfolio-segment-assets';
 import { PortfolioSegmentDurationEditor } from './portfolio-segment-duration-editor';
-import { loadSceneSegmentFrames } from './portfolio-segment-frames';
+import {
+  buildSceneSegmentFramesMap,
+  clearLegacySceneSegmentFrames,
+  saveSceneSegmentFrames,
+  readLegacySceneSegmentFrames,
+  shotFrameKey,
+} from './portfolio-segment-frames';
 import { regeneratePortfolioSegmentInPlace } from './portfolio-segment-regenerate';
 import {
   addSceneVideoClip,
@@ -52,6 +72,8 @@ import {
   activeVideoPreset,
   buildVideoPreview,
   defaultVideoAspectRatio,
+  telaPayloadForPreview,
+  type VideoAspectRatio,
   type VideoPreview,
 } from './portfolio-video-preview';
 import {
@@ -116,9 +138,7 @@ function useObjectAssetUrl(
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     const canRead = Boolean(
-      typeof getOptionalHairuiboApi()?.readAssetVersionBytes === 'function' &&
-        projectId &&
-        assetId,
+      typeof getOptionalHairuiboApi()?.readAssetVersionBytes === 'function' && projectId && assetId,
     );
     if (!canRead || !assetId) {
       setUrl(null);
@@ -208,6 +228,27 @@ export function CleanSceneStudio({
         .sort((a, b) => a.order - b.order),
     [state.production?.state.segments, divisionId],
   );
+  const shotsBySegmentId = useMemo(() => {
+    const map = new Map<string, SegmentShotBinding[]>();
+    for (const sh of state.production?.state.shots ?? []) {
+      if (sh.actOrEpisodeId !== divisionId || sh.state !== 'ACTIVE') continue;
+      const list = map.get(sh.segmentId) ?? [];
+      list.push(sh);
+      map.set(sh.segmentId, list);
+    }
+    for (const list of map.values()) {
+      list.sort((a, b) => a.order - b.order);
+    }
+    return map;
+  }, [state.production?.state.shots, divisionId]);
+  const isCoverageScene = useMemo(
+    () =>
+      workKind === 'MOVIE' &&
+      orderedSegments.some(
+        (s) => s.productionMode === 'COVERAGE' || (shotsBySegmentId.get(s.id)?.length ?? 0) > 0,
+      ),
+    [workKind, orderedSegments, shotsBySegmentId],
+  );
   const selectedSegment =
     orderedSegments.find((s) => s.id === state.navigation?.selectedSegmentId) ??
     orderedSegments[0] ??
@@ -216,30 +257,52 @@ export function CleanSceneStudio({
   const selectedIndex = selectedSegment
     ? orderedSegments.findIndex((s) => s.id === selectedSegment.id)
     : -1;
+  const [selectedShotId, setSelectedShotId] = useState<string | null>(initialShotId);
+  const beatSetups = useMemo(
+    () => (selectedSegmentId ? (shotsBySegmentId.get(selectedSegmentId) ?? []) : []),
+    [selectedSegmentId, shotsBySegmentId],
+  );
+  const activeShot = useMemo<SegmentShotBinding | null>(() => {
+    if (!selectedSegment || !isCoverageScene || beatSetups.length === 0) return null;
+    return (
+      beatSetups.find((sh) => sh.shotId === selectedShotId) ??
+      beatSetups.find((sh) => sh.coverageRole === 'MASTER' || sh.coverageRole === 'WIDE') ??
+      beatSetups[0] ??
+      null
+    );
+  }, [selectedSegment, isCoverageScene, beatSetups, selectedShotId]);
+  const activeShotId = activeShot?.shotId ?? null;
   const [shootingMode, setShootingMode] = useState<FilmShootingMode>(() =>
-    loadFilmShootingMode(workId),
+    loadFilmShootingMode(workId, workKind),
   );
   useEffect(() => {
-    setShootingMode(loadFilmShootingMode(workId));
-  }, [workId]);
+    setShootingMode(loadFilmShootingMode(workId, workKind));
+  }, [workId, workKind]);
   const changeShootingMode = (mode: FilmShootingMode): void => {
-    setShootingMode(mode);
-    saveFilmShootingMode(workId, mode);
+    const safeMode = workKind === 'SHORT_DRAMA' ? 'single' : mode;
+    setShootingMode(safeMode);
+    saveFilmShootingMode(workId, safeMode);
   };
   useEffect(() => {
     if (!initialShotId || !state.production) return;
-    const shotRow = state.production.state.shots.find((s) => s.shotId === initialShotId);
-    if (shotRow && shotRow.segmentId !== selectedSegmentId) {
-      void store.navigate({ selectedSegmentId: shotRow.segmentId });
+    const shotRow = state.production.state.shots.find(
+      (s) => s.shotId === initialShotId && s.state === 'ACTIVE',
+    );
+    if (shotRow) {
+      setSelectedShotId(shotRow.shotId);
+      if (shotRow.segmentId !== selectedSegmentId) {
+        void store.navigate({ selectedSegmentId: shotRow.segmentId });
+      }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialShotId, divisionId]);
   const [shotMaxCapChoice, setShotMaxCapChoice] = useState<ShotMaxCapChoice>(() =>
     loadSavedShotMaxCapChoice(),
   );
   useEffect(() => {
     return subscribePromptSegmentationPrefs((prefs) => {
-      const synced = String(snapSegmentCapPreset(prefs.customMaxSegmentSeconds)) as ShotMaxCapChoice;
+      const synced = String(
+        snapSegmentCapPreset(prefs.customMaxSegmentSeconds),
+      ) as ShotMaxCapChoice;
       setShotMaxCapChoice(synced);
     });
   }, []);
@@ -247,7 +310,7 @@ export function CleanSceneStudio({
     setShotMaxCapChoice(choice);
     saveShotMaxCapChoice(choice);
   }, []);
-  const effectiveMaxShotSec = Number(shotMaxCapChoice);
+
   const [targetDurationMode, setTargetDurationMode] = useState<TargetDurationMode>('auto');
   const [targetMinutes, setTargetMinutes] = useState<string>('1');
   const [targetSeconds, setTargetSeconds] = useState<string>('30');
@@ -265,6 +328,16 @@ export function CleanSceneStudio({
     estimatedDurationSeconds: divisionSource?.scene?.estimatedDurationSeconds ?? null,
     performableEstimatedSeconds: divisionSource?.scene?.estimatedDurationSeconds ?? null,
   });
+  const [sceneScriptText, setSceneScriptText] = useState<string | null>(null);
+  const [seriesSharedAssetIds, setSeriesSharedAssetIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const [characterBehaviorEntries, setCharacterBehaviorEntries] = useState<
+    readonly CharacterBehaviorEntry[]
+  >([]);
+  const [framesModalOpen, setFramesModalOpen] = useState(false);
+  const [framesRev, setFramesRev] = useState(0);
+  const migratedFramesScopeRef = useRef<Set<string>>(new Set());
   const [autoSplitting, setAutoSplitting] = useState(false);
   const [autoSplitStep, setAutoSplitStep] = useState<0 | 1 | 2 | 3>(0);
   const [autoSplitNotice, setAutoSplitNotice] = useState<string | null>(null);
@@ -308,11 +381,18 @@ export function CleanSceneStudio({
   const [activeCut, setActiveCut] = useState<AssemblyCutDto | null>(null);
   const [cutClips, setCutClips] = useState<readonly AssemblyClipDto[]>([]);
   const [selectedTakeKeyBySeg, setSelectedTakeKeyBySeg] = useState<Record<string, string>>({});
+  const [previewMode, setPreviewMode] = useState<'shot' | 'roughcut'>('shot');
   const [scenePlaying, setScenePlaying] = useState(false);
   const [isMainPaused, setIsMainPaused] = useState(true);
   const [monitorTimeSec, setMonitorTimeSec] = useState(0);
   const mainVideoRef = useRef<HTMLVideoElement>(null);
   const cutawayVideoRef = useRef<HTMLVideoElement>(null);
+  const roughCutSubVideoRef = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    if (!isCoverageScene && previewMode !== 'shot') {
+      setPreviewMode('shot');
+    }
+  }, [isCoverageScene, previewMode]);
   const [promptDraft, setPromptDraft] = useState('');
   const [promptDirty, setPromptDirty] = useState(false);
   const [promptSaving, setPromptSaving] = useState(false);
@@ -324,10 +404,13 @@ export function CleanSceneStudio({
   const [durationModalOpen, setDurationModalOpen] = useState(false);
   const [confirmResplitOpen, setConfirmResplitOpen] = useState(false);
   const [cutawayModalOpen, setCutawayModalOpen] = useState(false);
+  const [videoEngine, setVideoEngine] = usePortfolioVideoEngine(projectId);
+  const effectiveMaxShotSec = Number(shotMaxCapChoice);
   const [comfyConnection, setComfyConnection] = useState<ComfyConnectionView | null>(null);
   const [videoPreset, setVideoPreset] = useState<VideoPreview['preset']>(null);
   const [shootingStage, setShootingStage] = useState<string | null>(null);
   const [shootingSegmentId, setShootingSegmentId] = useState<string | null>(null);
+  const [shootingShotId, setShootingShotId] = useState<string | null>(null);
   const [batchShooting, setBatchShooting] = useState(false);
   const batchCancelRef = useRef(false);
   const mountedRef = useRef(true);
@@ -352,12 +435,19 @@ export function CleanSceneStudio({
     if (!projectId || !workId || !divisionId || !api) return undefined;
     let alive = true;
     const loadStats = async (): Promise<void> => {
-      if (typeof api.listScriptDocuments === 'function' && typeof api.getScriptDocument === 'function') {
+      if (
+        typeof api.listScriptDocuments === 'function' &&
+        typeof api.getScriptDocument === 'function'
+      ) {
         try {
           const docsRes = await api.listScriptDocuments({ projectId, storyId: workId });
           const docs = docsRes.records
-            .filter((d) => d.projectId === projectId && d.storyId === workId && d.status === 'ACTIVE')
-            .sort((a, b) => (a.documentType === b.documentType ? 0 : a.documentType === 'MAIN' ? -1 : 1));
+            .filter(
+              (d) => d.projectId === projectId && d.storyId === workId && d.status === 'ACTIVE',
+            )
+            .sort((a, b) =>
+              a.documentType === b.documentType ? 0 : a.documentType === 'MAIN' ? -1 : 1,
+            );
           const fakePortfolio: PortfolioLoadView = {
             production: state.production,
             sources: state.sources ?? {
@@ -376,6 +466,7 @@ export function CleanSceneStudio({
                 matchScriptSceneToPortfolioUnit(sc, workId, fakePortfolio)?.id === divisionId,
             );
             if (matched && alive) {
+              setSceneScriptText(matched.text);
               const est = matched.estimatedDurationSeconds ?? initialEst;
               const perfChars = countPerformableSceneChars(matched);
               const perfEst = estimatePerformableSceneSeconds(matched, {
@@ -406,8 +497,41 @@ export function CleanSceneStudio({
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, workId, divisionId, workKind]);
+  useEffect(() => {
+    if (!projectId) {
+      setCharacterBehaviorEntries([]);
+      return undefined;
+    }
+    let alive = true;
+    void loadProjectCharacterBehaviors(projectId).then((entries) => {
+      if (alive) setCharacterBehaviorEntries(entries);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [projectId]);
+  const activeWorkTitle = state.sources?.works.find((w) => w.id === workId)?.title ?? '';
+  useEffect(() => {
+    const api = getOptionalHairuiboApi()?.seriesBible;
+    const part = readWorkPackPart(activeWorkTitle);
+    if (!projectId || !part || typeof api?.GET !== 'function') {
+      setSeriesSharedAssetIds(new Set());
+      return undefined;
+    }
+    let cancelled = false;
+    void api
+      .GET({ projectId, platform: workKind, seriesName: part.name })
+      .then((res) => {
+        if (!cancelled) setSeriesSharedAssetIds(new Set(res.record.sharedAssetIds));
+      })
+      .catch(() => {
+        if (!cancelled) setSeriesSharedAssetIds(new Set());
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [projectId, workKind, activeWorkTitle]);
   const loadDpLock = useCallback(async () => {
     const filmApi = getOptionalFilmApi();
     if (!projectId || !divisionId || typeof filmApi?.getDpLock !== 'function') return;
@@ -445,7 +569,8 @@ export function CleanSceneStudio({
           setActiveCut(sceneCut);
           if (sceneCut && typeof filmApi.getAssemblyCut === 'function') {
             const detail = await filmApi.getAssemblyCut({ projectId, cutId: sceneCut.id });
-            if (mountedRef.current) setCutClips(detail.clips);
+            const isAlive = (): boolean => mountedRef.current;
+            if (isAlive()) setCutClips(detail.clips);
           } else {
             setCutClips([]);
           }
@@ -502,13 +627,62 @@ export function CleanSceneStudio({
       unsubColab();
     };
   }, []);
+  const takesByShotId = useMemo(() => {
+    const map = new Map<string, UnifiedShotTake[]>();
+    for (const seg of orderedSegments) {
+      for (const sh of shotsBySegmentId.get(seg.id) ?? []) {
+        const list: UnifiedShotTake[] = [];
+        const seenAssetKey = new Set<string>();
+        const dbTakes = dailiesTakes.filter(
+          (t) => t.shotId === sh.shotId && t.scope === 'SETUP',
+        );
+        for (const dt of dbTakes) {
+          const aKey = `${dt.assetId}:${dt.assetVersionId ?? ''}`;
+          seenAssetKey.add(aKey);
+          list.push({
+            id: `dt:${dt.id}`,
+            takeId: dt.id,
+            shotId: dt.shotId,
+            scope: dt.scope,
+            assetId: dt.assetId,
+            assetVersionId: dt.assetVersionId,
+            label: dt.label || `第${list.length + 1}条`,
+            isCircleTake: dt.isCircleTake,
+            durationMs: dt.durationMs,
+          });
+        }
+        for (const clip of clipsForSegment(localClips, seg.id)) {
+          if (clip.shotId !== sh.shotId) continue;
+          const aKey = `${clip.assetId}:${clip.assetVersionId ?? ''}`;
+          if (seenAssetKey.has(aKey)) continue;
+          seenAssetKey.add(aKey);
+          list.push({
+            id: `clip:${clip.id}`,
+            shotId: sh.shotId,
+            scope: 'SETUP',
+            assetId: clip.assetId,
+            assetVersionId: clip.assetVersionId ?? null,
+            label: clip.label || `第${list.length + 1}条`,
+            isCircleTake: false,
+            durationMs: null,
+          });
+        }
+        map.set(sh.shotId, list);
+      }
+    }
+    return map;
+  }, [orderedSegments, shotsBySegmentId, dailiesTakes, localClips]);
+
   const takesBySegmentId = useMemo(() => {
     const map = new Map<string, UnifiedShotTake[]>();
     for (const seg of orderedSegments) {
       const list: UnifiedShotTake[] = [];
       const seenAssetKey = new Set<string>();
       const dbTakes = dailiesTakes.filter(
-        (t) => (t.segmentId === seg.id || t.segmentIds.includes(seg.id)) && t.scope !== 'SCENE',
+        (t) =>
+          (t.segmentId === seg.id || t.segmentIds.includes(seg.id)) &&
+          t.scope !== 'SCENE' &&
+          !t.shotId,
       );
       for (const dt of dbTakes) {
         const aKey = `${dt.assetId}:${dt.assetVersionId ?? ''}`;
@@ -516,6 +690,8 @@ export function CleanSceneStudio({
         list.push({
           id: `dt:${dt.id}`,
           takeId: dt.id,
+          shotId: dt.shotId,
+          scope: dt.scope,
           assetId: dt.assetId,
           assetVersionId: dt.assetVersionId,
           label: dt.label || `第${list.length + 1}条`,
@@ -524,6 +700,7 @@ export function CleanSceneStudio({
         });
       }
       for (const clip of clipsForSegment(localClips, seg.id)) {
+        if (clip.shotId) continue;
         const aKey = `${clip.assetId}:${clip.assetVersionId ?? ''}`;
         if (seenAssetKey.has(aKey)) continue;
         seenAssetKey.add(aKey);
@@ -537,7 +714,12 @@ export function CleanSceneStudio({
         });
       }
       const backend = resolveSegmentBackendResult(state, seg.id);
-      if (backend && backend.status === 'SUCCEEDED' && !backend.sourceGap && backend.binding.assetId) {
+      if (
+        backend &&
+        backend.status === 'SUCCEEDED' &&
+        !backend.sourceGap &&
+        backend.binding.assetId
+      ) {
         const aKey = `${backend.binding.assetId}:${backend.binding.assetVersionId ?? ''}`;
         if (!seenAssetKey.has(aKey)) {
           list.push({
@@ -554,12 +736,31 @@ export function CleanSceneStudio({
     }
     return map;
   }, [orderedSegments, dailiesTakes, localClips, state]);
-  const activeSegmentTakes = useMemo(
-    () => (selectedSegmentId ? takesBySegmentId.get(selectedSegmentId) ?? [] : []),
-    [selectedSegmentId, takesBySegmentId],
+
+  const preferredTakeForShot = useCallback(
+    (shotId: string): UnifiedShotTake | null => {
+      const list = takesByShotId.get(shotId) ?? [];
+      if (list.length === 0) return null;
+      const pickedKey = selectedTakeKeyBySeg[`shot:${shotId}`];
+      if (pickedKey) {
+        const hit = list.find((t) => t.id === pickedKey);
+        if (hit) return hit;
+      }
+      return list.find((t) => t.isCircleTake) ?? list[0] ?? null;
+    },
+    [takesByShotId, selectedTakeKeyBySeg],
   );
+
   const preferredTakeForSegment = useCallback(
     (segId: string): UnifiedShotTake | null => {
+      const segSetups = shotsBySegmentId.get(segId) ?? [];
+      if (isCoverageScene && segSetups.length > 0) {
+        const master =
+          segSetups.find(
+            (sh) => (sh.coverageRole === 'MASTER' || sh.coverageRole === 'WIDE') && preferredTakeForShot(sh.shotId),
+          ) ?? segSetups.find((sh) => preferredTakeForShot(sh.shotId));
+        if (master) return preferredTakeForShot(master.shotId);
+      }
       const list = takesBySegmentId.get(segId) ?? [];
       if (list.length === 0) return null;
       const pickedKey = selectedTakeKeyBySeg[segId];
@@ -569,9 +770,40 @@ export function CleanSceneStudio({
       }
       return list.find((t) => t.isCircleTake) ?? list[0] ?? null;
     },
-    [takesBySegmentId, selectedTakeKeyBySeg],
+    [isCoverageScene, shotsBySegmentId, preferredTakeForShot, takesBySegmentId, selectedTakeKeyBySeg],
   );
-  const activeTake = selectedSegmentId ? preferredTakeForSegment(selectedSegmentId) : null;
+
+  const activeSegmentTakes = useMemo(() => {
+    if (activeShot) return takesByShotId.get(activeShot.shotId) ?? [];
+    return selectedSegmentId ? (takesBySegmentId.get(selectedSegmentId) ?? []) : [];
+  }, [activeShot, takesByShotId, selectedSegmentId, takesBySegmentId]);
+
+  const masterShotForSelectedBeat = useMemo(() => {
+    if (!selectedSegment || !isCoverageScene || beatSetups.length === 0) return null;
+    return (
+      beatSetups.find(
+        (sh) => (sh.coverageRole === 'MASTER' || sh.coverageRole === 'WIDE') && preferredTakeForShot(sh.shotId),
+      ) ??
+      beatSetups.find((sh) => preferredTakeForShot(sh.shotId)) ??
+      null
+    );
+  }, [selectedSegment, isCoverageScene, beatSetups, preferredTakeForShot]);
+
+  const activeTake = useMemo(() => {
+    if (previewMode === 'roughcut' && isCoverageScene && masterShotForSelectedBeat) {
+      return preferredTakeForShot(masterShotForSelectedBeat.shotId);
+    }
+    if (activeShot) return preferredTakeForShot(activeShot.shotId);
+    return selectedSegmentId ? preferredTakeForSegment(selectedSegmentId) : null;
+  }, [
+    previewMode,
+    isCoverageScene,
+    masterShotForSelectedBeat,
+    activeShot,
+    preferredTakeForShot,
+    selectedSegmentId,
+    preferredTakeForSegment,
+  ]);
   const activeMonitorVideoUrl = useObjectAssetUrl(
     projectId,
     activeTake?.assetId,
@@ -581,13 +813,71 @@ export function CleanSceneStudio({
     setIsMainPaused(!scenePlaying);
     setMonitorTimeSec(0);
   }, [activeMonitorVideoUrl, scenePlaying]);
+
+  const roughCutActiveSubCut = useMemo(() => {
+    if (previewMode !== 'roughcut' || !isCoverageScene || !selectedSegment) return null;
+    const rolePriority = (role?: string): number => {
+      if (role === 'INSERT') return 3;
+      if (role === 'CU' || role === 'REACTION') return 2;
+      if (role === 'OTS' || role === 'MCU') return 1;
+      return 0;
+    };
+    const candidates = beatSetups
+      .filter((sh) => sh.shotId !== masterShotForSelectedBeat?.shotId)
+      .map((sh) => {
+        const take = preferredTakeForShot(sh.shotId);
+        if (!take) return null;
+        const startSec = Math.max(0, sh.coverageStartOffsetSec ?? 0);
+        const durSec = Math.max(1.8, sh.coverageDurationSec ?? selectedSegment.durationSeconds);
+        return {
+          shot: sh,
+          take,
+          startSec,
+          endSec: Math.min(selectedSegment.durationSeconds, startSec + durSec),
+          priority: rolePriority(sh.coverageRole),
+        };
+      })
+      .filter((item): item is NonNullable<typeof item> => Boolean(item))
+      .sort((a, b) => b.priority - a.priority || a.startSec - b.startSec);
+    return (
+      candidates.find(
+        (item) => monitorTimeSec >= item.startSec && monitorTimeSec < item.endSec,
+      ) ?? null
+    );
+  }, [
+    previewMode,
+    isCoverageScene,
+    selectedSegment,
+    beatSetups,
+    masterShotForSelectedBeat?.shotId,
+    preferredTakeForShot,
+    monitorTimeSec,
+  ]);
+  const roughCutSubUrl = useObjectAssetUrl(
+    projectId,
+    roughCutActiveSubCut?.take.assetId,
+    roughCutActiveSubCut?.take.assetVersionId,
+  );
+  useEffect(() => {
+    if (!roughCutSubVideoRef.current || !roughCutActiveSubCut || !roughCutSubUrl) return;
+    const offset = Math.max(0, monitorTimeSec - roughCutActiveSubCut.startSec);
+    if (Math.abs(roughCutSubVideoRef.current.currentTime - offset) > 0.35) {
+      roughCutSubVideoRef.current.currentTime = offset;
+    }
+    if (mainVideoRef.current && !mainVideoRef.current.paused) {
+      void roughCutSubVideoRef.current.play().catch(() => undefined);
+    } else if (mainVideoRef.current?.paused && !roughCutSubVideoRef.current.paused) {
+      roughCutSubVideoRef.current.pause();
+    }
+  }, [roughCutActiveSubCut, roughCutSubUrl, monitorTimeSec]);
   const segmentTimelineStartMsMap = useMemo(() => {
     const map = new Map<string, number>();
     let cursor = 0;
     for (const seg of orderedSegments) {
       map.set(seg.id, cursor);
       const pref =
-        takesBySegmentId.get(seg.id)?.find((t) => t.isCircleTake) ?? takesBySegmentId.get(seg.id)?.[0];
+        takesBySegmentId.get(seg.id)?.find((t) => t.isCircleTake) ??
+        takesBySegmentId.get(seg.id)?.[0];
       cursor += pref?.durationMs ?? Math.round(seg.durationSeconds * 1000);
     }
     return map;
@@ -636,7 +926,13 @@ export function CleanSceneStudio({
     }
   }, [activeCutawayDuringPlayback, activeCutawayUrl, monitorTimeSec]);
   const currentShotPromptInfo = useMemo(() => {
-    if (!selectedSegment) return { promptText: '', primaryBindingId: null as string | null };
+    if (!selectedSegment) {
+      return {
+        promptText: '',
+        primaryBindingId: null as string | null,
+        currentBindings: [] as ReturnType<typeof partitionSegmentPromptBindings>['currentBindings'],
+      };
+    }
     const prod = state.production?.state;
     const history = state.sources?.promptHistory;
     const versions = new Map(history?.core.versions.map((v) => [v.id, v]));
@@ -652,7 +948,7 @@ export function CleanSceneStudio({
               adopted: binding.id === selectedSegment.adoptedPromptBindingId,
               stale: binding.stale,
               needsRegeneration: binding.needsRegeneration,
-              configuration: history?.origins?.[binding.promptVersionId]?.configuration ?? null,
+              configuration: history?.origins[binding.promptVersionId]?.configuration ?? null,
               active: false,
               sourceGap: !versions.get(binding.promptVersionId),
             }));
@@ -666,6 +962,27 @@ export function CleanSceneStudio({
               shot,
               promptBinding: shotPromptById.get(shot.adoptedShotPromptBindingId ?? '') ?? null,
             }));
+    if (activeShot) {
+      const spb = activeShot.adoptedShotPromptBindingId
+        ? shotPromptById.get(activeShot.adoptedShotPromptBindingId)
+        : undefined;
+      const adoptedForShot = spb
+        ? bindings.find((b) => b.binding.id === spb.promptBindingId) ?? null
+        : null;
+      const shotVersionFilterId =
+        adoptedForShot?.version?.shotId ?? `gemini-setup-${activeShot.shotId}`;
+      const shotBindings = bindings.filter(
+        (b) =>
+          b.binding.id === adoptedForShot?.binding.id ||
+          b.version?.shotId === shotVersionFilterId ||
+          (activeShot.coreShotId ? b.version?.shotId === activeShot.coreShotId : false),
+      );
+      return {
+        promptText: adoptedForShot?.version?.prompt ?? '',
+        primaryBindingId: adoptedForShot?.binding.id ?? null,
+        currentBindings: shotBindings.length > 0 ? shotBindings : adoptedForShot ? [adoptedForShot] : [],
+      };
+    }
     const { currentBindings } = partitionSegmentPromptBindings(bindings, shots, history?.origins);
     const adopted = bindings.find((b) => b.adopted) ?? currentBindings[0] ?? bindings[0] ?? null;
     const promptText = displayedSegmentPrompt(
@@ -673,60 +990,80 @@ export function CleanSceneStudio({
       selectedSegment.plannedCharacters,
       selectedSegment.durationSeconds,
     );
-    return { promptText, primaryBindingId: adopted?.binding.id ?? null };
-  }, [selectedSegment, state.production?.state, state.segmentView, state.sources?.promptHistory]);
+    return {
+      promptText,
+      primaryBindingId: adopted?.binding.id ?? null,
+      currentBindings: currentBindings.length > 0 ? currentBindings : bindings,
+    };
+  }, [selectedSegment, activeShot, state.production?.state, state.segmentView, state.sources?.promptHistory]);
   useEffect(() => {
     setPromptDraft(currentShotPromptInfo.promptText);
     setPromptDirty(false);
-  }, [selectedSegmentId, currentShotPromptInfo.promptText]);
+  }, [selectedSegmentId, activeShotId, currentShotPromptInfo.promptText]);
   const boundCharactersForShot = useMemo(() => {
     if (!selectedSegmentId) return [];
     const prod = state.production?.state;
     if (!prod) return [];
+    const filterByShot = (list: readonly PortfolioCharacterView[]): PortfolioCharacterView[] => {
+      if (!activeShot) return [...list];
+      if (activeShot.targetCharacterIds && activeShot.targetCharacterIds.length > 0) {
+        const allow = new Set(activeShot.targetCharacterIds);
+        return list.filter((item) => allow.has(item.binding.characterId));
+      }
+      if (activeShot.coverageRole === 'INSERT' && activeShot.linkedAssetIds.length > 0) {
+        return [];
+      }
+      return [...list];
+    };
     if (
       state.segmentView?.prompt.segmentId === selectedSegmentId &&
       state.segmentView.characters.length > 0
     ) {
-      return state.segmentView.characters;
+      return filterByShot(state.segmentView.characters);
     }
     const charById = new Map((state.sources?.characters ?? []).map((c) => [c.id, c]));
-    return prod.characterBindings
-      .filter((b) => b.segmentId === selectedSegmentId && b.state !== 'ARCHIVED')
-      .map((binding): PortfolioCharacterView => {
-        const src = charById.get(binding.characterId);
-        const snapName =
-          state.sources?.characterSnapshotNames?.[binding.workCharacterSnapshotId ?? ''] ??
-          src?.label ??
-          '角色';
-        return {
-          binding,
-          snapshot: {
-            schemaVersion: 'hairuibo-work-character/1',
-            id: binding.workCharacterSnapshotId ?? binding.characterId,
-            projectId,
-            workId,
-            characterId: binding.characterId,
-            version: 1,
-            name: snapName,
-            identity: '',
-            sourceFingerprint: '',
-            createdAt: '',
-            ...(binding.stateId ? { stateId: binding.stateId } : {}),
-          },
-          updateAvailable: false,
-          sourceGap: false,
-        };
-      });
-  }, [selectedSegmentId, state, projectId, workId]);
+    return filterByShot(
+      prod.characterBindings
+        .filter((b) => b.segmentId === selectedSegmentId && b.state !== 'ARCHIVED')
+        .map((binding): PortfolioCharacterView => {
+          const src = charById.get(binding.characterId);
+          const snapName =
+            state.sources?.characterSnapshotNames?.[binding.workCharacterSnapshotId ?? ''] ??
+            src?.label ??
+            '角色';
+          return {
+            binding,
+            snapshot: {
+              schemaVersion: 'hairuibo-work-character/1',
+              id: binding.workCharacterSnapshotId ?? binding.characterId,
+              projectId,
+              workId,
+              characterId: binding.characterId,
+              version: 1,
+              name: snapName,
+              identity: '',
+              sourceFingerprint: '',
+              createdAt: '',
+              ...(binding.stateId ? { stateId: binding.stateId } : {}),
+            },
+            updateAvailable: false,
+            sourceGap: false,
+          };
+        }),
+    );
+  }, [selectedSegmentId, activeShot, state, projectId, workId]);
   const boundAssetsForShot = useMemo(() => {
     if (!selectedSegmentId || !state.production?.state) return [];
-    const ids = new Set(portfolioSegmentAssetIds(state.production.state, selectedSegmentId));
+    const ids =
+      activeShot && activeShot.linkedAssetIds.length > 0
+        ? new Set(activeShot.linkedAssetIds)
+        : new Set(portfolioSegmentAssetIds(state.production.state, selectedSegmentId));
     const assetById = new Map((state.sources?.assets ?? []).map((a) => [a.id, a]));
     const metaMap = state.sources?.assetMeta ?? {};
     return [...ids]
       .map((id) => ({ asset: assetById.get(id), meta: metaMap[id], id }))
       .filter((entry) => entry.asset && entry.asset.type === 'IMAGE');
-  }, [selectedSegmentId, state.production?.state, state.sources?.assets, state.sources?.assetMeta]);
+  }, [selectedSegmentId, activeShot, state.production?.state, state.sources?.assets, state.sources?.assetMeta]);
   const matchedVoiceSeedCharacters = useMemo(() => {
     const seeds = state.sources?.characterVoiceSeeds;
     if (!seeds) return [];
@@ -743,25 +1080,131 @@ export function CleanSceneStudio({
     }
     return names;
   }, [boundCharactersForShot, state.sources?.characterVoiceSeeds]);
-  const sceneFrames = useMemo(
-    () => loadSceneSegmentFrames(projectId, divisionId),
-    [projectId, divisionId, state.segmentView],
-  );
+  const sceneFrames = useMemo(() => {
+    void framesRev;
+    return buildSceneSegmentFramesMap(
+      state.production?.state,
+      divisionId,
+      state.sources?.assets,
+      projectId,
+    );
+  }, [state.production?.state, divisionId, state.sources?.assets, projectId, framesRev]);
+
+  useEffect(() => {
+    const production = state.production?.state;
+    if (!projectId || !workId || !divisionId || !production || readOnly) return;
+    const scopeKey = JSON.stringify([projectId, divisionId]);
+    if (migratedFramesScopeRef.current.has(scopeKey)) return;
+    const legacy = readLegacySceneSegmentFrames(projectId, divisionId);
+    if (!Object.keys(legacy).length) return;
+    migratedFramesScopeRef.current.add(scopeKey);
+    const migration = async (): Promise<void> => {
+      for (const [key, pair] of Object.entries(legacy)) {
+        if (scopeRef.current.projectId !== projectId || scopeRef.current.divisionId !== divisionId) return;
+        const [segmentId, shotId] = key.split('::');
+        const current = store.getState().production?.state;
+        const segment = current?.segments.find((item) =>
+          item.id === segmentId && item.workId === workId &&
+          item.actOrEpisodeId === divisionId && item.state === 'ACTIVE');
+        const target = segment && shotId
+          ? current?.shots.find((item) => item.segmentId === segmentId && item.shotId === shotId && item.state === 'ACTIVE')
+          : segment;
+        if (segment && target) {
+          const first = target.firstFrameAssetId === undefined ? pair.first : undefined;
+          const last = target.lastFrameAssetId === undefined ? pair.last : undefined;
+          if (first || last) {
+            const ok = await store.mutate({
+              action: 'set-segment-frames', workId, actOrEpisodeId: divisionId, segmentId: segment.id,
+              ...(shotId ? { shotId } : {}),
+              ...(first ? { firstFrameAssetId: first.assetId, firstFrameVersionId: first.assetVersionId ?? null } : {}),
+              ...(last ? { lastFrameAssetId: last.assetId, lastFrameVersionId: last.assetVersionId ?? null } : {}),
+            });
+            if (!ok) continue;
+          }
+        }
+        delete legacy[key];
+        saveSceneSegmentFrames(projectId, divisionId, legacy);
+      }
+      if (!Object.keys(legacy).length) clearLegacySceneSegmentFrames(projectId, divisionId);
+      if (mountedRef.current) setFramesRev((value) => value + 1);
+    };
+    void migration().finally(() => { migratedFramesScopeRef.current.delete(scopeKey); }).catch(() => undefined);
+  }, [projectId, workId, divisionId, state.production?.state, readOnly, store]);
   const totalSceneDurationSec = useMemo(
     () => Math.round(orderedSegments.reduce((sum, s) => sum + s.durationSeconds, 0) * 10) / 10,
     [orderedSegments],
   );
   const pipelineStats = useMemo(() => {
     const totalShots = orderedSegments.length;
-    const promptReadyShots = orderedSegments.filter((s) => Boolean(s.adoptedPromptBindingId)).length;
-    const videoReadyShots = orderedSegments.filter((s) => Boolean(preferredTakeForSegment(s.id))).length;
+    const promptReadyShots = orderedSegments.filter((s) =>
+      Boolean(s.adoptedPromptBindingId),
+    ).length;
+    const videoReadyShots = orderedSegments.filter((s) =>
+      Boolean(preferredTakeForSegment(s.id)),
+    ).length;
+    const seeds = state.sources?.characterVoiceSeeds;
+    const charBindings = state.production?.state.characterBindings ?? [];
+    const voiceReadyShots = orderedSegments.filter((s) =>
+      charBindings.some(
+        (b) => b.segmentId === s.id && b.state !== 'ARCHIVED' && Boolean(seeds?.[b.characterId]),
+      ),
+    ).length;
+    const allCoverageSetups = isCoverageScene
+      ? orderedSegments.flatMap((s) => shotsBySegmentId.get(s.id) ?? [])
+      : [];
+    const coverageSummary =
+      isCoverageScene && allCoverageSetups.length > 0
+        ? (() => {
+            const editSec = Math.round(totalSceneDurationSec * 10) / 10;
+            const rawSec =
+              Math.round(
+                allCoverageSetups.reduce((sum, sh) => {
+                  const parentSeg = orderedSegments.find((s) => s.id === sh.segmentId);
+                  return sum + (sh.coverageDurationSec ?? parentSeg?.durationSeconds ?? 0);
+                }, 0) * 10,
+              ) / 10;
+            const ratio = editSec > 0 ? Math.round((rawSec / editSec) * 100) / 100 : 0;
+            return {
+              beatCount: orderedSegments.length,
+              setupCount: allCoverageSetups.length,
+              readySetupPrompts: allCoverageSetups.filter((sh) =>
+                Boolean(sh.adoptedShotPromptBindingId),
+              ).length,
+              filmedSetups: allCoverageSetups.filter((sh) =>
+                Boolean(preferredTakeForShot(sh.shotId)),
+              ).length,
+              editSec,
+              rawSec,
+              ratio,
+            };
+          })()
+        : undefined;
+    const hasComposedSceneTake = dailiesTakes.some(
+      (t) => t.divisionId === divisionId && t.scope === 'SCENE' && t.sourceKind === 'COMPOSED',
+    );
     return {
       totalShots,
       promptReadyShots,
       videoReadyShots,
-      hasFinalCut: Boolean(activeCut && cutClips.some((c) => c.trackId === 'V1')),
+      voiceReadyShots,
+      hasFinalCut:
+        hasComposedSceneTake || Boolean(activeCut && cutClips.some((c) => c.trackId === 'V1')),
+      ...(coverageSummary ? { coverageSummary } : {}),
     };
-  }, [orderedSegments, preferredTakeForSegment, activeCut, cutClips]);
+  }, [
+    orderedSegments,
+    preferredTakeForSegment,
+    preferredTakeForShot,
+    isCoverageScene,
+    shotsBySegmentId,
+    totalSceneDurationSec,
+    dailiesTakes,
+    divisionId,
+    activeCut,
+    cutClips,
+    state.sources?.characterVoiceSeeds,
+    state.production?.state.characterBindings,
+  ]);
   const handleSaveMood = async (): Promise<void> => {
     const filmApi = getOptionalFilmApi();
     if (!projectId || !divisionId || readOnly || typeof filmApi?.upsertDpLock !== 'function') {
@@ -779,7 +1222,8 @@ export function CleanSceneStudio({
         aspectRatio: moodRatio,
         keyLightDirection: moodKeyLight.trim() || null,
         contrastRatio: moodContrast.trim() || null,
-        colorTempKelvin: Number.isInteger(kelvin) && kelvin >= 1500 && kelvin <= 15000 ? kelvin : null,
+        colorTempKelvin:
+          Number.isInteger(kelvin) && kelvin >= 1500 && kelvin <= 15000 ? kelvin : null,
         lutPresetId: moodLutId.trim() || null,
         defaultFocalMm: Number.isInteger(focal) && focal >= 12 && focal <= 300 ? focal : null,
         dofStyle: moodDof || null,
@@ -861,15 +1305,27 @@ export function CleanSceneStudio({
   }, [projectId, sessionId]);
   const handleBatchGenerateScenePrompts = useCallback(async (): Promise<void> => {
     if (!projectId || !workId || !divisionId || readOnly || batchPrompting) return;
-    const currentSegs = (store.getState().production?.state.segments ?? [])
+    const prodState = store.getState().production?.state;
+    const currentSegs = (prodState?.segments ?? [])
       .filter((s) => s.actOrEpisodeId === divisionId && s.state === 'ACTIVE')
       .sort((a, b) => a.order - b.order);
-    const readyCount = currentSegs.filter((s) => Boolean(s.adoptedPromptBindingId)).length;
     if (currentSegs.length === 0) return;
+    const segIds = new Set(currentSegs.map((s) => s.id));
+    const currentShots = (prodState?.shots ?? []).filter(
+      (sh) => sh.state === 'ACTIVE' && segIds.has(sh.segmentId),
+    );
+    const useCoverageSetups =
+      workKind === 'MOVIE' &&
+      (currentSegs.some((s) => s.productionMode === 'COVERAGE') || currentShots.length > 0) &&
+      currentShots.length > 0;
+    const readyCount = useCoverageSetups
+      ? currentShots.filter((sh) => Boolean(sh.adoptedShotPromptBindingId)).length
+      : currentSegs.filter((s) => Boolean(s.adoptedPromptBindingId)).length;
+    const initialTotal = useCoverageSetups ? currentShots.length : currentSegs.length;
     promptCancelRequestedRef.current = false;
     setSplitPreviewPending(null);
     setBatchPrompting(true);
-    setBatchPromptProgress({ completed: readyCount, total: currentSegs.length });
+    setBatchPromptProgress({ completed: readyCount, total: initialTotal });
     try {
       const res = await generateScenePromptsInBatches({
         projectId,
@@ -894,7 +1350,11 @@ export function CleanSceneStudio({
       if (res.cancelled) {
         toast(`已停止生成提示词，已保留完成的前 ${res.completed}/${res.total} 镜。`);
       } else {
-        toast(`已为本场全部 ${res.total} 个镜头生成并绑定提示词。`);
+        toast(
+          useCoverageSetups
+            ? `已为本场全部 ${res.total} 个机位生成并绑定提示词。`
+            : `已为本场全部 ${res.total} 个镜头生成并绑定提示词。`,
+        );
       }
     } catch (err) {
       if (mountedRef.current) {
@@ -926,25 +1386,50 @@ export function CleanSceneStudio({
       toast('指定总时长至少需要 3 秒。');
       return;
     }
+    const useCoverageSplit = workKind === 'MOVIE' && shootingMode === 'multi';
     setSplitPreviewPending(null);
     setAutoSplitting(true);
     setAutoSplitStep(1);
-    setAutoSplitNotice('1/3 正在按剧本智能拆解镜头…');
+    setAutoSplitNotice(
+      useCoverageSplit
+        ? '1/3 正在按戏剧节拍规划多角度覆盖机位（Coverage）…'
+        : '1/3 正在按剧本智能拆解镜头…',
+    );
     try {
-      const res = await planSceneSegmentsWithAi({
-        projectId,
-        sessionId,
-        storyId: workId,
-        divisionId,
-        divisionKind: sceneMode ? 'SCENE' : 'EPISODE',
-        maxSegmentSeconds: effectiveMaxShotSec,
-        minSegmentSeconds: 3,
-        targetDurationSeconds: targetDurationMode === 'fixed' ? fixedTargetSeconds : null,
-      });
-      if (res.skippedReason) {
-        setAutoSplitNotice(res.skippedReason);
-        toast(res.skippedReason);
-        return;
+      if (useCoverageSplit) {
+        const covRes = await planSceneCoverageWithAi({
+          projectId,
+          sessionId,
+          storyId: workId,
+          divisionId,
+          divisionKind: sceneMode ? 'SCENE' : 'EPISODE',
+          maxSegmentSeconds: effectiveMaxShotSec,
+          videoEngine,
+          minSegmentSeconds: 4,
+          targetDurationSeconds: targetDurationMode === 'fixed' ? fixedTargetSeconds : null,
+        });
+        if (covRes.skippedReason) {
+          setAutoSplitNotice(covRes.skippedReason);
+          toast(covRes.skippedReason);
+          return;
+        }
+      } else {
+        const res = await planSceneSegmentsWithAi({
+          projectId,
+          sessionId,
+          storyId: workId,
+          divisionId,
+          divisionKind: sceneMode ? 'SCENE' : 'EPISODE',
+          maxSegmentSeconds: effectiveMaxShotSec,
+          videoEngine,
+          minSegmentSeconds: 3,
+          targetDurationSeconds: targetDurationMode === 'fixed' ? fixedTargetSeconds : null,
+        });
+        if (res.skippedReason) {
+          setAutoSplitNotice(res.skippedReason);
+          toast(res.skippedReason);
+          return;
+        }
       }
       await store.refreshStructure();
       setAutoSplitStep(2);
@@ -954,24 +1439,40 @@ export function CleanSceneStudio({
         workId,
         actOrEpisodeId: divisionId,
       });
-      const createdSegments = (store.getState().production?.state.segments ?? [])
+      const prodAfter = store.getState().production?.state;
+      const createdSegments = (prodAfter?.segments ?? [])
         .filter((s) => s.actOrEpisodeId === divisionId && s.state === 'ACTIVE')
         .sort((a, b) => a.order - b.order);
       if (createdSegments[0]) {
         await store.selectSegment(createdSegments[0].id);
+        const firstBeatShots = (prodAfter?.shots ?? [])
+          .filter((sh) => sh.segmentId === createdSegments[0]!.id && sh.state === 'ACTIVE')
+          .sort((a, b) => a.order - b.order);
+        const firstMaster =
+          firstBeatShots.find((sh) => sh.coverageRole === 'MASTER' || sh.coverageRole === 'WIDE') ??
+          firstBeatShots[0];
+        setSelectedShotId(firstMaster?.shotId ?? null);
       }
       const totalSec =
         Math.round(createdSegments.reduce((sum, seg) => sum + seg.durationSeconds, 0) * 10) / 10;
+      const createdSetupCount = (prodAfter?.shots ?? []).filter(
+        (sh) => sh.actOrEpisodeId === divisionId && sh.state === 'ACTIVE',
+      ).length;
       setAutoSplitting(false);
       setAutoSplitStep(0);
       setAutoSplitNotice(null);
       if (
-        createdSegments.length > LARGE_SCENE_SHOT_THRESHOLD ||
+        (!useCoverageSplit && createdSegments.length > LARGE_SCENE_SHOT_THRESHOLD) ||
         totalSec > LARGE_SCENE_DURATION_THRESHOLD_SEC
       ) {
-        setSplitPreviewPending({ shotCount: createdSegments.length, totalSeconds: totalSec });
+        setSplitPreviewPending({
+          shotCount: useCoverageSplit ? createdSetupCount : createdSegments.length,
+          totalSeconds: totalSec,
+        });
         toast(
-          `已按剧本拆分为 ${createdSegments.length} 个镜头（共 ${durationLabel(totalSec)}），请确认时长后点击生成提示词。`,
+          useCoverageSplit
+            ? `已规划 ${createdSegments.length} 个节拍（${createdSetupCount} 个机位，成片轴 ${durationLabel(totalSec)}），请确认后点击生成提示词。`
+            : `已按剧本拆分为 ${createdSegments.length} 个镜头（共 ${durationLabel(totalSec)}），请确认时长后点击生成提示词。`,
         );
         return;
       }
@@ -1019,7 +1520,9 @@ export function CleanSceneStudio({
   };
   const handleSelectOrCircleTake = useCallback(
     async (segment: PortfolioSegment, take: UnifiedShotTake, circle: boolean): Promise<void> => {
-      setSelectedTakeKeyBySeg((prev) => ({ ...prev, [segment.id]: take.id }));
+      const targetShotId = take.shotId ?? (segment.id === selectedSegmentId ? activeShotId : null);
+      const targetKey = targetShotId ? `shot:${targetShotId}` : segment.id;
+      setSelectedTakeKeyBySeg((prev) => ({ ...prev, [targetKey]: take.id }));
       if (!circle) return;
       const filmApi = getOptionalFilmApi();
       if (!projectId || readOnly || typeof filmApi?.setCircleTake !== 'function') return;
@@ -1032,7 +1535,7 @@ export function CleanSceneStudio({
             divisionId,
             segmentId: segment.id,
             segmentIds: [segment.id],
-            scope: 'SEGMENT',
+            ...(targetShotId ? { shotId: targetShotId, scope: 'SETUP' as const } : { scope: 'SEGMENT' as const }),
             assetId: take.assetId,
             assetVersionId: take.assetVersionId ?? null,
             label: take.label,
@@ -1051,12 +1554,13 @@ export function CleanSceneStudio({
         toast(describeIpcError(err));
       }
     },
-    [projectId, readOnly, workId, divisionId, loadFilmTakesAndCut, toast],
+    [projectId, readOnly, workId, divisionId, selectedSegmentId, activeShotId, loadFilmTakesAndCut, toast],
   );
   const handleImportTakeVideo = async (segment: PortfolioSegment): Promise<void> => {
     const api = getOptionalHairuiboApi();
     const filmApi = getOptionalFilmApi();
     if (!projectId || readOnly || typeof api?.importAsset !== 'function') return;
+    const targetShot = segment.id === selectedSegmentId ? activeShot : null;
     try {
       let imported = await api.importAsset({ projectId });
       if (imported.status === 'DUPLICATE_DECISION_REQUIRED') {
@@ -1066,7 +1570,8 @@ export function CleanSceneStudio({
           duplicateDecision: 'KEEP_BOTH',
         });
       }
-      if (imported.status === 'CANCELLED' || imported.status === 'DUPLICATE_DECISION_REQUIRED') return;
+      if (imported.status === 'CANCELLED' || imported.status === 'DUPLICATE_DECISION_REQUIRED')
+        return;
       const storedFile = 'storedFile' in imported ? imported.storedFile : undefined;
       const mimeType = storedFile?.mimeType ?? 'video/mp4';
       if (imported.type !== 'VIDEO' && !mimeType.startsWith('video/')) {
@@ -1074,11 +1579,14 @@ export function CleanSceneStudio({
         return;
       }
       const clipId = crypto.randomUUID();
-      const label = `第${segment.order + 1}镜实拍导入`;
+      const label = targetShot
+        ? `节拍${segment.order + 1}·${targetShot.label} 实拍导入`
+        : `第${segment.order + 1}镜实拍导入`;
       addSceneVideoClip(projectId, divisionId, {
         id: clipId,
         scope: 'SEGMENT',
         segmentIds: [segment.id],
+        ...(targetShot ? { shotId: targetShot.shotId } : {}),
         label,
         assetId: imported.assetId,
         ...(storedFile?.versionId ? { assetVersionId: storedFile.versionId } : {}),
@@ -1093,7 +1601,7 @@ export function CleanSceneStudio({
           divisionId,
           segmentId: segment.id,
           segmentIds: [segment.id],
-          scope: 'SEGMENT',
+          ...(targetShot ? { shotId: targetShot.shotId, scope: 'SETUP' as const } : { scope: 'SEGMENT' as const }),
           assetId: imported.assetId,
           assetVersionId: storedFile?.versionId ?? null,
           label,
@@ -1111,38 +1619,75 @@ export function CleanSceneStudio({
   const shootSegmentTake = async (
     segment: PortfolioSegment,
     includeVoiceSeedsOverride?: boolean,
+    targetShotOverride?: SegmentShotBinding | null,
   ): Promise<boolean> => {
-    const comfyApi = getOptionalHairuiboApi()?.comfyui;
-    if (!projectId || !divisionId || !comfyApi || comfyConnection?.status !== 'CONNECTED') {
-      toast('请先在顶部或设置中连接 Colab / ComfyUI 视频生成服务。');
+    const api = getOptionalHairuiboApi();
+    const comfyApi = api?.comfyui;
+    const tela = api?.tela;
+    const useTela = videoEngine === 'TELA';
+    if (!projectId || !divisionId || readOnly) {
       return false;
     }
-    const aspectRatio = defaultVideoAspectRatio(state);
+    if (useTela ? !tela : !comfyApi || comfyConnection?.status !== 'CONNECTED') {
+      toast(
+        useTela
+          ? 'Tela 接口不可用，请重新打开工作站。'
+          : '请先在顶部或设置中连接 Colab / ComfyUI 视频生成服务。',
+      );
+      return false;
+    }
+    const targetShot =
+      targetShotOverride !== undefined
+        ? targetShotOverride
+        : segment.id === selectedSegmentId
+          ? activeShot
+          : null;
+    const effectiveDurSec = targetShot?.coverageDurationSec ?? segment.durationSeconds;
+    const rawRatio = dpLock?.aspectRatio;
+    const mappedRatio: VideoAspectRatio | undefined =
+      rawRatio === '2.39:1' ? '21:9' : rawRatio === '1.85:1' ? '16:9' : rawRatio;
+    const aspectRatio = mappedRatio ?? defaultVideoAspectRatio(state);
     const preview = buildVideoPreview(
       state,
       {
         segmentIds: [segment.id],
-        label: `镜头 ${String(segment.order + 1).padStart(2, '0')}`,
-        durationSeconds: segment.durationSeconds,
+        ...(targetShot ? { shotId: targetShot.shotId } : {}),
+        label: targetShot
+          ? `节拍 ${String(segment.order + 1).padStart(2, '0')} · ${targetShot.label}`
+          : `镜头 ${String(segment.order + 1).padStart(2, '0')}`,
+        durationSeconds: effectiveDurSec,
       },
       sceneFrames,
       aspectRatio,
-      videoPreset,
-      { includeCharacterVoiceSeeds: includeVoiceSeedsOverride ?? includeVoiceSeeds },
+      useTela ? null : videoPreset,
+      {
+        engine: videoEngine,
+        includeCharacterVoiceSeeds: includeVoiceSeedsOverride ?? includeVoiceSeeds,
+      },
     );
     if (preview.issues.length > 0) {
       toast(preview.issues[0]!);
       return false;
     }
-    const existingTakesCount = (takesBySegmentId.get(segment.id) ?? []).length;
+    const existingTakesCount = targetShot
+      ? (takesByShotId.get(targetShot.shotId) ?? []).length
+      : (takesBySegmentId.get(segment.id) ?? []).length;
     const enqueued = enqueueSceneVideoTasks(projectId, divisionId, [
       {
-        scope: 'SEGMENT',
+        scope: targetShot ? 'SETUP' : 'SEGMENT',
         segmentIds: [segment.id],
+        ...(targetShot ? { shotId: targetShot.shotId } : {}),
         workId,
-        label: `第${existingTakesCount + 1}条`,
-        durationSeconds: segment.durationSeconds,
-        promptReadyCount: segment.adoptedPromptBindingId ? 1 : 0,
+        engine: videoEngine,
+        label: targetShot
+          ? `${targetShot.label} · 第${existingTakesCount + 1}条`
+          : `第${existingTakesCount + 1}条`,
+        durationSeconds: effectiveDurSec,
+        promptReadyCount: (
+          targetShot ? Boolean(targetShot.adoptedShotPromptBindingId) : Boolean(segment.adoptedPromptBindingId)
+        )
+          ? 1
+          : 0,
         totalSegmentCount: 1,
         hasStartFrame: Boolean(sceneFrames[segment.id]?.first),
         hasEndFrame: Boolean(sceneFrames[segment.id]?.last),
@@ -1150,17 +1695,61 @@ export function CleanSceneStudio({
       },
     ]);
     const task: PortfolioVideoTask | undefined = enqueued.tasks.at(-1);
-    if (!task) return false;
+    if (!task || enqueued.addedCount === 0) {
+      toast('此机位已有待处理的视频任务。');
+      return false;
+    }
     const jobId = crypto.randomUUID();
     const running = { ...task, jobId };
     markSceneVideoTaskStatus(projectId, divisionId, task.id, 'running', { jobId });
     setShootingSegmentId(segment.id);
-    setShootingStage(`正在拍镜头 ${String(segment.order + 1).padStart(2, '0')}…`);
+    setShootingShotId(targetShot?.shotId ?? null);
+    setShootingStage(
+      targetShot
+        ? `正在拍节拍 ${String(segment.order + 1).padStart(2, '0')} · ${targetShot.label}…`
+        : `正在拍镜头 ${String(segment.order + 1).padStart(2, '0')}…`,
+    );
     try {
-      const job = await comfyApi.GENERATE_VIDEO({ ...preview.request, jobId });
-      applyPortfolioVideoStatus(projectId, divisionId, running, job);
-    } catch {
-      updateSceneVideoTaskStage(projectId, divisionId, task.id, '连接中断，正在轮询任务状态…');
+      const job =
+        useTela && tela
+          ? await tela.ENQUEUE_JOB({
+              ...telaPayloadForPreview(preview),
+              projectId,
+              jobId,
+              workId,
+              divisionId,
+              label: task.label,
+              scope: targetShot ? 'SETUP' : 'SEGMENT',
+              segmentIds: [segment.id],
+              ...(targetShot ? { shotId: targetShot.shotId } : {}),
+            })
+          : await comfyApi?.GENERATE_VIDEO({ ...preview.request, jobId });
+      if (job) {
+        if (useTela && tela) {
+          rememberPortfolioTelaLaunch({
+            projectId,
+            workId,
+            divisionId,
+            segmentId: segment.id,
+            ...(targetShot ? { shotId: targetShot.shotId } : {}),
+            jobId: job.jobId,
+          });
+        }
+        applyPortfolioVideoStatus(projectId, divisionId, running, job);
+      }
+    } catch (error) {
+      if (useTela && tela) {
+        const recovered = await tela.JOB_STATUS({ projectId, jobId }).catch(() => null);
+        if (recovered) {
+          applyPortfolioVideoStatus(projectId, divisionId, running, recovered);
+        } else {
+          markSceneVideoTaskStatus(projectId, divisionId, task.id, 'failed', {
+            errorMessage: describeIpcError(error),
+          });
+        }
+      } else {
+        updateSceneVideoTaskStage(projectId, divisionId, task.id, '连接中断，正在轮询任务状态…');
+      }
     }
     while (
       mountedRef.current &&
@@ -1172,40 +1761,117 @@ export function CleanSceneStudio({
       if (cur?.status === 'done') {
         setShootingStage(null);
         setShootingSegmentId(null);
+        setShootingShotId(null);
         await loadFilmTakesAndCut();
-        toast(`镜头 ${String(segment.order + 1).padStart(2, '0')} 已拍完入库`);
+        toast(
+          targetShot
+            ? `机位「${targetShot.label}」已拍完入库`
+            : `镜头 ${String(segment.order + 1).padStart(2, '0')} 已拍完入库`,
+        );
         return true;
       }
       if (!cur || cur.status !== 'running') {
         setShootingStage(null);
         setShootingSegmentId(null);
+        setShootingShotId(null);
         if (cur?.errorMessage) toast(cur.errorMessage);
         return false;
       }
-      const polled = await pollPortfolioVideoTask(comfyApi, projectId, divisionId, cur);
+      const polled = await pollPortfolioVideoTask(comfyApi, projectId, divisionId, cur, tela);
       if (polled) setShootingStage(polled.stageLabel);
     }
     setShootingStage(null);
     setShootingSegmentId(null);
+    setShootingShotId(null);
     return false;
   };
   const handleBatchShootScene = async (): Promise<void> => {
     if (batchShooting || orderedSegments.length === 0) return;
     batchCancelRef.current = false;
     setBatchShooting(true);
+    const isBatchCancelled = (): boolean => batchCancelRef.current || !mountedRef.current;
     try {
       for (const seg of orderedSegments) {
-        if (batchCancelRef.current || !mountedRef.current) break;
+        if (isBatchCancelled()) break;
         const hasTake = (takesBySegmentId.get(seg.id) ?? []).length > 0;
         if (hasTake) continue;
         await store.selectSegment(seg.id);
-        const ok = await shootSegmentTake(seg);
+        const ok = await shootSegmentTake(seg, undefined, null);
         if (!ok) break;
       }
     } finally {
       setBatchShooting(false);
       setShootingStage(null);
       setShootingSegmentId(null);
+      setShootingShotId(null);
+    }
+  };
+  const runCoverageBatchSetups = async (filterRole: 'master' | 'sub'): Promise<void> => {
+    if (batchShooting || !isCoverageScene) return;
+    batchCancelRef.current = false;
+    setBatchShooting(true);
+    const isBatchCancelled = (): boolean => batchCancelRef.current || !mountedRef.current;
+    try {
+      for (const seg of orderedSegments) {
+        if (isBatchCancelled()) break;
+        const setups = shotsBySegmentId.get(seg.id) ?? [];
+        for (const sh of setups) {
+          if (isBatchCancelled()) break;
+          const isMaster = sh.coverageRole === 'MASTER' || sh.coverageRole === 'WIDE';
+          if (filterRole === 'master' && !isMaster) continue;
+          if (filterRole === 'sub' && isMaster) continue;
+          if ((takesByShotId.get(sh.shotId) ?? []).length > 0) continue;
+          setSelectedShotId(sh.shotId);
+          await store.selectSegment(seg.id);
+          const ok = await shootSegmentTake(seg, undefined, sh);
+          if (!ok) return;
+        }
+      }
+    } finally {
+      setBatchShooting(false);
+      setShootingStage(null);
+      setShootingSegmentId(null);
+      setShootingShotId(null);
+    }
+  };
+  const handleBatchShootMasters = (): Promise<void> => runCoverageBatchSetups('master');
+  const handleBatchShootSubSetups = (): Promise<void> => runCoverageBatchSetups('sub');
+  const handleAddSetupToBeat = async (segId: string): Promise<void> => {
+    const seg = orderedSegments.find((s) => s.id === segId);
+    if (!seg || readOnly || !workId || !divisionId) return;
+    const existingShots = shotsBySegmentId.get(segId) ?? [];
+    const nextIdx = existingShots.length;
+    const slotLetter = String.fromCharCode(65 + Math.min(nextIdx, 25));
+    const beforeIds = new Set(existingShots.map((s) => s.shotId));
+    const ok = await store.mutate({
+      action: 'create-shot',
+      workId,
+      actOrEpisodeId: divisionId,
+      segmentId: segId,
+      label: `${slotLetter}机 副机位特写`,
+    });
+    if (!ok) return;
+    const createdShot = (store.getState().production?.state.shots ?? []).find(
+      (s) => s.segmentId === segId && s.state === 'ACTIVE' && !beforeIds.has(s.shotId),
+    );
+    if (createdShot) {
+      await store.mutate({
+        action: 'edit-shot',
+        workId,
+        actOrEpisodeId: divisionId,
+        segmentId: segId,
+        shotId: createdShot.shotId,
+        patch: {
+          coverageRole: 'CU',
+          cameraSlot: `CAM_${slotLetter}`,
+          lensMm: 50,
+          coverageStartOffsetSec: 0,
+          coverageDurationSec: Math.min(8, seg.durationSeconds),
+        },
+      });
+      await store.selectSegment(segId);
+      setSelectedShotId(createdShot.shotId);
+      toast(`已为节拍 ${seg.order + 1} 添加「${createdShot.label}」`);
     }
   };
   const ensureSceneVisualCut = async (): Promise<AssemblyCutDto | null> => {
@@ -1264,6 +1930,22 @@ export function CleanSceneStudio({
         }
       }
       setFfmpegMissingNotice(false);
+      if (isCoverageScene && typeof filmApi?.composeSceneVideo === 'function') {
+        await filmApi.composeSceneVideo({
+          projectId,
+          workId,
+          divisionId,
+          renderKey: `clean-export:${divisionId}`,
+          transition: 'cut',
+          quality: 'source',
+          autoCoverageRoughCut: true,
+          clips: [],
+          ...(dpLock?.lutPresetId ? { diPreset: { lutPresetId: dpLock.lutPresetId } } : {}),
+        });
+        await loadFilmTakesAndCut();
+        toast('已按多角度时间轴自动 L/J-Cut 顺片合成 MP4');
+        return;
+      }
       const cut = await ensureSceneVisualCut();
       if (!cut || typeof filmApi?.replaceAssemblyClips !== 'function') {
         toast('当前环境暂不支持纯画面合成导出');
@@ -1461,7 +2143,8 @@ export function CleanSceneStudio({
           duplicateDecision: 'KEEP_BOTH',
         });
       }
-      if (imported.status === 'CANCELLED' || imported.status === 'DUPLICATE_DECISION_REQUIRED') return;
+      if (imported.status === 'CANCELLED' || imported.status === 'DUPLICATE_DECISION_REQUIRED')
+        return;
       setCutawayAssetId(imported.assetId);
       await handleSaveCutaway(imported.assetId);
     } catch (err) {
@@ -1471,7 +2154,15 @@ export function CleanSceneStudio({
     }
   };
   const handleSavePrompt = async (): Promise<void> => {
-    if (!selectedSegment || !currentShotPromptInfo.primaryBindingId || !promptDirty || promptSaving) {
+    if (!selectedSegment || !promptDirty || promptSaving) {
+      return;
+    }
+    const targetBindingId =
+      currentShotPromptInfo.primaryBindingId ??
+      currentShotPromptInfo.currentBindings[0]?.binding.id ??
+      null;
+    if (!targetBindingId) {
+      toast('请先点击「↻ 重新编译」生成提示词槽位后再保存微调。');
       return;
     }
     if (!promptDraft.trim()) return;
@@ -1482,7 +2173,7 @@ export function CleanSceneStudio({
         workId,
         actOrEpisodeId: divisionId,
         segmentId: selectedSegment.id,
-        bindingId: currentShotPromptInfo.primaryBindingId,
+        bindingId: targetBindingId,
         text: promptDraft.trim(),
         confirmReplace: true,
       });
@@ -1494,26 +2185,151 @@ export function CleanSceneStudio({
       setPromptSaving(false);
     }
   };
+  const handleAdoptPromptBinding = async (bindingId: string): Promise<void> => {
+    if (!selectedSegment || readOnly || promptSaving) return;
+    setPromptSaving(true);
+    try {
+      const ok = activeShot
+        ? await store.mutate({
+            action: 'bind-shot-prompt',
+            workId,
+            actOrEpisodeId: divisionId,
+            segmentId: selectedSegment.id,
+            shotId: activeShot.shotId,
+            promptBindingId: bindingId,
+            confirmReplace: true,
+          })
+        : await store.mutate({
+            action: 'adopt-prompt',
+            workId,
+            actOrEpisodeId: divisionId,
+            segmentId: selectedSegment.id,
+            bindingId,
+            confirmReplace: true,
+          });
+      if (ok) toast('已切换采用提示词版本');
+    } finally {
+      setPromptSaving(false);
+    }
+  };
+  const handleQuickSetDuration = async (seconds: number): Promise<void> => {
+    if (!selectedSegment || readOnly) return;
+    if (activeShot) {
+      const offset = activeShot.coverageStartOffsetSec ?? 0;
+      const neededBeatSec = Number((offset + seconds).toFixed(1));
+      if (
+        neededBeatSec > selectedSegment.durationSeconds ||
+        activeShot.coverageRole === 'MASTER' ||
+        activeShot.coverageRole === 'WIDE'
+      ) {
+        const resized = await store.mutate({
+          action: 'resize-segment',
+          workId,
+          actOrEpisodeId: divisionId,
+          segmentId: selectedSegment.id,
+          durationSeconds: Math.max(seconds, neededBeatSec),
+        });
+        if (!resized) return;
+      }
+      await store.mutate({
+        action: 'edit-shot',
+        workId,
+        actOrEpisodeId: divisionId,
+        segmentId: selectedSegment.id,
+        shotId: activeShot.shotId,
+        patch: { coverageDurationSec: seconds },
+      });
+      return;
+    }
+    await store.mutate({
+      action: 'resize-segment',
+      workId,
+      actOrEpisodeId: divisionId,
+      segmentId: selectedSegment.id,
+      durationSeconds: seconds,
+    });
+  };
   const handleRegenerateCurrentShotPrompt = async (): Promise<void> => {
     if (!selectedSegment || !projectId || readOnly || promptSaving) return;
     setPromptSaving(true);
     try {
-      await regeneratePortfolioSegmentInPlace({
-        project: { projectId, sessionId },
-        store,
-        workId,
-        divisionId,
-        divisionKind: sceneMode ? 'SCENE' : 'EPISODE',
-        divisionTitle,
-        segment: selectedSegment,
-      });
-      toast(`已重写第 ${selectedSegment.order + 1} 镜提示词`);
+      if (activeShot) {
+        const res = await regeneratePortfolioSegmentInPlace({
+          project: { projectId, sessionId },
+          store,
+          workId,
+          divisionId,
+          divisionKind: sceneMode ? 'SCENE' : 'EPISODE',
+          divisionTitle,
+          segment: selectedSegment,
+          portfolioShotId: activeShot.shotId,
+          skipAutoAdopt: true,
+        });
+        const promptVersionId = res.versionIds.at(-1) ?? res.versionIds[0];
+        if (promptVersionId) {
+          await store.mutate({
+            action: 'adopt-shot-prompts-batch',
+            workId,
+            actOrEpisodeId: divisionId,
+            bindings: [
+              { segmentId: selectedSegment.id, shotId: activeShot.shotId, promptVersionId },
+            ],
+            confirmReplace: true,
+          });
+        }
+        toast(`已重写机位「${activeShot.label}」提示词`);
+      } else {
+        await regeneratePortfolioSegmentInPlace({
+          project: { projectId, sessionId },
+          store,
+          workId,
+          divisionId,
+          divisionKind: sceneMode ? 'SCENE' : 'EPISODE',
+          divisionTitle,
+          segment: selectedSegment,
+        });
+        toast(`已重写第 ${selectedSegment.order + 1} 镜提示词`);
+      }
     } catch (err) {
       toast(describeIpcError(err));
     } finally {
       setPromptSaving(false);
     }
   };
+  const handleSelectShot = useCallback(
+    (segId: string, shotId: string): void => {
+      setSelectedShotId(shotId);
+      if (segId !== selectedSegmentId) {
+        void store.selectSegment(segId);
+      }
+    },
+    [selectedSegmentId, store],
+  );
+  const handleChangePreviewMode = useCallback(
+    (nextMode: 'shot' | 'roughcut'): void => {
+      setPreviewMode(nextMode);
+      if (nextMode === 'roughcut') {
+        const firstReadyBeat = orderedSegments.find((s) =>
+          (shotsBySegmentId.get(s.id) ?? []).some((sh) => Boolean(preferredTakeForShot(sh.shotId))),
+        );
+        if (firstReadyBeat) {
+          setScenePlaying(true);
+          const master = (shotsBySegmentId.get(firstReadyBeat.id) ?? []).find(
+            (sh) =>
+              (sh.coverageRole === 'MASTER' || sh.coverageRole === 'WIDE') &&
+              Boolean(preferredTakeForShot(sh.shotId)),
+          );
+          if (master) setSelectedShotId(master.shotId);
+          void store.selectSegment(firstReadyBeat.id);
+        }
+      } else {
+        setScenePlaying(false);
+        mainVideoRef.current?.pause();
+        roughCutSubVideoRef.current?.pause();
+      }
+    },
+    [orderedSegments, shotsBySegmentId, preferredTakeForShot, store],
+  );
   const togglePlayShot = useCallback(() => {
     setScenePlaying(false);
     if (!mainVideoRef.current) return;
@@ -1537,11 +2353,12 @@ export function CleanSceneStudio({
   }, [scenePlaying, orderedSegments, preferredTakeForSegment, store]);
   const anyModalOpen = Boolean(
     editingCharacter !== null ||
-      materialsModalOpen ||
-      durationModalOpen ||
-      confirmResplitOpen ||
-      cutawayModalOpen ||
-      nleExportOpen,
+    materialsModalOpen ||
+    framesModalOpen ||
+    durationModalOpen ||
+    confirmResplitOpen ||
+    cutawayModalOpen ||
+    nleExportOpen,
   );
   const shortcutRef = useRef<(e: KeyboardEvent) => void>(() => {});
   shortcutRef.current = (event) => {
@@ -1554,22 +2371,39 @@ export function CleanSceneStudio({
     }
     if (anyModalOpen || event.altKey || event.ctrlKey || event.metaKey) return;
     const target = event.target;
-    if (target instanceof HTMLElement && target.closest('input, textarea, select, [contenteditable]')) {
+    if (
+      target instanceof HTMLElement &&
+      target.closest('input, textarea, select, [contenteditable]')
+    ) {
       return;
     }
     if (event.key === 'ArrowLeft' && selectedIndex > 0) {
       event.preventDefault();
       void store.selectSegment(orderedSegments[selectedIndex - 1]!.id);
-    } else if (event.key === 'ArrowRight' && selectedIndex >= 0 && selectedIndex < orderedSegments.length - 1) {
+    } else if (
+      event.key === 'ArrowRight' &&
+      selectedIndex >= 0 &&
+      selectedIndex < orderedSegments.length - 1
+    ) {
       event.preventDefault();
       void store.selectSegment(orderedSegments[selectedIndex + 1]!.id);
     } else if (event.key === ' ' && activeMonitorVideoUrl) {
       event.preventDefault();
       togglePlayShot();
-    } else if ((event.key === 's' || event.key === 'S') && selectedSegment && activeTake && !readOnly) {
+    } else if (
+      (event.key === 's' || event.key === 'S') &&
+      selectedSegment &&
+      activeTake &&
+      !readOnly
+    ) {
       event.preventDefault();
       void handleSelectOrCircleTake(selectedSegment, activeTake, true);
-    } else if ((event.key === 'g' || event.key === 'G') && selectedSegment && !readOnly && !shootingStage) {
+    } else if (
+      (event.key === 'g' || event.key === 'G') &&
+      selectedSegment &&
+      !readOnly &&
+      !shootingStage
+    ) {
       event.preventDefault();
       void shootSegmentTake(selectedSegment);
     }
@@ -1584,7 +2418,26 @@ export function CleanSceneStudio({
     [state.sources?.assets],
   );
   const aspectRatioCss = cssAspectRatioFromDpLock(dpLock?.aspectRatio, workKind);
-  const isPortraitStage = aspectRatioCss === '9 / 16';
+  const prevSegmentLastFrame = useMemo(() => {
+    if (selectedIndex <= 0) return undefined;
+    const prevSeg = orderedSegments[selectedIndex - 1];
+    if (!prevSeg) return undefined;
+    const prevShots = shotsBySegmentId.get(prevSeg.id) ?? [];
+    const prevMaster =
+      prevShots.find((sh) => sh.coverageRole === 'MASTER' || sh.coverageRole === 'WIDE') ??
+      prevShots[0];
+    return (
+      (prevMaster ? sceneFrames[shotFrameKey(prevSeg.id, prevMaster.shotId)]?.last : undefined) ??
+      sceneFrames[prevSeg.id]?.last
+    );
+  }, [selectedIndex, orderedSegments, shotsBySegmentId, sceneFrames]);
+  const activeFramesPair = useMemo(() => {
+    if (!selectedSegment) return undefined;
+    if (isCoverageScene && activeShot) {
+      return sceneFrames[shotFrameKey(selectedSegment.id, activeShot.shotId)];
+    }
+    return sceneFrames[selectedSegment.id];
+  }, [selectedSegment, isCoverageScene, activeShot, sceneFrames]);
   const sceneNumLabel = sceneHeader
     ? `${sceneHeader.unitLabel || '场'}次 ${String(sceneHeader.sceneIndex + 1).padStart(2, '0')}`
     : '本场';
@@ -1622,21 +2475,19 @@ export function CleanSceneStudio({
         hasSegments={orderedSegments.length > 0}
         onExportMp4={syncVisualTracksAndRenderMp4}
         onOpenNleExport={() => setNleExportOpen(true)}
+        sceneScriptText={sceneScriptText}
+        currentShotExcerpt={currentShotPromptInfo.promptText || null}
+        batchPrompting={batchPrompting}
+        batchPromptProgress={batchPromptProgress}
+        splitPreviewPending={splitPreviewPending}
+        totalSceneDurationLabel={durationLabel(totalSceneDurationSec)}
+        onCancelBatchPrompts={handleCancelBatchPrompts}
+        onBatchGeneratePrompts={handleBatchGenerateScenePrompts}
+        onRequestResplit={() => setConfirmResplitOpen(true)}
+        ffmpegMissingNotice={ffmpegMissingNotice}
+        ffmpegInstalling={ffmpegInstalling}
+        onInstallFfmpeg={handleInstallFfmpeg}
       />
-
-      {ffmpegMissingNotice && (
-        <div className="clean-ffmpeg-banner">
-          <span>尚未检测到 FFmpeg 可执行文件，无法在本地拼接 MP4。可点击右侧按钮一键安装内置便携版。</span>
-          <button
-            type="button"
-            className="clean-pill-btn is-charcoal"
-            disabled={ffmpegInstalling}
-            onClick={() => void handleInstallFfmpeg()}
-          >
-            {ffmpegInstalling ? '正在下载安装 FFmpeg…' : '一键安装内置 FFmpeg'}
-          </button>
-        </div>
-      )}
 
       {orderedSegments.length === 0 ? (
         <SceneEmptySplitCard
@@ -1657,6 +2508,8 @@ export function CleanSceneStudio({
           shotMaxCapChoice={shotMaxCapChoice}
           onSelectShotMaxCap={handleSelectShotMaxCap}
           effectiveMaxShotSec={effectiveMaxShotSec}
+          videoEngine={videoEngine}
+          onVideoEngineChange={setVideoEngine}
           shootingMode={shootingMode}
           onChangeShootingMode={changeShootingMode}
           autoSplitting={autoSplitting}
@@ -1675,76 +2528,7 @@ export function CleanSceneStudio({
         />
       ) : (
         <div className="clean-workspace" data-testid="clean-scene-studio">
-          {(batchPrompting || orderedSegments.length - pipelineStats.promptReadyShots > 0) && (() => {
-            const totalCount = batchPromptProgress?.total ?? orderedSegments.length;
-            const doneCount = batchPromptProgress?.completed ?? pipelineStats.promptReadyShots;
-            const remainingCount = Math.max(0, orderedSegments.length - pipelineStats.promptReadyShots);
-            const pct = totalCount > 0 ? Math.min(100, Math.round((doneCount / totalCount) * 100)) : 0;
-            return batchPrompting ? (
-              <div className="clean-prompt-banner is-running" role="status" data-testid="clean-prompt-progress-banner">
-                <div className="clean-prompt-banner-main">
-                  <div className="clean-prompt-banner-text">
-                    正在生成提示词 (已完成 {doneCount} / {totalCount} 镜)
-                  </div>
-                  <div className="clean-split-bar">
-                    <div className="clean-split-bar-fill" style={{ width: `${pct}%` }} />
-                  </div>
-                  {batchPromptProgress?.detailText && (
-                    <div className="clean-prompt-banner-sub">{batchPromptProgress.detailText}</div>
-                  )}
-                </div>
-                <div className="clean-prompt-banner-actions">
-                  <button
-                    type="button"
-                    className="clean-pill-btn"
-                    data-testid="clean-stop-prompts-btn"
-                    onClick={handleCancelBatchPrompts}
-                  >
-                    随时停止（保留已生成镜头）
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div
-                className={`clean-prompt-banner${splitPreviewPending ? ' is-preview' : ''}`}
-                role="status"
-                data-testid="clean-prompt-review-banner"
-              >
-                <div className="clean-prompt-banner-main">
-                  <div className="clean-prompt-banner-text">
-                    {splitPreviewPending
-                      ? `已按剧本拆分为 ${orderedSegments.length} 个镜头（共 ${durationLabel(totalSceneDurationSec)}），请确认时长无误后点击「一键生成全部镜头提示词」`
-                      : `本场还有 ${remainingCount}/${orderedSegments.length} 个镜头尚未生成提示词（支持断点续生，保留已完成镜头）`}
-                  </div>
-                  <div className="clean-prompt-banner-sub">
-                    底部镜头带可先逐镜微调或重拆时长；生成时将按 60 秒滑窗批次流式写入并保持前后镜头连戏
-                  </div>
-                </div>
-                <div className="clean-prompt-banner-actions">
-                  <button
-                    type="button"
-                    className="clean-pill-btn"
-                    disabled={readOnly}
-                    onClick={() => setConfirmResplitOpen(true)}
-                  >
-                    重新调整时长拆分
-                  </button>
-                  <button
-                    type="button"
-                    className="clean-pill-btn is-charcoal"
-                    data-testid="clean-generate-all-prompts-btn"
-                    disabled={readOnly}
-                    onClick={() => void handleBatchGenerateScenePrompts()}
-                  >
-                    {pipelineStats.promptReadyShots > 0 && !splitPreviewPending
-                      ? `补齐剩余 ${remainingCount} 镜提示词`
-                      : '一键生成全部镜头提示词'}
-                  </button>
-                </div>
-              </div>
-            );
-          })()}
-          <div className={`clean-stage-grid${isPortraitStage ? ' is-portrait' : ''}`}>
+          <div className="clean-stage-grid">
             <SceneMonitor
               aspectRatioCss={aspectRatioCss}
               mainVideoRef={mainVideoRef}
@@ -1767,6 +2551,27 @@ export function CleanSceneStudio({
               onVideoEnded={() => {
                 if (!scenePlaying || !selectedSegment) return;
                 const idx = orderedSegments.findIndex((s) => s.id === selectedSegment.id);
+                if (isCoverageScene) {
+                  const nextBeat = orderedSegments.slice(idx + 1).find((s) =>
+                    (shotsBySegmentId.get(s.id) ?? []).some((sh) =>
+                      Boolean(preferredTakeForShot(sh.shotId)),
+                    ),
+                  );
+                  if (nextBeat) {
+                    const nextShots = shotsBySegmentId.get(nextBeat.id) ?? [];
+                    const nextMaster =
+                      nextShots.find(
+                        (sh) =>
+                          (sh.coverageRole === 'MASTER' || sh.coverageRole === 'WIDE') &&
+                          Boolean(preferredTakeForShot(sh.shotId)),
+                      ) ?? nextShots.find((sh) => Boolean(preferredTakeForShot(sh.shotId)));
+                    if (nextMaster) setSelectedShotId(nextMaster.shotId);
+                    void store.selectSegment(nextBeat.id);
+                  } else {
+                    setScenePlaying(false);
+                  }
+                  return;
+                }
                 const nextReady = orderedSegments
                   .slice(idx + 1)
                   .find((s) => Boolean(preferredTakeForSegment(s.id)));
@@ -1784,29 +2589,76 @@ export function CleanSceneStudio({
               onImportTakeVideo={handleImportTakeVideo}
               readOnly={readOnly}
               shootingBusy={Boolean(shootingStage)}
+              isCoverageScene={isCoverageScene}
+              previewMode={previewMode}
+              onChangePreviewMode={handleChangePreviewMode}
+              beatSetups={beatSetups}
+              activeShot={activeShot}
+              onSelectShot={(shotId) => {
+                setPreviewMode('shot');
+                setScenePlaying(false);
+                setSelectedShotId(shotId);
+              }}
+              preferredTakeForShot={preferredTakeForShot}
+              roughCutSubUrl={roughCutSubUrl}
+              roughCutSubVideoRef={roughCutSubVideoRef}
+              activeSetupLabel={
+                previewMode === 'roughcut' && roughCutActiveSubCut
+                  ? `顺片预演 · ${roughCutActiveSubCut.shot.label}`
+                  : previewMode === 'roughcut' && masterShotForSelectedBeat
+                    ? `顺片预演 · ${masterShotForSelectedBeat.label}`
+                    : activeShot
+                      ? `${activeShot.cameraSlot ? `${activeShot.cameraSlot} · ` : ''}${activeShot.label}`
+                      : null
+              }
             />
 
             <ShotInspector
               store={store}
               selectedSegment={selectedSegment}
+              activeShot={activeShot}
               dpLock={dpLock}
               boundCharactersForShot={boundCharactersForShot}
               boundAssetsForShot={boundAssetsForShot}
+              seriesSharedAssetIds={seriesSharedAssetIds}
               matchedVoiceSeedCharacters={matchedVoiceSeedCharacters}
+              firstFrame={activeFramesPair?.first ?? null}
+              lastFrame={activeFramesPair?.last ?? null}
+              onOpenFramesModal={() => setFramesModalOpen(true)}
               promptDraft={promptDraft}
               setPromptDraft={setPromptDraft}
               promptDirty={promptDirty}
               setPromptDirty={setPromptDirty}
               promptSaving={promptSaving}
+              promptVersionBindings={currentShotPromptInfo.currentBindings}
+              activePromptBindingId={currentShotPromptInfo.primaryBindingId}
+              onAdoptPromptBinding={handleAdoptPromptBinding}
+              characterBehaviorEntries={characterBehaviorEntries}
               includeVoiceSeeds={includeVoiceSeeds}
               setIncludeVoiceSeeds={setIncludeVoiceSeeds}
               readOnly={readOnly}
               videoPreset={videoPreset}
+              videoEngine={videoEngine}
+              onVideoEngineChange={getOptionalHairuiboApi()?.tela ? setVideoEngine : undefined}
               comfyConnection={comfyConnection}
               shootingStage={shootingStage}
+              longVideoFrames={videoEngine === 'TELA' && selectedSegment
+                ? snapTelaH3Frames(activeShot?.coverageDurationSec ?? selectedSegment.durationSeconds)
+                : 0}
               workId={workId}
               divisionId={divisionId}
               onOpenDurationModal={() => setDurationModalOpen(true)}
+              onQuickSetDuration={handleQuickSetDuration}
+              onOpenInTela={() => {
+                if (!selectedSegment) return;
+                requestOpenTelaShot({
+                  projectId,
+                  workId,
+                  divisionId,
+                  segmentId: selectedSegment.id,
+                  ...(activeShot ? { shotId: activeShot.shotId } : {}),
+                });
+              }}
               onEditCharacter={(charView) => setEditingCharacter(charView)}
               onOpenMaterialsModal={() => setMaterialsModalOpen(true)}
               onSavePrompt={handleSavePrompt}
@@ -1816,6 +2668,8 @@ export function CleanSceneStudio({
           </div>
 
           <ShotFilmstrip
+            state={state}
+            workKind={workKind}
             orderedSegments={orderedSegments}
             selectedSegment={selectedSegment}
             selectedSegmentId={selectedSegmentId}
@@ -1826,9 +2680,25 @@ export function CleanSceneStudio({
             readOnly={readOnly}
             batchShooting={batchShooting}
             shootingSegmentId={shootingSegmentId}
+            shootingShotId={shootingShotId}
+            isCoverageScene={isCoverageScene}
+            shotsBySegmentId={shotsBySegmentId}
+            activeShotId={activeShotId}
+            preferredTakeForShot={preferredTakeForShot}
+            onSelectShot={handleSelectShot}
+            onAddSetupToBeat={handleAddSetupToBeat}
+            onBatchShootMasters={handleBatchShootMasters}
+            onBatchShootSubSetups={handleBatchShootSubSetups}
             preferredTakeForSegment={preferredTakeForSegment}
             renderThumb={(seg, prefTake) => {
-              const firstFrame = sceneFrames[seg.id]?.first;
+              const segShots = shotsBySegmentId.get(seg.id) ?? [];
+              const masterShot =
+                segShots.find((sh) => sh.coverageRole === 'MASTER' || sh.coverageRole === 'WIDE') ??
+                segShots[0];
+              const firstFrame =
+                (isCoverageScene && masterShot
+                  ? sceneFrames[shotFrameKey(seg.id, masterShot.shotId)]?.first
+                  : undefined) ?? sceneFrames[seg.id]?.first;
               return (
                 <FilmstripShotThumb
                   projectId={projectId}
@@ -1839,8 +2709,15 @@ export function CleanSceneStudio({
                 />
               );
             }}
-            v2CutawaysForSelected={v2CutawaysForSelected}
-            onSelectSegment={(segId) => void store.selectSegment(segId)}
+            cutClips={cutClips}
+            onSelectSegment={(segId) => {
+              const firstShot =
+                (shotsBySegmentId.get(segId) ?? []).find(
+                  (sh) => sh.coverageRole === 'MASTER' || sh.coverageRole === 'WIDE',
+                ) ?? shotsBySegmentId.get(segId)?.[0];
+              setSelectedShotId(firstShot?.shotId ?? null);
+              void store.selectSegment(segId);
+            }}
             onRequestResplit={() => setConfirmResplitOpen(true)}
             onBatchShoot={handleBatchShootScene}
             onCancelBatch={() => {
@@ -1867,8 +2744,69 @@ export function CleanSceneStudio({
         />
       )}
       {materialsModalOpen && (
-        <PortfolioModal wide title="调整本镜头出镜资产" onClose={() => setMaterialsModalOpen(false)}>
+        <PortfolioModal
+          wide
+          title="调整本镜头出镜资产"
+          onClose={() => setMaterialsModalOpen(false)}
+        >
           <PortfolioSegmentAssets state={state} store={store} />
+        </PortfolioModal>
+      )}
+      {framesModalOpen && selectedSegment && (
+        <PortfolioModal
+          wide
+          title={
+            isCoverageScene && activeShot
+              ? `节拍 #${selectedSegment.order + 1} · ${activeShot.label} · 首尾帧画面设置`
+              : `镜头 #${selectedSegment.order + 1} · 首尾帧画面设置`
+          }
+          onClose={() => {
+            setFramesModalOpen(false);
+            setFramesRev((r) => r + 1);
+          }}
+        >
+          <div className="clean-modal-stack">
+            {prevSegmentLastFrame && (
+              <div className="clean-popover-foot">
+                <span className="clean-target-hint">
+                  上一镜头尾帧：{prevSegmentLastFrame.label}
+                </span>
+                <button
+                  type="button"
+                  className="clean-pill-btn"
+                  disabled={readOnly}
+                  onClick={() => {
+                    void store
+                      .mutate({
+                        action: 'set-segment-frames',
+                        workId,
+                        actOrEpisodeId: divisionId,
+                        segmentId: selectedSegment.id,
+                        ...(isCoverageScene && activeShot ? { shotId: activeShot.shotId } : {}),
+                        firstFrameAssetId: prevSegmentLastFrame.assetId,
+                        firstFrameVersionId: prevSegmentLastFrame.assetVersionId ?? null,
+                      })
+                      .then((ok) => {
+                        if (ok) {
+                          setFramesRev((r) => r + 1);
+                          toast('已沿用上一镜尾帧作为本镜首帧');
+                        }
+                      });
+                  }}
+                >
+                  沿用上镜尾帧为首帧
+                </button>
+              </div>
+            )}
+            <PortfolioSegmentFrames
+              key={`${selectedSegment.id}:${isCoverageScene && activeShot ? activeShot.shotId : 'seg'}:${framesRev}`}
+              state={state}
+              store={store}
+              segmentId={selectedSegment.id}
+              shotId={isCoverageScene ? (activeShot?.shotId ?? null) : null}
+              disabled={readOnly}
+            />
+          </div>
         </PortfolioModal>
       )}
       {durationModalOpen && selectedSegment && (
@@ -1898,8 +2836,11 @@ export function CleanSceneStudio({
                 >
                   {(() => {
                     const rec =
-                      scriptStats.estimatedDurationSeconds ?? scriptStats.performableEstimatedSeconds;
-                    return rec ? `AI 按剧情估算（推荐，约 ${durationLabel(rec)}）` : 'AI 按剧情节奏估算';
+                      scriptStats.estimatedDurationSeconds ??
+                      scriptStats.performableEstimatedSeconds;
+                    return rec
+                      ? `AI 按剧情估算（推荐，约 ${durationLabel(rec)}）`
+                      : 'AI 按剧情节奏估算';
                   })()}
                 </button>
                 <button
@@ -1944,7 +2885,7 @@ export function CleanSceneStudio({
                   <button
                     key={choice}
                     type="button"
-                    aria-pressed={shotMaxCapChoice === choice}
+                    aria-pressed={effectiveMaxShotSec === Number(choice)}
                     onClick={() => handleSelectShotMaxCap(choice)}
                   >
                     {choice}s

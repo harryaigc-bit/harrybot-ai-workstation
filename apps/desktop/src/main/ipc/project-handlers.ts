@@ -7,7 +7,7 @@ import type {
 } from '@hairuibo/ipc-contracts';
 import { ProjectSessionService, ProjectRegistryService } from '@hairuibo/project-core';
 import { getSharedProjectSession, getRegistryDatabase } from './project-session-access';
-import { notifyProjectClosed } from './project-close-hooks';
+import { notifyProjectClosed, notifyProjectOpened } from './project-close-hooks';
 import { resolveExistingRoot, type RegistryRoots } from './project-path-boundary';
 import { readStoredProjectFacts, registerProjectEntryHandlers } from './project-entry-handlers';
 class ProjectIpcContext {
@@ -53,6 +53,7 @@ export function registerProjectHandlers(): void {
       });
       const registryDb = await ctx.getRegistryDb();
       ctx.registryService.updateRecentMetadata(result.context.projectId, registryDb);
+      notifyProjectOpened(result.context.projectId);
       return {
         projectId: result.context.projectId,
         name: result.project.name,
@@ -81,6 +82,7 @@ export function registerProjectHandlers(): void {
       });
       const registryDb = await ctx.getRegistryDb();
       ctx.registryService.updateRecentMetadata(result.context.projectId, registryDb);
+      notifyProjectOpened(result.context.projectId);
       return {
         projectId: result.context.projectId,
         name: result.project.name,

@@ -1112,3 +1112,6 @@ export type {
 } from './expression-authoring';
 export { FACS_AUTHORING_CATALOG, FACS_PROCEDURAL_ACTIONS } from './facs-authoring-catalog';
 export type { FacsAuthoringAction } from './facs-authoring-catalog';
+export * from './tela';
+export * from './series-bible';
+export { TELA_MAX_SECONDS, TELA_MAX_FRAMES, snapTelaH3Frames } from './tela';

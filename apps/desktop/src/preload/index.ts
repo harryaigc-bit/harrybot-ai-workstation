@@ -28,14 +28,17 @@ import { createPortfolioApi } from './portfolio-api';
 import { createFilmProductionApi } from './film-production-api';
 import { createWorkflowApi } from './workflow-api';
 import { createComfyUiApi } from './comfyui-api';
+import { createTelaApi } from './tela-api';
 import { createExecutionApi } from './execution-api';
 import { createWorldMapV2Api } from './world-map-v2-api';
 import {
   COMFYUI_EVENTS,
+  TELA_EVENTS,
   EXECUTION_EVENTS,
   FILM_PRODUCTION_EVENTS,
   WORLD_MAP_V2_EVENTS,
   IPC_CHANNELS,
+  SERIES_BIBLE_CHANNELS,
   isAllowedChannel,
 } from '@hairuibo/ipc-contracts';
 import type {
@@ -53,7 +56,14 @@ import type {
   SettingsProviderSaveRequest,
   SettingsProviderSetEnabledRequest,
 } from '@hairuibo/ipc-contracts';
-import type { IpcChannel, IpcRequestMap } from '@hairuibo/ipc-contracts';
+import type {
+  IpcChannel,
+  IpcRequestMap,
+  SeriesBibleApi,
+  SeriesBibleGetRequest,
+  SeriesBibleMaterializePartsRequest,
+  SeriesBibleSaveRequest,
+} from '@hairuibo/ipc-contracts';
 import type { CharacterStateCopyRequest, CharacterStateSetDefaultRequest, StoryActGetRequest, WorkScopeGetEntryWithAssetRefsRequest, IpcResponseMap, ProjectOpenRequest, ProjectListRecentRequest, ProjectResolveRootRequest, AssetGetRequest, AssetReadModelRequest, AssetListRequest, AssetUpdateRequest, AssetImportRequest, AssetListReferencesRequest, AssetAttachReferenceRequest, AssetDetachReferenceRequest, CharacterCollectionListRequest, CharacterCollectionCreateRequest, CharacterCollectionUpdateRequest, CharacterCollectionDeleteRequest, CharacterListRequest, CharacterGetRequest, CharacterCreateRequest, CharacterUpdateRequest, CharacterRenameRequest, CharacterCopyRequest, CharacterIpTransferRequest, CharacterDeleteGuardRequest, CharacterDeleteRequest, CharacterStateListRequest, CharacterStateGetRequest, CharacterStateCreateRequest, CharacterStateUpdateRequest, CharacterStateDeleteRequest, CharacterEffectiveProfileRequest, CharacterResolveAssetRequest, CharacterTimelineListRequest, CharacterTimelineGetRequest, CharacterTimelineCreateRequest, CharacterTimelineUpdateRequest, CharacterTimelineAddParticipantRequest, CharacterTimelineRemoveParticipantRequest, CharacterStateQueryReferencesRequest, CharacterAIProposalRequest, StoryGetRequest, StoryUpdateRequest, StoryActListRequest, StoryActCreateRequest, StoryActUpdateRequest, StoryActDeleteRequest, StorySequenceListRequest, StorySequenceCreateRequest, StorySceneListRequest, StorySceneGetRequest, StorySceneCreateRequest, StorySceneUpdateRequest, StorySceneDeleteRequest, StoryBeatListRequest, StoryBeatCreateRequest, StoryBeatUpdateRequest, StoryBeatDeleteRequest, StorySceneCharacterListRequest, StorySceneCharacterAddRequest, StorySceneCharacterRemoveRequest, StorySceneAssetListRequest, StorySceneAssetBindRequest, DbEntryCreateRequest, DbEntryUpdateRequest, FacsUnitListRequest, ExpressionListRequest, ExpressionCreateRequest, ExpressionUpdateRequest, ExpressionDeleteRequest, FacsExtensionSetListRequest, FacsExtensionSetDeleteGuardRequest, CharacterExpressionListRequest, CharacterExpressionBindRequest, CharacterExpressionUnbindRequest, CharacterExpressionSetDefaultRequest, CharacterExpressionUpdateReferenceRequest, CharacterExpressionRefreshSyncRequest, ActionListRequest, ActionCreateRequest, ActionUpdateRequest, ActionSequenceCreateRequest, ActionPhaseCreateRequest, DialogueCaseGetByEntryIdRequest, DialogueGetTimelineRequest, GlobalSceneTemplateListRequest, GlobalSceneTemplateCreateRequest, GlobalSceneTemplateUpdateRequest, GlobalSceneTemplateCopyToProjectRequest, DbEntryBindToProjectRequest, DbEntryUnbindFromProjectRequest, DbEntryDeleteGuardRequest, DbEntryCopyToProjectRequest, DbEntryRefreshBindingStateRequest, DbEntryForkBindingRequest, DbEntryUpdateFromSourceRequest, LocationCreateRequest, SceneLocationBindRequest, LocationAssetBindRequest, WorkScopeCopyRequest, WorkScopeCompareBindingRequest, WorkScopeListBindingsRequest, SyncResolveStatusRequest, SyncExecuteDecisionRequest, WorldMapCreateRequest, WorldMapWorkLinkSetRequest, LoadExpressionDraftRequest, SaveExpressionDraftRequest, FacsKnowledgeAuRequest, FacsKnowledgeExpressionIdRequest, FacsKnowledgeListBuiltInExpressionsRequest, FacsKnowledgeSearchRequest } from '@hairuibo/ipc-contracts';
 function invokeChannel<TChannel extends IpcChannel>(
   channel: TChannel,
@@ -71,6 +81,7 @@ function subscribeEvent(channel: string, listener: (payload: unknown) => void): 
     !(
       [
         ...Object.values(COMFYUI_EVENTS),
+        ...Object.values(TELA_EVENTS),
         ...Object.values(EXECUTION_EVENTS),
         ...Object.values(FILM_PRODUCTION_EVENTS),
         ...Object.values(WORLD_MAP_V2_EVENTS),
@@ -92,6 +103,13 @@ const hairuiboAPI = {
   film: createFilmProductionApi(invokeChannel, subscribeEvent),
   workflow: createWorkflowApi(invokeChannel),
   comfyui: createComfyUiApi(invokeChannel, subscribeEvent),
+  tela: createTelaApi(invokeChannel, subscribeEvent),
+  seriesBible: {
+    LIST: (request) => invokeChannel(SERIES_BIBLE_CHANNELS.LIST, request),
+    GET: (request) => invokeChannel(SERIES_BIBLE_CHANNELS.GET, request),
+    SAVE: (request) => invokeChannel(SERIES_BIBLE_CHANNELS.SAVE, request),
+    MATERIALIZE_PARTS: (request) => invokeChannel(SERIES_BIBLE_CHANNELS.MATERIALIZE_PARTS, request),
+  } satisfies SeriesBibleApi,
   execution: createExecutionApi(invokeChannel, subscribeEvent),
   worldMapV2: createWorldMapV2Api(invokeChannel, subscribeEvent),
   getAppVersion: (): Promise<IpcResponseMap['hairuibo:app:get-version']> => { return invokeChannel(IPC_CHANNELS.GET_VERSION); },
@@ -338,6 +356,15 @@ const hairuiboAPI = {
   },
   workScopeGetEntryWithAssetRefs: (request: WorkScopeGetEntryWithAssetRefsRequest): Promise<IpcResponseMap['hairuibo:dbentry:workscope-get-entry-with-asset-refs']> => {
     return invokeChannel(IPC_CHANNELS.WORKSCOPE_GET_ENTRY_WITH_ASSET_REFS, request);
+  },
+  getSeriesBible: (request: SeriesBibleGetRequest): Promise<IpcResponseMap['hairuibo:series:get']> => {
+    return invokeChannel(SERIES_BIBLE_CHANNELS.GET, request);
+  },
+  saveSeriesBible: (request: SeriesBibleSaveRequest): Promise<IpcResponseMap['hairuibo:series:save']> => {
+    return invokeChannel(SERIES_BIBLE_CHANNELS.SAVE, request);
+  },
+  materializeSeriesParts: (request: SeriesBibleMaterializePartsRequest): Promise<IpcResponseMap['hairuibo:series:materialize-parts']> => {
+    return invokeChannel(SERIES_BIBLE_CHANNELS.MATERIALIZE_PARTS, request);
   },
 } as const;
 contextBridge.exposeInMainWorld('hairuiboAPI', hairuiboAPI);

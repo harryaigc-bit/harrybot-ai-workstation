@@ -6,8 +6,24 @@ import type {
 } from './types';
 import { applySpeedAndPitchWav, isValidRiffWave, measureWavDurationMs } from './wav-dsp';
 import { estimateFundamentalFreqHz, parseWavPcmSamples } from '../agent/voiceprint-generator';
+function validateHttpServiceUrl(raw: string, label: string): string {
+  let url: URL;
+  try {
+    url = new URL(raw.trim());
+  } catch {
+    throw new Error(`${label}地址格式无效。`);
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new Error(`${label}地址仅允许 http: 或 https: 协议。`);
+  }
+  if (url.username || url.password || url.hash) {
+    throw new Error(`${label}地址不允许包含内嵌账号密码或片段标识。`);
+  }
+  return url.toString().replace(/\/+$/, '');
+}
 function normalizeBaseUrl(raw: string): string {
-  return raw.trim().replace(/\/+$/, '') || 'http://127.0.0.1:9880';
+  const candidate = raw.trim() || 'http://127.0.0.1:9880';
+  return validateHttpServiceUrl(candidate, '本地开源语音服务');
 }
 function engineLabel(config: OpenSourceVoiceConfig): string {
   if (config.engine === 'indextts') return 'IndexTTS 1.5';
@@ -44,10 +60,11 @@ async function readWavResponse(res: Response): Promise<Buffer> {
 async function synthesizeComfyVoice(
   config: OpenSourceVoiceConfig, item: DialogueSynthesisItem, signal: AbortSignal, fetchImpl: typeof fetch,
 ): Promise<Buffer> {
-  const endpoint = config.comfyEndpointUrl?.trim();
-  if (!endpoint) throw new Error('请配置 ComfyUI 语音端点。');
+  const rawEndpoint = config.comfyEndpointUrl?.trim();
+  if (!rawEndpoint) throw new Error('请配置 ComfyUI 语音端点。');
+  const endpoint = validateHttpServiceUrl(rawEndpoint, 'ComfyUI 语音端点');
   const response = await fetchImpl(endpoint, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, signal,
+    method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json' }, signal,
     body: JSON.stringify({
       text: item.text, instructions: [item.designPrompt, item.emotionInstruction].filter(Boolean).join('；'),
       gender: item.gender, speed: item.speedRatio ?? 1, seed: item.seed,
@@ -94,6 +111,7 @@ export async function designVoiceByOpenSourcePrompt(
     } else if (config.apiMode === 'openai_audio') {
       const res = await fetchImpl(`${baseUrl}/v1/audio/speech`, {
         method: 'POST',
+        redirect: 'error',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           model: config.engine,
@@ -115,6 +133,7 @@ export async function designVoiceByOpenSourcePrompt(
       form.append('seed', String(1000 + dir.seedOffset));
       let res = await fetchImpl(`${baseUrl}/inference_instruct2`, {
         method: 'POST',
+        redirect: 'error',
         body: form,
         signal,
       });
@@ -126,6 +145,7 @@ export async function designVoiceByOpenSourcePrompt(
         fallbackForm.append('seed', String(1000 + dir.seedOffset));
         res = await fetchImpl(`${baseUrl}/inference_instruct`, {
           method: 'POST',
+          redirect: 'error',
           body: fallbackForm,
           signal,
         });
@@ -174,6 +194,7 @@ export async function cloneAndSynthesizeOpenSource(
   } else if (config.apiMode === 'openai_audio') {
     const res = await fetchImpl(`${baseUrl}/v1/audio/speech`, {
       method: 'POST',
+      redirect: 'error',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: config.engine,
@@ -208,7 +229,7 @@ export async function cloneAndSynthesizeOpenSource(
     const endpoint = item.emotionInstruction
       ? `${baseUrl}/inference_instruct2`
       : `${baseUrl}/inference_zero_shot`;
-    const res = await fetchImpl(endpoint, { method: 'POST', body: form, signal });
+    const res = await fetchImpl(endpoint, { method: 'POST', redirect: 'error', body: form, signal });
     wavBytes = await readWavResponse(res);
   } else {
     const form = new FormData();
@@ -220,6 +241,7 @@ export async function cloneAndSynthesizeOpenSource(
     form.append('speed', String(speed));
     const res = await fetchImpl(`${baseUrl}/inference_instruct`, {
       method: 'POST',
+      redirect: 'error',
       body: form,
       signal,
     });
@@ -235,13 +257,14 @@ export async function testOpenSourceVoiceConnection(
   config: OpenSourceVoiceConfig,
   fetchImpl: typeof fetch = fetch,
 ): Promise<{ readonly ok: boolean; readonly message: string }> {
-  const baseUrl = normalizeBaseUrl(config.baseUrl);
   try {
+    const baseUrl = normalizeBaseUrl(config.baseUrl);
     const probeUrls = [`${baseUrl}/health`, `${baseUrl}/v1/models`, baseUrl];
     for (const url of probeUrls) {
       try {
         const res = await fetchImpl(url, {
           method: 'GET',
+          redirect: 'error',
           signal: AbortSignal.timeout(5000),
         });
         await res.body?.cancel().catch(() => undefined);
@@ -262,7 +285,7 @@ export async function testOpenSourceVoiceConnection(
   } catch (err) {
     return {
       ok: false,
-      message: err instanceof Error ? err.message : `连接 ${baseUrl} 失败。`,
+      message: err instanceof Error ? err.message : `连接 ${config.baseUrl.trim() || 'http://127.0.0.1:9880'} 失败。`,
     };
   }
 }

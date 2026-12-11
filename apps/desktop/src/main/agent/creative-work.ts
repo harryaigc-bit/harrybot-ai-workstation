@@ -16,7 +16,7 @@ import { validateCreativeBindings } from '../exchange/creative-candidates';
 import { creativeEntityRevisions, creativeSha } from '../exchange/creative-pack-contract';
 import { creativePatchIds, creativeRevisionItems, exchangeRevision } from '../exchange/exchange-review';
 import { readExchangeLookDetails, readExchangeSnapshot, type ExchangeSnapshot } from '../exchange/export-creative-pack';
-import { missingCharacterProfileFieldKeys, readBreakpointCursor, readSopEvidence } from '../exchange/sop-evidence';
+import { missingCharacterProfileFieldKeys, readBreakpointCursor, readLightweightWritingEvidence, readSopEvidence } from '../exchange/sop-evidence';
 import { creativeMcpCallRules, portableCreativeSkill } from '../exchange/creative-knowledge';
 import { renderDouyinSubmission } from '../ipc/douyin-screenplay-export';
 import type { ReferenceLibrary } from '../reference-library/reference-library';
@@ -66,7 +66,7 @@ export const creativeWorkDefinitions = {
     readOnly: true,
   },
   save_creative_work: {
-    description: 'Save work details and up to three screenplay scenes per call, only when the user requests changes. For an existing work pass target: { kind: "existing", storyId, expectedRevision }; for a new work pass target: { kind: "new", title, platform }. Group related updates to the same work in one call. For large character edits, send small batches of changed fields in patches.characterPatches and wait for each receipt before submitting the next batch. When creating or deepening CORE formal characters, follow atomic field separation: appearance 8 fields must all be filled in profileFields without mixing (height separate from bodyType, hairColor separate from hairStyle, face for bone structure/contour/aura, features required for eyes/brows/nose/lips/ears, skinTone, and innate bodyTraits without scene-transient injuries), and personality MUST fill BOTH top-level personality AND profileFields.{strengths, weaknesses, fears, desires, motives}. Also write complete text voice characteristics: profileFields.gender (中文：男/女/其他/未知), age, voiceTimbre, speechPace, catchphrase, voiceProfile (with habitualTone including a 20-35 char audition line), speechStyle, and baseVoiceReferenceOverride — never invoke audio/voiceprint generation or video render queues. Send up to three scenes in patches.screenplayPatches using rawFormattedText and saved cast names. Use patches.segmentAndPromptPatches to directly write timeline segments (t_portfolio_production), asset/character-look bindings, and adopted shot prompts (t_prompt_workspace) so the Portfolio studio opens ready-to-shoot; overwrite of divisions that already have generated videos is blocked unless overwriteExistingVideos: true is explicitly set. After each save use the returned revision.',
+    description: 'Save work details and up to three screenplay scenes per call, only when the user requests changes. For an existing work pass target: { kind: "existing", storyId, expectedRevision }; for a new work pass target: { kind: "new", title, platform }. Group related updates to the same work in one call. For large character edits, send small batches of changed fields in patches.characterPatches and wait for each receipt before submitting the next batch. When creating or deepening CORE formal characters, follow atomic field separation: appearance 8 fields must all be filled in profileFields without mixing (height separate from bodyType, hairColor separate from hairStyle, face for bone structure/contour/aura, features required for eyes/brows/nose/lips/ears, skinTone, and innate bodyTraits without scene-transient injuries), and personality MUST fill BOTH top-level personality AND profileFields.{strengths, weaknesses, fears, desires, motives}. Also write complete text voice characteristics: profileFields.gender (中文：男/女/其他/未知), age, voiceTimbre, speechPace, catchphrase, voiceProfile (with habitualTone including a 20-35 char audition line), speechStyle, and baseVoiceReferenceOverride — never invoke audio/voiceprint generation or video render queues. Send up to three scenes in patches.screenplayPatches using rawFormattedText and saved cast names. Use patches.segmentAndPromptPatches to directly write timeline segments (t_portfolio_production), asset/character-look bindings, and adopted shot prompts (t_prompt_workspace) so the Portfolio studio opens ready-to-shoot: for MOVIE scenes, default to Beat (sum = estimated scene duration, each Beat durationSec <= target model single-clip limit) with nested setups[] (2-4 overlapping setups per Beat: 1 full-Beat MASTER starting at 0s + 1-3 sub-setups OTS/MCU/CU/REACTION/INSERT targeting 2.5x-4x raw footage ratio), whereas SHORT_DRAMA must remain LINEAR without setups[]. Overwrite of divisions that already have generated videos (including SETUP takes) is blocked unless overwriteExistingVideos: true is explicitly set. After each save use the returned revision.',
     schema: z.object({
       operationId: z.string().uuid(), target, patches: creativeMcpBatchPatchesSchema,
       characterLinks: seriesCharacterLinks.optional(),
@@ -178,8 +178,11 @@ function workDirectory(snapshot: ExchangeSnapshot) {
     })) },
   };
 }
-function readWritingEvidence(db: Database.Database, projectId: string, storyId: string) {
-  const stages = readSopEvidence(db, projectId, storyId).stages.filter(({ id }) => id !== 'SOP-10');
+function readWritingEvidence(
+  db: Database.Database, projectId: string, storyId: string, existingSnapshot?: ExchangeSnapshot,
+  evidence = readSopEvidence(db, projectId, storyId, undefined, existingSnapshot),
+) {
+  const stages = evidence.stages.filter(({ id }) => id !== 'SOP-10');
   return {
     stages,
     completedSopStages: stages.filter(({ status }) => status === 'complete').map(({ id }) => id),
@@ -187,9 +190,9 @@ function readWritingEvidence(db: Database.Database, projectId: string, storyId: 
     missingSlotsToFill: stages.flatMap(({ missingSlots }) => missingSlots),
   };
 }
-function readWritingSummary(db: Database.Database, projectId: string, storyId: string) {
+function readLightweightWritingSummary(db: Database.Database, snapshot: ExchangeSnapshot) {
   const { completedSopStages, earliestIncompleteSopStage, stages, missingSlotsToFill } =
-    readWritingEvidence(db, projectId, storyId);
+    readLightweightWritingEvidence(db, snapshot);
   return {
     completedSopStages, earliestIncompleteSopStage,
     missingSlotCount: missingSlotsToFill.length,
@@ -198,7 +201,7 @@ function readWritingSummary(db: Database.Database, projectId: string, storyId: s
 }
 function readCreativeResult(
   db: Database.Database, projectId: string, storyId: string, ownerId?: string,
-  { snapshot } = readExchangeSnapshot(db, projectId, storyId),
+  { snapshot }: { snapshot: ExchangeSnapshot } = readExchangeSnapshot(db, projectId, storyId),
 ) {
   const revision = exchangeRevision(snapshot);
   if (ownerId) rememberScreenplayBaseline(db, ownerId, snapshot, revision);
@@ -298,8 +301,9 @@ export function invokeCreativeWork(
       if (request.characterIds?.some((id) => !formalIds.has(id))) {
         fail('CREATIVE_CHARACTER_SCOPE', '指定角色不属于当前作品，请使用本部角色 ID。');
       }
-      const breakpoint = readBreakpointCursor(db, projectId, snapshot.storyId);
-      const { stages: _stages, ...sopProgress } = readWritingEvidence(db, projectId, snapshot.storyId);
+      const evidence = readSopEvidence(db, projectId, snapshot.storyId, undefined, snapshot);
+      const breakpoint = readBreakpointCursor(db, projectId, snapshot.storyId, undefined, snapshot, evidence);
+      const { stages: _stages, ...sopProgress } = readWritingEvidence(db, projectId, snapshot.storyId, snapshot, evidence);
       const works = new WorkLinkService(db);
       const currentWork = works.get(projectId, snapshot.storyId);
       const sources = earlierSeriesWorks(works.list(projectId), currentWork);
@@ -404,7 +408,7 @@ export function invokeCreativeWork(
   if (tool === 'export_creative_script') {
     const { storyId } = creativeWorkDefinitions.export_creative_script.schema.parse(input);
     const { snapshot } = wrapValidation(() => readExchangeSnapshot(db, projectId, storyId));
-    const status = wrapValidation(() => readCreativeResult(db, projectId, storyId, readOnly ? undefined : ownerId));
+    const status = wrapValidation(() => readCreativeResult(db, projectId, storyId, readOnly ? undefined : ownerId, { snapshot }));
     if (!status.documentId) fail('CREATIVE_SCRIPT_MISSING', '此作品还没有保存的主剧本。');
     const blocks = new ScriptService(db).listBlocks(status.documentId);
     const sceneIds = new Set(blocks.flatMap(({ sceneId, type, id }) =>
@@ -423,7 +427,7 @@ export function invokeCreativeWork(
       content = new PlainTextExportAdapter().render(blocks);
     }
     if (!content.trim()) fail('CREATIVE_SCRIPT_MISSING', '此作品还没有可导出的正文。');
-    return { ...status, sopEvidence: readWritingEvidence(db, projectId, storyId),
+    return { ...status, sopEvidence: readWritingEvidence(db, projectId, storyId, snapshot),
       platform: snapshot.formatTrack, format: snapshot.formatTrack === 'SHORT_DRAMA' ? 'douyin_submission' : 'plain_text', content };
   }
   if (readOnly) fail('PROJECT_READ_ONLY', '当前项目以只读方式打开，不能保存创作内容。');
@@ -455,9 +459,10 @@ export function invokeCreativeWork(
       const id = (receipt ?? candidate)!.story_id;
       const applied = receipt ? JSON.parse(receipt.applied_items_json) as string[] : [];
       const meta = receipt ? JSON.parse(receipt.applied_sections_json) as Record<string, string> : {};
+      const saved = readExchangeSnapshot(db, projectId, id);
       return {
-        ...readCreativeResult(db, projectId, id, screenplayBaselineOwner),
-        sopEvidence: readWritingSummary(db, projectId, id), saved: applied.length > 0, reused: true,
+        ...readCreativeResult(db, projectId, id, screenplayBaselineOwner, saved),
+        sopEvidence: readLightweightWritingSummary(db, saved.snapshot), saved: applied.length > 0, reused: true,
         scenes: receipt ? JSON.parse(receipt.scene_mapping_json) : {}, savedPatchIds: applied,
         ...(meta['mcpRevisionId'] ? { revisionId: meta['mcpRevisionId'] } : {}),
         ...(candidate ? { pendingReview: true, candidateId: candidate.id, reviewPatchIds: JSON.parse(candidate.patchIds) } : {}),
@@ -564,7 +569,7 @@ export function invokeCreativeWork(
         JSON.stringify(receiptMeta), JSON.stringify(scenes), new Date().toISOString());
     return {
       ...readCreativeResult(db, projectId, storyId, screenplayBaselineOwner, saved),
-      sopEvidence: readWritingSummary(db, projectId, storyId), saved: changed, reused: false, scenes, savedPatchIds: applied,
+      sopEvidence: readLightweightWritingSummary(db, saved.snapshot), saved: changed, reused: false, scenes, savedPatchIds: applied,
       ...(committed?.portfolioSegmentsApplied
         ? { portfolioSegmentsApplied: committed.portfolioSegmentsApplied }
         : {}),

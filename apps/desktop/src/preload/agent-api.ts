@@ -75,8 +75,13 @@ export function createAgentApi(): HairuiboAgentApi {
       const callback = (_event: unknown, change: Parameters<typeof listener>[0]): void =>
         listener(change);
       ipcRenderer.on('hairuibo:agent:writing-changed', callback);
+      const committed = (_event: unknown, change: Parameters<typeof listener>[0] & { writingChanged?: boolean }): void => {
+        if (change.writingChanged) listener(change);
+      };
+      ipcRenderer.on('hairuibo:agent:creative-changed', committed);
       return () => {
         ipcRenderer.removeListener('hairuibo:agent:writing-changed', callback);
+        ipcRenderer.removeListener('hairuibo:agent:creative-changed', committed);
       };
     },
     onCreativeChanged: (listener) => {

@@ -275,5 +275,6 @@ export const ICON_NODES = {
       },
     },
   ],
+  zap: [{ tag: 'path', attrs: { d: 'M13 2.5L4.5 13.5H12l-1 8 8.5-11H12l1-8z' } }],
 } as const satisfies Record<string, readonly IconNode[]>;
 export type IconName = keyof typeof ICON_NODES;

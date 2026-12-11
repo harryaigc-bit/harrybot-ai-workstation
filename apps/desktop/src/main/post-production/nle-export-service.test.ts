@@ -17,57 +17,7 @@ import { StoryService } from '@hairuibo/story-engine';
 import { resolveMediaBinary } from './binary-probe';
 import { parseMp4ContainerMetadata } from './media-probe';
 import { previewNleExport, runNleExport } from './nle-export-service';
-function makeBox(type: string, payload: Buffer): Buffer {
-  const header = Buffer.alloc(8);
-  header.writeUInt32BE(8 + payload.length, 0);
-  header.write(type, 4, 4, 'latin1');
-  return Buffer.concat([header, payload]);
-}
-function buildMinimalMp4Buffer(opts: {
-  durationSec: number;
-  timescale: number;
-  width: number;
-  height: number;
-  fps: number;
-  withAudio: boolean;
-}): Buffer {
-  const mvhdPayload = Buffer.alloc(24);
-  mvhdPayload.writeUInt32BE(opts.timescale, 12);
-  mvhdPayload.writeUInt32BE(Math.round(opts.durationSec * opts.timescale), 16);
-  const tkhdPayload = Buffer.alloc(84);
-  tkhdPayload.writeUInt32BE(opts.width << 16, 76);
-  tkhdPayload.writeUInt32BE(opts.height << 16, 80);
-  const mdhdPayload = Buffer.alloc(24);
-  mdhdPayload.writeUInt32BE(opts.timescale, 12);
-  mdhdPayload.writeUInt32BE(Math.round(opts.durationSec * opts.timescale), 16);
-  const hdlrVideo = Buffer.alloc(16);
-  hdlrVideo.write('vide', 8, 4, 'latin1');
-  const sttsPayload = Buffer.alloc(16);
-  sttsPayload.writeUInt32BE(1, 4);
-  sttsPayload.writeUInt32BE(Math.round(opts.durationSec * opts.fps), 8);
-  sttsPayload.writeUInt32BE(Math.round(opts.timescale / opts.fps), 12);
-  const stbl = makeBox('stbl', makeBox('stts', sttsPayload));
-  const minf = makeBox('minf', stbl);
-  const mdiaVideo = makeBox(
-    'mdia',
-    Buffer.concat([makeBox('mdhd', mdhdPayload), makeBox('hdlr', hdlrVideo), minf]),
-  );
-  const trakVideo = makeBox('trak', Buffer.concat([makeBox('tkhd', tkhdPayload), mdiaVideo]));
-  const tracks = [makeBox('mvhd', mvhdPayload), trakVideo];
-  if (opts.withAudio) {
-    const mdhdAudio = Buffer.alloc(24);
-    mdhdAudio.writeUInt32BE(48000, 12);
-    mdhdAudio.writeUInt32BE(Math.round(opts.durationSec * 48000), 16);
-    const hdlrAudio = Buffer.alloc(16);
-    hdlrAudio.write('soun', 8, 4, 'latin1');
-    const mdiaAudio = makeBox(
-      'mdia',
-      Buffer.concat([makeBox('mdhd', mdhdAudio), makeBox('hdlr', hdlrAudio)]),
-    );
-    tracks.push(makeBox('trak', mdiaAudio));
-  }
-  return Buffer.concat([makeBox('ftyp', Buffer.alloc(8)), makeBox('moov', Buffer.concat(tracks))]);
-}
+import { buildMinimalMp4Buffer } from './test-mp4-fixture';
 describe('M19 Post-Production Services: Binary Probe, Media Probe & NLE Export', () => {
   const baseDir = resolve('../../.tmp/m19-nle-export-tests');
   let root: string;
@@ -108,15 +58,15 @@ describe('M19 Post-Production Services: Binary Probe, Media Probe & NLE Export',
       path: join('C:\\Tools\\ffmpeg\\bin', 'ffprobe.exe'),
       source: 'path',
     });
-    const macResult = resolveMediaBinary('ffprobe', {
-      platform: 'darwin',
-      resourcesPath: '/Applications/Harrybot.app/Contents/Resources',
+    const linuxResult = resolveMediaBinary('ffprobe', {
+      platform: 'linux',
+      resourcesPath: '/opt/Harrybot/resources',
       existsAndExecutable: (p) =>
-        p === join('/Applications/Harrybot.app/Contents/Resources', 'bin', 'ffprobe'),
+        p === join('/opt/Harrybot/resources', 'bin', 'ffprobe'),
     });
-    expect(macResult).toEqual({
+    expect(linuxResult).toEqual({
       found: true,
-      path: join('/Applications/Harrybot.app/Contents/Resources', 'bin', 'ffprobe'),
+      path: join('/opt/Harrybot/resources', 'bin', 'ffprobe'),
       source: 'bundled',
     });
   });
@@ -175,6 +125,8 @@ describe('M19 Post-Production Services: Binary Probe, Media Probe & NLE Export',
               coverageRole: 'OTS',
               cameraSlot: 'B机',
               lensMm: 50,
+              coverageStartOffsetSec: 2,
+              coverageDurationSec: 3,
             },
           ],
         },
@@ -199,7 +151,7 @@ describe('M19 Post-Production Services: Binary Probe, Media Probe & NLE Export',
       withAudio: true,
     });
     const otsBytes = buildMinimalMp4Buffer({
-      durationSec: 5,
+      durationSec: 9,
       timescale: 24000,
       width: 2048,
       height: 858,
@@ -311,6 +263,7 @@ describe('M19 Post-Production Services: Binary Probe, Media Probe & NLE Export',
     expect(xml).toContain('width="2048" height="858"');
     expect(xml).toContain('duration="12000/2400s"');
     expect(xml).toContain('lane="1"');
+    expect(xml.match(/<asset-clip[^>]*lane="1"[^>]*>/u)?.[0]).toContain('duration="7200/2400s"');
     expect(xml).toContain('[ARTIFACT/HAND] 左手穿帮需特写遮盖');
     expect(xml).toContain('src="file:///');
     expect(xml).not.toContain('\\');
@@ -327,5 +280,148 @@ describe('M19 Post-Production Services: Binary Probe, Media Probe & NLE Export',
     expect(manifest.counts.fallbackCopiedCount).toBe(2);
     expect(manifest.files.every((f) => f.actualMode === 'copy-fallback')).toBe(true);
     expect(manifest.files.every((f) => existsSync(join(runResult.exportRoot, f.relPath)))).toBe(true);
+  });
+
+  it('exports 3-Beat (42s) x 9-Setup (106s raw) COVERAGE scene across V1-V4 tracks aligned at beatStart + coverageStartOffsetSec', async () => {
+    const works = new WorkLinkService(db);
+    const stories = new StoryService(db);
+    const movie = works.createWithCategory(projectId, '四轨长镜头', 'MOVIE');
+    const act = stories.createAct({ projectId, storyId: movie.storyId, title: '第一幕' });
+    const seq = stories.createSequence({ projectId, actId: act.id, title: 'S1' });
+    const scene = stories.createScene({ projectId, sequenceId: seq.id, title: '第1场 茶馆对决' });
+    const b1 = stories.createBeat({ projectId, sceneId: scene.id, beatType: 'DIALOGUE', content: '节拍1' });
+    const b2 = stories.createBeat({ projectId, sceneId: scene.id, beatType: 'DIALOGUE', content: '节拍2' });
+    const b3 = stories.createBeat({ projectId, sceneId: scene.id, beatType: 'ACTION', content: '节拍3' });
+
+    const synced = new PortfolioStructureSync(db).reconcile(projectId);
+    if (!synced) throw new Error('Expected reconciled portfolio state');
+    const applied = new PortfolioCoverageService(db).applyCoverageSheet(
+      projectId,
+      synced.revision,
+      movie.storyId,
+      scene.id,
+      {
+        beats: [
+          {
+            sourceBeatId: b1.id,
+            durationSeconds: 14,
+            setups: [
+              { label: 'B1 Master', coverageRole: 'MASTER', cameraSlot: 'A机', lensMm: 28, coverageStartOffsetSec: 0, coverageDurationSec: 14 },
+              { label: 'B1 OTS', coverageRole: 'OTS', cameraSlot: 'B机', lensMm: 50, coverageStartOffsetSec: 2, coverageDurationSec: 10 },
+              { label: 'B1 CU', coverageRole: 'CU', cameraSlot: 'C机', lensMm: 85, coverageStartOffsetSec: 2, coverageDurationSec: 12 },
+            ],
+          },
+          {
+            sourceBeatId: b2.id,
+            durationSeconds: 14,
+            setups: [
+              { label: 'B2 Master', coverageRole: 'MASTER', cameraSlot: 'A机', lensMm: 28, coverageStartOffsetSec: 0, coverageDurationSec: 14 },
+              { label: 'B2 OTS', coverageRole: 'OTS', cameraSlot: 'B机', lensMm: 50, coverageStartOffsetSec: 2, coverageDurationSec: 10 },
+              { label: 'B2 Insert', coverageRole: 'INSERT', cameraSlot: 'D机', lensMm: 100, coverageStartOffsetSec: 4, coverageDurationSec: 10 },
+            ],
+          },
+          {
+            sourceBeatId: b3.id,
+            durationSeconds: 14,
+            setups: [
+              { label: 'B3 Master', coverageRole: 'MASTER', cameraSlot: 'A机', lensMm: 35, coverageStartOffsetSec: 0, coverageDurationSec: 14 },
+              { label: 'B3 OTS', coverageRole: 'OTS', cameraSlot: 'B机', lensMm: 50, coverageStartOffsetSec: 2, coverageDurationSec: 10 },
+              { label: 'B3 Reaction', coverageRole: 'REACTION', cameraSlot: 'C机', lensMm: 85, coverageStartOffsetSec: 2, coverageDurationSec: 12 },
+            ],
+          },
+        ],
+      },
+    );
+
+    const segs = applied.state.segments
+      .filter((s) => s.actOrEpisodeId === scene.id && s.state === 'ACTIVE')
+      .slice()
+      .sort((a, b) => a.order - b.order);
+    const allShots = applied.state.shots.filter(
+      (sh) => sh.state === 'ACTIVE' && segs.some((s) => s.id === sh.segmentId),
+    );
+    expect(allShots).toHaveLength(9);
+
+    mkdirSync(join(root, 'assets'), { recursive: true });
+    const assets = new AssetRepository(db);
+    const dailies = new DailiesTakeRepository(db);
+    allShots.forEach((sh, idx) => {
+      const durSec = Math.round(sh.coverageDurationSec ?? 14);
+      const mp4 = buildMinimalMp4Buffer({
+        durationSec: durSec,
+        timescale: 24000,
+        width: 2560,
+        height: 1080,
+        fps: 24,
+        withAudio: sh.coverageRole === 'MASTER',
+      });
+      const fileName = `cov_${idx}.mp4`;
+      writeFileSync(join(root, 'assets', fileName), mp4);
+      const asset = assets.create({
+        projectId,
+        type: 'VIDEO',
+        name: fileName,
+        mimeType: 'video/mp4',
+        storagePath: `assets/${fileName}`,
+        sizeBytes: mp4.length,
+        hashSha256: createHash('sha256').update(mp4).digest('hex'),
+      });
+      dailies.create({
+        projectId,
+        workId: movie.storyId,
+        divisionId: scene.id,
+        segmentId: sh.segmentId,
+        shotId: sh.shotId,
+        scope: 'SETUP',
+        assetId: asset.id,
+        label: sh.label,
+        sourceKind: 'GENERATED',
+        isCircleTake: true,
+      });
+    });
+
+    const preview = await previewNleExport(db, root, {
+      projectId,
+      workId: movie.storyId,
+      scope: 'SCENE',
+      divisionId: scene.id,
+      fps: 24,
+    });
+    expect(preview.primaryClipCount).toBe(3);
+    expect(preview.overlayClipCount).toBe(6);
+    expect(preview.estimatedDurationMs).toBe(42000);
+
+    const exported = await runNleExport(
+      db,
+      root,
+      exportParent,
+      {
+        projectId,
+        workId: movie.storyId,
+        scope: 'SCENE',
+        divisionId: scene.id,
+        fps: 24,
+        formats: ['FCPXML', 'OTIO'],
+        mediaTransferMode: 'copy',
+      },
+      { now: () => new Date('2026-12-10T10:00:00.000Z') },
+    );
+
+    const xml = readFileSync(join(exported.exportRoot, exported.response.fcpxmlFileName!), 'utf8');
+    expect(xml).toContain('lane="1"');
+    expect(xml).toContain('lane="2"');
+    expect(xml).toContain('lane="3"');
+    expect(xml).toContain('B1 Master');
+    expect(xml).toContain('B2 Insert');
+    expect(xml).toContain('B3 Reaction');
+
+    const otio = JSON.parse(
+      readFileSync(join(exported.exportRoot, exported.response.otioFileName!), 'utf8'),
+    ) as {
+      OTIO_SCHEMA: string;
+      tracks: { children: Array<{ name: string }> };
+    };
+    expect(otio.tracks.children).toHaveLength(4);
+    expect(otio.tracks.children.map((t) => t.name.slice(0, 2))).toEqual(['V1', 'V2', 'V3', 'V4']);
   });
 });

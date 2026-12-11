@@ -13,7 +13,7 @@ export interface AppUpdateRelease {
   notes: string;
   bytes: number;
 }
-export type AppUpdatePlatform = 'windows' | 'linux' | 'macos' | 'unsupported';
+export type AppUpdatePlatform = 'windows' | 'linux' | 'unsupported';
 export interface AppUpdateStatus {
   supported: boolean;
   checkSupported: boolean;

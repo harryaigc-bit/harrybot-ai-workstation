@@ -46,6 +46,14 @@ export type PortfolioCommand =
   | (Division & { action: 'create-segment'; durationSeconds: number })
   | (Segment & { action: 'resize-segment'; durationSeconds: number })
   | (Segment & { action: 'set-segment-assets'; assetIds: string[] })
+  | (Segment & {
+      action: 'set-segment-frames';
+      shotId?: string;
+      firstFrameAssetId?: string | null;
+      firstFrameVersionId?: string | null;
+      lastFrameAssetId?: string | null;
+      lastFrameVersionId?: string | null;
+    })
   | (Segment & { action: 'delete-segment'; confirmArchive?: boolean })
   | (Segment & { action: 'remove-segment'; confirmArchive?: boolean })
   | (Division & { action: 'clear-scene-segments'; confirmArchive?: boolean })

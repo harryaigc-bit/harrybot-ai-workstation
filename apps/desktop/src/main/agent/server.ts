@@ -18,14 +18,11 @@ import { geminiProgressSchema } from './gemini-mcp-activity';
 import { geminiRunDefinition } from './gemini-creative-run';
 export function agentHosts(
   interfaces: Record<string, readonly Pick<NetworkInterfaceInfo, 'address' | 'family'>[] | undefined> = networkInterfaces(),
-  platform: NodeJS.Platform = process.platform,
 ): string[] {
   const hosts = new Set(['127.0.0.1']);
   for (const [name, addresses] of Object.entries(interfaces)) {
     if (!addresses) continue;
-    const macTunnel = platform === 'darwin' && /^utun\d+$/.test(name) &&
-      addresses.some(({ family, address }) => family === 'IPv6' && /^fd7a:115c:a1e0:/i.test(address));
-    if (!/tailscale/i.test(name) && !macTunnel) continue;
+    if (!/tailscale/i.test(name)) continue;
     for (const { family, address } of addresses) {
       if (family !== 'IPv4') continue;
       const [first, second] = address.split('.').map(Number);

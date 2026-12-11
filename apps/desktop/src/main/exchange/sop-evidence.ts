@@ -1,6 +1,5 @@
 import type Database from 'better-sqlite3';
 import { CharacterService } from '@hairuibo/character-core';
-import { PortfolioStructureSync } from '@hairuibo/portfolio-production';
 import {
   characterLookScenes,
   characterProfileTierFromMetadata,
@@ -13,7 +12,7 @@ import {
 import { WritingNoteService } from '@hairuibo/story-engine';
 import type { VideoPreparationView } from '@hairuibo/ipc-contracts';
 import type { ExchangeResumeContext } from '../../shared/gemini-exchange';
-import { readVideoPreparation } from '../ipc/video-preparation';
+import { readVideoPreparation, readWorkProductionEvidence } from '../ipc/video-preparation';
 import { readExchangeSnapshot, type ExchangeSnapshot } from './export-creative-pack';
 type StageId = typeof EXCHANGE_SOP_STAGES[number];
 type StageStatus = 'complete' | 'incomplete' | 'pending' | 'blocked';
@@ -384,7 +383,8 @@ function stage08to10(
   preparedWork?: VideoPreparationView['work'] | null,
 ) {
   const { projectId, storyId, assetPlans } = snapshot;
-  const prepared = preparedWork !== undefined ? preparedWork : readVideoPreparation(db, projectId, storyId).work;
+  const production = readWorkProductionEvidence(db, projectId, storyId);
+  const prepared = preparedWork !== undefined ? preparedWork : readVideoPreparation(db, projectId, storyId, production).work;
   const savedMedia = db.prepare(`SELECT a.id AS assetId, r.role, a.type,
     CASE WHEN json_valid(r.context) THEN json_extract(r.context, '$.source') END AS source,
     CASE WHEN json_valid(r.context) THEN json_extract(r.context, '$.upscale.status') END AS upscaleStatus
@@ -444,15 +444,14 @@ function stage08to10(
         segmentMissing.push(`${prefix}·场景／道具和角色造型确认绑定`);
     }
   }
-  const production = new PortfolioStructureSync(db).view(projectId)?.state;
-  const resultRows = production?.results.filter((row) => row.workId === storyId) ?? [];
+  const resultRows = production.results;
   const mediaExists = db.prepare(`SELECT a.id FROM t_asset a JOIN t_asset_version v ON v.asset_id = a.id
     WHERE a.project_id = ? AND a.id = ? AND v.id = ? AND a.type = 'VIDEO' AND a.deleted_at IS NULL
       AND a.lifecycle_state = 'ACTIVE' AND a.health_state IN ('HEALTHY', 'UNKNOWN')`);
   const results = resultRows.filter((row) => row.status === 'SUCCEEDED' && row.assetId && row.assetVersionId &&
     mediaExists.get(projectId, row.assetId, row.assetVersionId));
-  const executionIds = production?.generationSegments.filter((row) => row.workId === storyId)
-    .flatMap((row) => [row.generationSegmentId, row.coreGenerationSegmentId]) ?? [];
+  const executionIds = production.generationSegments
+    .flatMap((row) => [row.generationSegmentId, row.coreGenerationSegmentId]);
   const tasks = executionIds.length ? db.prepare(`SELECT id, status FROM t_execution_task
     WHERE project_id = ? AND generation_segment_id IN (SELECT value FROM json_each(?)) ORDER BY id`)
     .all(projectId, JSON.stringify(executionIds)) as { id: string; status: string }[] : [];
@@ -470,10 +469,25 @@ export function readSopEvidence(
   projectId: string,
   storyId: string,
   preparedWork?: VideoPreparationView['work'] | null,
+  existingSnapshot?: ExchangeSnapshot,
 ): SopEvidence {
   return db.transaction(() =>
-    evidenceFromSnapshot(db, readExchangeSnapshot(db, projectId, storyId).snapshot, preparedWork),
+    evidenceFromSnapshot(db, existingSnapshot ?? readExchangeSnapshot(db, projectId, storyId).snapshot, preparedWork),
   )();
+}
+function writingStages(
+  db: Database.Database, snapshot: ExchangeSnapshot,
+  scripts: ReturnType<typeof scriptScenes>, characters: ReturnType<typeof characterEvidence>,
+) {
+  return [
+    stage('SOP-01', [], [snapshot.storyId]),
+    ...stage02to03(snapshot),
+    characters.stage,
+    ...stage05to07(db, snapshot, scripts),
+  ];
+}
+export function readLightweightWritingEvidence(db: Database.Database, snapshot: ExchangeSnapshot): SopEvidence {
+  return summarize(writingStages(db, snapshot, scriptScenes(snapshot), characterEvidence(db, snapshot)));
 }
 function evidenceFromSnapshot(
   db: Database.Database,
@@ -483,10 +497,7 @@ function evidenceFromSnapshot(
   const scripts = scriptScenes(snapshot);
   const characters = characterEvidence(db, snapshot);
   return summarize([
-    stage('SOP-01', [], [snapshot.storyId]),
-    ...stage02to03(snapshot),
-    characters.stage,
-    ...stage05to07(db, snapshot, scripts),
+    ...writingStages(db, snapshot, scripts, characters),
     ...stage08to10(db, snapshot, characters.looks, scripts, preparedWork),
   ]);
 }
@@ -589,10 +600,11 @@ function cursorFromSave(
 }
 export function readBreakpointCursor(
   db: Database.Database, projectId: string, storyId: string, context?: ExchangeResumeContext,
+  existingSnapshot?: ExchangeSnapshot, existingEvidence?: SopEvidence,
 ): BreakpointCursor {
   return db.transaction(() => {
-    const { snapshot } = readExchangeSnapshot(db, projectId, storyId);
-    return cursorFromSave(db, snapshot, evidenceFromSnapshot(db, snapshot), context);
+    const snapshot = existingSnapshot ?? readExchangeSnapshot(db, projectId, storyId).snapshot;
+    return cursorFromSave(db, snapshot, existingEvidence ?? evidenceFromSnapshot(db, snapshot), context);
   })();
 }
 export function initialBreakpointCursor(): BreakpointCursor {

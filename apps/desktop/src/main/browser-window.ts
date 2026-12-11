@@ -41,7 +41,7 @@ export function createMainWindow(): BrowserWindow {
   mainWindow.removeMenu();
   watchWindowState(mainWindow);
   mainWindow.webContents.on('before-input-event', (event, input) => {
-    if (input.type !== 'keyDown' || input.alt || !(input.control || input.meta)) return;
+    if (input.type !== 'keyDown' || input.alt || !input.control) return;
     if (input.key === '=' || input.key === '+') {
       mainWindow.webContents.setZoomFactor(clampZoomFactor(mainWindow.webContents.getZoomFactor() + 0.1));
       event.preventDefault();

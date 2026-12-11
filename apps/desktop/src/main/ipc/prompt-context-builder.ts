@@ -21,6 +21,7 @@ import {
   collectCharacterBehaviorCues,
   type M08PromptFactReaders,
   type PromptLibraryContext,
+  type PromptLibraryFact,
   type PromptSourceFacts,
 } from '@hairuibo/prompt-engine';
 import type { PromptWorkspaceDependencies } from './prompt-workspace-dependencies';
@@ -178,7 +179,14 @@ export async function buildWorkspaceDraft(
   draft: PromptWorkspaceDraft,
   deps: Pick<
     PromptWorkspaceDependencies,
-    'readers' | 'media' | 'referenceLibrary' | 'referenceTrack' | 'customLibrary' | 'production'
+    | 'readers'
+    | 'media'
+    | 'referenceLibrary'
+    | 'referenceTrack'
+    | 'customLibrary'
+    | 'production'
+    | 'seriesBible'
+    | 'resolveSeriesSharedAssets'
   >,
   check: (state: PromptWorkspaceState) => void,
 ): Promise<PromptWorkspaceState> {
@@ -189,20 +197,98 @@ export async function buildWorkspaceDraft(
     state.selection,
     deps.readers,
   );
+  const productionState = deps.production?.();
+  const portfolioShotId = state.input.kind === 'SCRIPT' ? state.input.portfolioShotId : undefined;
+  const targetShot = portfolioShotId
+    ? productionState?.shots.find((item) => item.shotId === portfolioShotId && item.state === 'ACTIVE')
+    : undefined;
+  const targetSegment = targetShot
+    ? productionState?.segments.find(
+        (item) => item.id === targetShot.segmentId && item.state === 'ACTIVE',
+      )
+    : undefined;
   if (state.input.kind === 'SCRIPT') {
     const targetSegIds = state.input.portfolioSegmentIds?.length
       ? state.input.portfolioSegmentIds
       : state.input.portfolioSegmentId
         ? [state.input.portfolioSegmentId]
-        : [];
+        : targetShot
+          ? [targetShot.segmentId]
+          : [];
     if (targetSegIds.length > 0) {
       state.selection = scopeSelectionToPortfolioSegments(
         state.projectId,
         targetSegIds,
         state.selection,
-        deps.production?.(),
+        productionState,
         deps.readers,
       );
+    }
+    if (targetShot) {
+      const targetDur =
+        state.controls.targetDuration ??
+        targetShot.coverageDurationSec ??
+        targetSegment?.durationSeconds;
+      if (targetDur !== undefined) {
+        state.controls = { ...state.controls, targetDuration: targetDur };
+      }
+      const offset = targetShot.coverageStartOffsetSec ?? 0;
+      const sliceDur = targetShot.coverageDurationSec ?? targetSegment?.durationSeconds;
+      if (sliceDur !== undefined) {
+        const endSec = Number((offset + sliceDur).toFixed(2));
+        const sliceHint = `[机位时间切片: ${offset}s~${endSec}s${targetSegment ? ` / 所属节拍 ${targetSegment.durationSeconds}s` : ''} / 机位 ${targetShot.label}]`;
+        const prevDir = state.input.direction ?? '';
+        if (!prevDir.includes('[机位时间切片:')) {
+          state.input = {
+            ...state.input,
+            direction: prevDir ? `${sliceHint}\n${prevDir}` : sliceHint,
+          };
+        }
+      }
+      if (!state.selection.sceneId && targetSegment?.actOrEpisodeId) {
+        try {
+          deps.readers.scene(targetSegment.actOrEpisodeId, state.projectId);
+          state.selection = { ...state.selection, sceneId: targetSegment.actOrEpisodeId };
+        } catch {
+          // division may be an EPISODE rather than a StoryScene
+        }
+      }
+      if (Array.isArray(targetShot.targetCharacterIds)) {
+        const prevStateMap = new Map(
+          state.selection.characters.map((c) => [c.characterId, c.stateId]),
+        );
+        const bindingStateMap = new Map(
+          (productionState?.characterBindings ?? [])
+            .filter(
+              (b) =>
+                b.segmentId === targetShot.segmentId &&
+                b.state !== 'ARCHIVED' &&
+                b.stateId !== undefined,
+            )
+            .map((b) => [b.characterId, b.stateId]),
+        );
+        const nextChars: PromptCharacterSelection[] = [];
+        const seenCharIds = new Set<string>();
+        for (const charId of targetShot.targetCharacterIds) {
+          if (seenCharIds.has(charId)) continue;
+          seenCharIds.add(charId);
+          let stateId = prevStateMap.get(charId) ?? bindingStateMap.get(charId);
+          if (!stateId) {
+            try {
+              stateId = deps.readers.character(state.projectId, charId).state.id;
+            } catch {
+              stateId = undefined;
+            }
+          }
+          nextChars.push({ characterId: charId, ...(stateId ? { stateId } : {}) });
+        }
+        state.selection = { ...state.selection, characters: nextChars };
+      } else if (
+        targetShot.coverageRole === 'INSERT' &&
+        targetShot.linkedAssetIds.length > 0
+      ) {
+        state.selection = { ...state.selection, characters: [] };
+      }
     }
   }
   let searchText =
@@ -246,9 +332,121 @@ export async function buildWorkspaceDraft(
       // Missing/invalid script is reported later by readPromptFactsSync / buildPromptContext
     }
   }
+  const skipSeriesSharedAssets = Boolean(
+    targetShot &&
+      (targetShot.linkedAssetIds.length > 0 ||
+        Array.isArray(targetShot.targetCharacterIds) ||
+        targetShot.coverageRole === 'INSERT'),
+  );
+  let seriesSharedFact: PromptLibraryFact | null = null;
+  const matchedSeriesAssets: Array<{ assetId: string; name: string; libraryKey?: string }> = [];
+  const normalizedSearchText = searchText.normalize('NFKC').toLowerCase();
+  const explicitAssetIds = new Set(draft.selection.assets ?? []);
+  if (deps.seriesBible && referenceStoryId) {
+    try {
+      const story = deps.readers.story(referenceStoryId, state.projectId);
+      const series = deps.seriesBible(
+        state.projectId,
+        story.title,
+        state.configuration.creativeProfile,
+      );
+      if (series) {
+        const worldFacts: Array<{ label: string; value: string }> = [];
+        if (series.genre.trim()) worldFacts.push({ label: '系列题材', value: series.genre.trim() });
+        if (series.tone.trim()) worldFacts.push({ label: '系列基调', value: series.tone.trim() });
+        if (series.seriesPremise.trim()) {
+          worldFacts.push({ label: '系列总前提', value: series.seriesPremise.trim() });
+        }
+        for (const [secKey, secFields] of Object.entries(series.sharedWorld)) {
+          for (const [fieldKey, fieldVal] of Object.entries(secFields ?? {})) {
+            if (typeof fieldVal === 'string' && fieldVal.trim()) {
+              worldFacts.push({ label: `${secKey}.${fieldKey}`, value: fieldVal.trim() });
+            }
+          }
+        }
+        if (worldFacts.length > 0) {
+          seriesSharedFact = {
+            sourceId: series.id || `series:${series.seriesName}`,
+            library: 'series_bible',
+            libraryLabel: '系列共享世界观',
+            table: 't_work_series_bible',
+            id: 0,
+            title: `《${series.seriesName}》系列共享世界观`,
+            via: 'reference',
+            matched: series.seriesName,
+            facts: worldFacts,
+          };
+        }
+        if (
+          series.sharedAssetIds.length > 0 &&
+          state.configuration.generationMode !== 't2v' &&
+          !skipSeriesSharedAssets
+        ) {
+          const candidates: ReadonlyArray<{
+            readonly assetId: string;
+            readonly name: string;
+            readonly libraryKey?: string;
+          }> = deps.resolveSeriesSharedAssets
+            ? deps.resolveSeriesSharedAssets(state.projectId, series.sharedAssetIds)
+            : series.sharedAssetIds.flatMap((sharedAssetId) => {
+                try {
+                  const found = deps.readers.asset(state.projectId, sharedAssetId);
+                  return found?.asset.type === 'IMAGE'
+                    ? [{ assetId: sharedAssetId, name: found.asset.name }]
+                    : [];
+                } catch {
+                  return [];
+                }
+              });
+          const currentAssets = [...(state.selection.assets ?? [])];
+          const existingIds = new Set(currentAssets);
+          const nextSelections = [...(draft.assetSelections ?? [])];
+          const nextPlacements = [...(draft.materialPlacements ?? [])];
+          for (const item of candidates) {
+            const normName = item.name.normalize('NFKC').trim().toLowerCase();
+            const matchedInText =
+              normName.length >= 2 && normalizedSearchText.includes(normName);
+            if (!explicitAssetIds.has(item.assetId) && !matchedInText) continue;
+            matchedSeriesAssets.push(item);
+            if (!existingIds.has(item.assetId)) {
+              currentAssets.push(item.assetId);
+              existingIds.add(item.assetId);
+            }
+            if (!nextSelections.some((sel) => sel.owner === 'asset' && sel.id === item.assetId)) {
+              nextSelections.push({
+                owner: 'asset',
+                id: item.assetId,
+                type: 'image',
+                role: {
+                  role: item.libraryKey === 'PROP' ? 'subject' : 'scene-reference',
+                  purpose: `系列共享常驻资产：${item.name}`,
+                },
+              });
+            }
+            if (!nextPlacements.some((p) => p.materialId === item.assetId)) {
+              nextPlacements.push({
+                materialId: item.assetId,
+                slot: 'referenceImages',
+              });
+            }
+          }
+          state.selection = { ...state.selection, assets: currentAssets };
+          state.assetSelections = nextSelections;
+          state.materialPlacements = nextPlacements;
+        }
+      }
+    } catch {
+      // Ignore if story or series bible lookup fails.
+    }
+  }
   const sourced = withCharacterReferenceAssets(
     state.projectId,
-    { ...draft, selection: state.selection },
+    {
+      ...draft,
+      selection: state.selection,
+      ...(state.assetSelections ? { assetSelections: state.assetSelections } : {}),
+      ...(state.materialPlacements ? { materialPlacements: state.materialPlacements } : {}),
+    },
     deps.readers,
     searchText,
     sceneContext,
@@ -256,7 +454,72 @@ export async function buildWorkspaceDraft(
   state.selection = sourced.selection;
   state.assetSelections = sourced.assetSelections;
   state.materialPlacements = sourced.materialPlacements;
-  const portfolioShotId = state.input.kind === 'SCRIPT' ? state.input.portfolioShotId : undefined;
+  if (matchedSeriesAssets.length > 0) {
+    const nextAssets = [...state.selection.assets];
+    const nextSelections = [...state.assetSelections];
+    const nextPlacements = [...state.materialPlacements];
+    const existingIds = new Set(nextAssets);
+    for (const item of matchedSeriesAssets) {
+      if (!existingIds.has(item.assetId)) {
+        existingIds.add(item.assetId);
+        nextAssets.push(item.assetId);
+      }
+      if (!nextSelections.some((sel) => sel.owner === 'asset' && sel.id === item.assetId)) {
+        nextSelections.push({
+          owner: 'asset',
+          id: item.assetId,
+          type: 'image',
+          role: {
+            role: item.libraryKey === 'PROP' ? 'subject' : 'scene-reference',
+            purpose: `系列共享常驻资产：${item.name}`,
+          },
+        });
+      }
+      if (!nextPlacements.some((p) => p.materialId === item.assetId)) {
+        nextPlacements.push({
+          materialId: item.assetId,
+          slot: 'referenceImages',
+        });
+      }
+    }
+    state.selection = { ...state.selection, assets: nextAssets };
+    state.assetSelections = nextSelections;
+    state.materialPlacements = nextPlacements;
+  }
+  if (targetShot && targetShot.linkedAssetIds.length > 0) {
+    const nextAssets = [...state.selection.assets];
+    const nextSelections = [...state.assetSelections];
+    const nextPlacements = [...state.materialPlacements];
+    const existingIds = new Set(nextAssets);
+    for (const linkedId of targetShot.linkedAssetIds) {
+      if (existingIds.has(linkedId)) continue;
+      try {
+        const assetInfo = deps.readers.asset(state.projectId, linkedId);
+        if (assetInfo.asset.type === 'IMAGE') {
+          existingIds.add(linkedId);
+          nextAssets.push(linkedId);
+          nextSelections.push({
+            owner: 'asset',
+            id: linkedId,
+            type: 'image',
+            role: {
+              role: 'scene-reference',
+              purpose: `机位「${targetShot.label}」局部可见场景/道具参考`,
+            },
+          });
+          nextPlacements.push({
+            materialId: linkedId,
+            slot: 'referenceImages',
+          });
+        }
+      } catch {
+        // Ignore unavailable asset IDs
+      }
+    }
+    state.selection = { ...state.selection, assets: nextAssets };
+    state.assetSelections = nextSelections;
+    state.materialPlacements = nextPlacements;
+  }
   const facts = portfolioShotId
     ? readPromptFactsSync(state.projectId, state.selection, deps.readers, { portfolioShotId })
     : readPromptFactsSync(state.projectId, state.selection, deps.readers);
@@ -293,11 +556,15 @@ export async function buildWorkspaceDraft(
     },
   );
   const customFacts = deps.customLibrary?.(searchText, state.selection.storyId) ?? [];
+  const extraEntries: PromptLibraryFact[] = [
+    ...(seriesSharedFact ? [seriesSharedFact] : []),
+    ...customFacts,
+  ];
   const mergedLibrary: PromptLibraryContext | undefined =
-    customFacts.length > 0 || library
+    extraEntries.length > 0 || library
       ? {
           ...(library ?? { packageVersion: null }),
-          entries: [...customFacts, ...(library?.entries ?? [])],
+          entries: [...extraEntries, ...(library?.entries ?? [])],
         }
       : undefined;
   let cueFacts: PromptSourceFacts = facts;
@@ -350,8 +617,8 @@ export async function buildWorkspaceDraft(
     behaviorCues,
   );
   check(state);
-  const bridge = await resolvePromptAssets(facts, sourced.assetSelections);
-  context = await attachPromptAssets(context, bridge, sourced.materialPlacements, async (id) => {
+  const bridge = await resolvePromptAssets(facts, state.assetSelections);
+  context = await attachPromptAssets(context, bridge, state.materialPlacements, async (id) => {
     check(state);
     const asset = facts.assets.find((item) => item.source.sourceId === id)?.value.asset;
     if (!asset)

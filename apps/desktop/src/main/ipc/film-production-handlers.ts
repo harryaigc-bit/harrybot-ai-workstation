@@ -9,6 +9,7 @@ import {
   AssemblyCutRepository,
   DailiesTakeRepository,
   SceneDpLockRepository,
+  type AssemblyDiPreset,
   type DailiesIssueMarker,
   type LegacyVideoClipInput,
 } from '@hairuibo/database';
@@ -95,6 +96,109 @@ const DAILIES_SCOPES = ['SETUP', 'SEGMENT', 'RANGE', 'SCENE'] as const;
 const DAILIES_SOURCES = ['GENERATED', 'IMPORTED', 'COMPOSED'] as const;
 const ISSUE_SEVERITIES = ['NOTE', 'ARTIFACT', 'BLOCKER'] as const;
 const ISSUE_CATEGORIES = ['HAND', 'FACE', 'PHYSICS', 'CONTINUITY', 'AUDIO', 'OTHER'] as const;
+const ALLOWED_DI_PRESET_KEYS = new Set([
+  'lutPresetId',
+  'customLutPath',
+  'lutIntensity',
+  'exposure',
+  'contrast',
+  'saturation',
+  'targetLufs',
+  'letterboxTo16x9',
+  'filmGrain',
+  'muteSourceVideoAudio',
+  'sourceVideoVolumeRatio',
+  'bgmDucking',
+  'bgmDuckingDb',
+]);
+export function sanitizeDiPreset(raw: unknown): AssemblyDiPreset | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  if (typeof raw !== 'object' || Array.isArray(raw)) {
+    invalidField('diPreset 必须是对象', 'diPreset');
+  }
+  const rec = raw as Record<string, unknown>;
+  for (const key of Object.keys(rec)) {
+    if (!ALLOWED_DI_PRESET_KEYS.has(key)) {
+      invalidField(`diPreset 包含不支持的字段：${key}`, 'diPreset');
+    }
+  }
+  const readNum = (key: string, min: number, max: number): number | undefined => {
+    const val = rec[key];
+    if (val === undefined) return undefined;
+    if (typeof val !== 'number' || !Number.isFinite(val)) {
+      invalidField(`diPreset.${key} 必须是有效数值`, 'diPreset');
+    }
+    return Math.max(min, Math.min(max, val));
+  };
+  const readBool = (key: string): boolean | undefined => {
+    const val = rec[key];
+    if (val === undefined) return undefined;
+    if (typeof val !== 'boolean') {
+      invalidField(`diPreset.${key} 必须是布尔值`, 'diPreset');
+    }
+    return val;
+  };
+  let lutPresetId: string | null | undefined;
+  if (rec['lutPresetId'] !== undefined) {
+    const v = rec['lutPresetId'];
+    if (v === null) {
+      lutPresetId = null;
+    } else if (typeof v === 'string' && v.length <= 200 && !/[\0\r\n]/.test(v)) {
+      const trimmed = v.trim();
+      lutPresetId = trimmed.length > 0 ? trimmed : null;
+    } else {
+      invalidField('diPreset.lutPresetId 格式无效', 'diPreset');
+    }
+  }
+  let customLutPath: string | null | undefined;
+  if (rec['customLutPath'] !== undefined) {
+    const v = rec['customLutPath'];
+    if (v === null) {
+      customLutPath = null;
+    } else if (typeof v === 'string' && v.length <= 1000 && !/[\0\r\n]/.test(v)) {
+      const trimmed = v.trim();
+      if (!trimmed) {
+        customLutPath = null;
+      } else {
+        if (/^(?:\\\\|\/\/)/.test(trimmed) || /^\\\\\?\\unc\\/i.test(trimmed)) {
+          invalidField('diPreset.customLutPath 不允许使用 UNC 网络路径', 'diPreset');
+        }
+        if (extname(trimmed).toLowerCase() !== '.cube') {
+          invalidField('diPreset.customLutPath 仅允许 .cube 文件', 'diPreset');
+        }
+        customLutPath = trimmed;
+      }
+    } else {
+      invalidField('diPreset.customLutPath 格式无效', 'diPreset');
+    }
+  }
+  const lutIntensity = readNum('lutIntensity', 0, 1);
+  const exposure = readNum('exposure', -1, 1);
+  const contrast = readNum('contrast', 0.2, 3);
+  const saturation = readNum('saturation', 0, 3);
+  const targetLufs = readNum('targetLufs', -36, -8);
+  const letterboxTo16x9 = readBool('letterboxTo16x9');
+  const filmGrain = readNum('filmGrain', 0, 25);
+  const muteSourceVideoAudio = readBool('muteSourceVideoAudio');
+  const sourceVideoVolumeRatio = readNum('sourceVideoVolumeRatio', 0, 1);
+  const bgmDucking = readBool('bgmDucking');
+  const bgmDuckingDb = readNum('bgmDuckingDb', -36, 0);
+  return {
+    ...(lutPresetId !== undefined ? { lutPresetId } : {}),
+    ...(customLutPath !== undefined ? { customLutPath } : {}),
+    ...(lutIntensity !== undefined ? { lutIntensity } : {}),
+    ...(exposure !== undefined ? { exposure } : {}),
+    ...(contrast !== undefined ? { contrast } : {}),
+    ...(saturation !== undefined ? { saturation } : {}),
+    ...(targetLufs !== undefined ? { targetLufs } : {}),
+    ...(letterboxTo16x9 !== undefined ? { letterboxTo16x9 } : {}),
+    ...(filmGrain !== undefined ? { filmGrain } : {}),
+    ...(muteSourceVideoAudio !== undefined ? { muteSourceVideoAudio } : {}),
+    ...(sourceVideoVolumeRatio !== undefined ? { sourceVideoVolumeRatio } : {}),
+    ...(bgmDucking !== undefined ? { bgmDucking } : {}),
+    ...(bgmDuckingDb !== undefined ? { bgmDuckingDb } : {}),
+  };
+}
 function invalidField(message: string, field?: string): never {
   throw new HairuiboError(
     PROJECT_ERROR_CODES.PROJECT_REQUEST_INVALID,
@@ -858,6 +962,7 @@ export function registerFilmProductionHandlers(
       assertMovieWork(db, r.projectId, r.workId, '站内四轨粗剪台');
       const state = new PortfolioStructureSync(db).view(r.projectId)?.state;
       const work = state?.works.find((w) => w.id === r.workId);
+      const sanitizedDi = sanitizeDiPreset(r.diPreset);
       const cut = new AssemblyCutRepository(db).createCut({
         projectId: r.projectId,
         workId: r.workId,
@@ -867,7 +972,7 @@ export function registerFilmProductionHandlers(
         ...(r.fps !== undefined ? { fps: r.fps } : {}),
         ...(r.aspectRatio !== undefined ? { aspectRatio: r.aspectRatio } : {}),
         ...(r.highRes2K !== undefined ? { highRes2K: r.highRes2K } : {}),
-        ...(r.diPreset !== undefined ? { diPreset: r.diPreset } : {}),
+        ...(sanitizedDi !== undefined ? { diPreset: sanitizedDi } : {}),
       });
       return { cut };
     },
@@ -1014,11 +1119,12 @@ export function registerFilmProductionHandlers(
       if (existingCut) {
         assertMovieWork(db, r.projectId, existingCut.workId, '站内四轨粗剪台');
       }
+      const sanitizedDi = sanitizeDiPreset(r.diPreset);
       const cut = repo.updateCutSettings(r.projectId, r.cutId, {
         ...(r.name !== undefined ? { name: r.name } : {}),
         ...(r.fps !== undefined ? { fps: r.fps } : {}),
         ...(r.aspectRatio !== undefined ? { aspectRatio: r.aspectRatio } : {}),
-        ...(r.diPreset !== undefined ? { diPreset: r.diPreset } : {}),
+        ...(sanitizedDi !== undefined ? { diPreset: sanitizedDi } : {}),
       });
       return { cut };
     },
@@ -1192,6 +1298,7 @@ export function registerFilmProductionHandlers(
             userDataPath: app.getPath('userData'),
             ...(r.customFfmpegPath !== undefined ? { customFfmpegPath: r.customFfmpegPath } : {}),
             signal: abort.signal,
+            waitForExitOnAbort: true,
             onProgress: (p) => broadcastRenderProgress({ ...p, renderKey }),
           },
         );
@@ -1350,7 +1457,7 @@ export function registerFilmProductionHandlers(
       optional: { pauseMs: int(0, 5000) },
     },
     { write: write(C.AUDIO_REPLACE_LINE_ASSET) },
-    ({ request, db, project }) => {
+    async ({ request, db, project }) => {
       const r = request as unknown as ReplaceDialogueLineAssetIpcRequest;
       assertMovieWork(db, r.projectId, r.workId, '声音先行配音轨道');
       return replaceDialogueLineAsset(db, project.projectRoot, r);
@@ -1426,14 +1533,23 @@ export function registerFilmProductionHandlers(
         renderKey: refId,
         name: str(200),
         diPreset: obj,
+        autoCoverageRoughCut: bool,
       },
     },
     { write: write(C.SCENE_COMPOSE_VIDEO) },
     async ({ request, db, project }) => {
       const r = request as unknown as ComposeSceneVideoIpcRequest;
       assertMovieWork(db, r.projectId, r.workId, '电影台 FFmpeg DI 一键合成');
-      if (r.clips.length === 0) {
+      if (r.clips.length === 0 && r.autoCoverageRoughCut !== true) {
         invalidField('请至少提供 1 个已就绪片段进行合成', 'clips');
+      }
+      const sanitizedDi = sanitizeDiPreset(r.diPreset);
+      const composeReq = {
+        ...r,
+        ...(sanitizedDi !== undefined ? { diPreset: sanitizedDi } : {}),
+      };
+      if (sanitizedDi === undefined) {
+        delete (composeReq as { diPreset?: AssemblyDiPreset }).diPreset;
       }
       const composedDir = join(project.projectRoot, 'assets', 'composed');
       mkdirSync(composedDir, { recursive: true });
@@ -1450,7 +1566,7 @@ export function registerFilmProductionHandlers(
           db,
           r.projectId,
           project.projectRoot,
-          r,
+          composeReq,
           absOutPath,
           {
             userDataPath: app.getPath('userData'),

@@ -1,3 +1,4 @@
+import type { PortfolioVideoEngine } from '../portfolio-video-tasks';
 import { durationLabel } from '../portfolio-view-props';
 import type { FilmShootingMode } from '../film-pipeline/PortfolioFilmStepper';
 import {
@@ -21,6 +22,8 @@ export interface SceneEmptySplitCardProps {
   readonly shotMaxCapChoice: ShotMaxCapChoice;
   readonly onSelectShotMaxCap: (choice: ShotMaxCapChoice) => void;
   readonly effectiveMaxShotSec: number;
+  readonly videoEngine: PortfolioVideoEngine;
+  readonly onVideoEngineChange: (engine: PortfolioVideoEngine) => void;
   readonly shootingMode: FilmShootingMode;
   readonly onChangeShootingMode: (mode: FilmShootingMode) => void;
   readonly autoSplitting: boolean;
@@ -50,9 +53,8 @@ export function SceneEmptySplitCard(props: SceneEmptySplitCardProps): React.Reac
     targetSeconds,
     setTargetSeconds,
     fixedTargetSeconds,
-    shotMaxCapChoice,
     onSelectShotMaxCap,
-    effectiveMaxShotSec,
+    effectiveMaxShotSec, videoEngine, onVideoEngineChange,
     shootingMode,
     onChangeShootingMode,
     autoSplitting,
@@ -185,12 +187,17 @@ export function SceneEmptySplitCard(props: SceneEmptySplitCardProps): React.Reac
 
           <div className="clean-form-label">
             <span>单镜头时长上限</span>
+            <select aria-label="视频生成引擎" value={videoEngine}
+              onChange={(event) => onVideoEngineChange(event.target.value === 'TELA' ? 'TELA' : 'COMFYUI')}>
+              <option value="COMFYUI">ComfyUI</option>
+              <option value="TELA">Tela</option>
+            </select>
             <div className="seg" role="group" aria-label="单镜头时长上限">
               {SHOT_MAX_CAP_OPTIONS.map((choice) => (
                 <button
                   key={choice}
                   type="button"
-                  aria-pressed={shotMaxCapChoice === choice}
+                  aria-pressed={effectiveMaxShotSec === Number(choice)}
                   onClick={() => onSelectShotMaxCap(choice)}
                 >
                   {choice}s
@@ -203,35 +210,80 @@ export function SceneEmptySplitCard(props: SceneEmptySplitCardProps): React.Reac
           </div>
         </div>
 
-        <div className="clean-form-row-2">
-          <div className="clean-form-label">
-            <span>机位模式</span>
-            <div className="seg" role="group" aria-label="拍摄机位模式">
-              <button
-                type="button"
-                aria-pressed={shootingMode === 'single'}
-                onClick={() => onChangeShootingMode('single')}
-              >
-                顺拍单机位
-              </button>
-              <button
-                type="button"
-                aria-pressed={shootingMode === 'multi'}
-                onClick={() => onChangeShootingMode('multi')}
-              >
-                多角度
-              </button>
+        {workKind !== 'SHORT_DRAMA' ? (
+          <div className="clean-form-row-2">
+            <div className="clean-form-label">
+              <span>机位模式</span>
+              <div className="seg" role="group" aria-label="拍摄机位模式">
+                <button
+                  type="button"
+                  aria-pressed={shootingMode === 'multi'}
+                  onClick={() => onChangeShootingMode('multi')}
+                >
+                  多角度实拍（先拍再剪 · Coverage）
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={shootingMode === 'single'}
+                  onClick={() => onChangeShootingMode('single')}
+                >
+                  单机位快拍（1:1 省算力）
+                </button>
+              </div>
+            </div>
+            <div className="clean-empty-estimate">
+              {shootingMode === 'multi' ? (
+                effectiveTarget ? (
+                  (() => {
+                    const targetSec = Math.round(effectiveTarget);
+                    const estBeats = Math.max(
+                      1,
+                      Math.round(targetSec / Math.min(effectiveMaxShotSec, 12)),
+                    );
+                    const estSetups = estBeats * 3;
+                    const estRawSec = Math.round(targetSec * 2.7);
+                    return (
+                      <>
+                        <span>
+                          预计成片轴长：<strong>{targetSec}s</strong>（约 {estBeats} 个戏剧节拍）
+                        </span>
+                        <span>
+                          预计多角度实拍：约 <strong>{estSetups}</strong> 个机位视频 · 原始素材 ~
+                          <strong>{estRawSec}s</strong>（片比 ~2.7x）
+                        </span>
+                      </>
+                    );
+                  })()
+                ) : (
+                  <>
+                    <span>
+                      预计按戏剧节拍拆为 <strong>2–4 机位 / Beat</strong>（片比 ~2.7x）
+                    </span>
+                    <span>单节拍上限 {effectiveMaxShotSec}s · 1 个满拍 Master + 副机位</span>
+                  </>
+                )
+              ) : (
+                <>
+                  <span>
+                    预估：<strong>{estRangeLabel}</strong> · 上限 {effectiveMaxShotSec}s
+                  </span>
+                  <span>
+                    规划渠道：可在「设置 → 作品集」切换（默认跟随 AI 助手）
+                  </span>
+                </>
+              )}
             </div>
           </div>
+        ) : (
           <div className="clean-empty-estimate">
             <span>
-              预估：<strong>{estRangeLabel}</strong> · 上限 {effectiveMaxShotSec}s
+              预估：<strong>{estRangeLabel}</strong> · 上限 {effectiveMaxShotSec}s（短剧台固定线性直拍）
             </span>
             <span>
               规划渠道：可在「设置 → 作品集」切换（默认跟随 AI 助手）
             </span>
           </div>
-        </div>
+        )}
 
         {autoSplitting && (
           <div className="clean-split-progress" role="status">

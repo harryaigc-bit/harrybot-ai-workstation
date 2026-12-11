@@ -14,14 +14,6 @@ export function detectOllamaHardware(): Promise<OllamaHardware | undefined> {
 async function probeHardware(): Promise<OllamaHardware | undefined> {
   const systemRamMiB = Math.floor(totalmem() / 1024 ** 2);
   try {
-    if (process.platform === 'darwin') {
-      const { stdout } = await execFileAsync(
-        '/usr/sbin/sysctl', ['-n', 'hw.optional.arm64'], hardwareProbeOptions
-      );
-      return stdout.trim() === '1'
-        ? { gpuName: 'Apple Silicon', memoryMiB: systemRamMiB, systemRamMiB, unifiedMemory: true }
-        : undefined;
-    }
     const command = process.platform === 'win32'
       ? join(process.env['SystemRoot'] || 'C:\\Windows', 'System32', 'nvidia-smi.exe')
       : 'nvidia-smi';

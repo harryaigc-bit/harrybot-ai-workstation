@@ -1,5 +1,6 @@
 import { legacyIpcMain as ipcMain } from './legacy-ipc-boundary';
-import { ASSET_CHANNELS, toIpcRejection } from '@hairuibo/ipc-contracts';
+import { ASSET_CHANNELS, GENERAL_LIBRARY_PROJECT_ID, toIpcRejection } from '@hairuibo/ipc-contracts';
+import { HairuiboError, PROJECT_ERROR_CODES } from '@hairuibo/error-codes';
 import type {
   AssetGetRequest,
   AssetListRequest,
@@ -35,6 +36,7 @@ import {
 } from '@hairuibo/asset-core';
 import { ProjectSessionService } from '@hairuibo/project-core';
 import { getSharedProjectSession } from './project-session-access';
+import { getGeneralLibrary } from './general-library';
 import { registerAssetFileHandlers } from './asset-file-handlers';
 class AssetIpcContext {
   get sessionService(): ProjectSessionService {
@@ -45,6 +47,31 @@ class AssetIpcContext {
   }
 }
 const ctx = new AssetIpcContext();
+function assertWritableAssetProject(
+  context: AssetIpcContext,
+  requestProjectId: string,
+): ReturnType<ProjectSessionService['getDb']> {
+  if (requestProjectId === GENERAL_LIBRARY_PROJECT_ID) {
+    return getGeneralLibrary().db;
+  }
+  const active = context.sessionService.getCurrentContext();
+  if (!active) {
+    throw new HairuiboError(PROJECT_ERROR_CODES.PROJECT_NOT_OPEN, '请先打开目标项目。');
+  }
+  if (active.projectId !== requestProjectId) {
+    throw new HairuiboError(
+      PROJECT_ERROR_CODES.PROJECT_ID_MISMATCH,
+      'PROJECT_SESSION_MISMATCH: 当前打开项目与请求项目不一致。',
+    );
+  }
+  if (active.readOnly) {
+    throw new HairuiboError(
+      PROJECT_ERROR_CODES.PROJECT_PATH_NOT_WRITABLE,
+      '当前项目以只读方式打开，不能修改。',
+    );
+  }
+  return context.getProjectDb();
+}
 export function registerAssetHandlers(): void {
   ipcMain.handle(ASSET_CHANNELS.GET, async (_event, request: AssetGetRequest) => {
     try {
@@ -66,7 +93,7 @@ export function registerAssetHandlers(): void {
   });
   ipcMain.handle(ASSET_CHANNELS.UPDATE, async (_event, request: AssetUpdateRequest) => {
     try {
-      const db = ctx.getProjectDb();
+      const db = assertWritableAssetProject(ctx, request.projectId);
       const service = new AssetService(db);
       return service.update(
         request.projectId,
@@ -84,7 +111,7 @@ export function registerAssetHandlers(): void {
     ASSET_CHANNELS.RESTORE_VERSION,
     async (_event, request: AssetRestoreVersionRequest) => {
       try {
-        const db = ctx.getProjectDb();
+        const db = assertWritableAssetProject(ctx, request.projectId);
         const service = new AssetService(db);
         return service.restoreVersion(request.projectId, request.assetId);
       } catch (error) {
@@ -108,7 +135,7 @@ export function registerAssetHandlers(): void {
   });
   ipcMain.handle(ASSET_CHANNELS.RECYCLE, async (_event, request: AssetRecycleRequest) => {
     try {
-      const db = ctx.getProjectDb();
+      const db = assertWritableAssetProject(ctx, request.projectId);
       const service = new AssetService(db);
       return service.recycle(request.projectId, request.assetId);
     } catch (error) {
@@ -119,7 +146,7 @@ export function registerAssetHandlers(): void {
     ASSET_CHANNELS.RESTORE_FROM_RECYCLE,
     async (_event, request: AssetRestoreFromRecycleRequest) => {
       try {
-        const db = ctx.getProjectDb();
+        const db = assertWritableAssetProject(ctx, request.projectId);
         const service = new AssetService(db);
         return service.restoreFromRecycle(request.projectId, request.assetId);
       } catch (error) {
@@ -129,7 +156,7 @@ export function registerAssetHandlers(): void {
   );
   ipcMain.handle(ASSET_CHANNELS.FORCE_DELETE, async (_event, request: AssetForceDeleteRequest) => {
     try {
-      const db = ctx.getProjectDb();
+      const db = assertWritableAssetProject(ctx, request.projectId);
       const service = new AssetService(db);
       return service.forceDelete(request.projectId, request.assetId, request.reason);
     } catch (error) {
@@ -138,7 +165,7 @@ export function registerAssetHandlers(): void {
   });
   ipcMain.handle(ASSET_CHANNELS.PURGE, async (_event, request: AssetPurgeRequest) => {
     try {
-      const db = ctx.getProjectDb();
+      const db = assertWritableAssetProject(ctx, request.projectId);
       const service = new AssetService(db);
       return service.purge(request.projectId, request.assetId);
     } catch (error) {
@@ -147,7 +174,7 @@ export function registerAssetHandlers(): void {
   });
   ipcMain.handle(ASSET_CHANNELS.FORK, async (_event, request: AssetForkRequest) => {
     try {
-      const db = ctx.getProjectDb();
+      const db = assertWritableAssetProject(ctx, request.projectId);
       const service = new AssetService(db);
       return service.fork(
         request.projectId,
@@ -181,7 +208,7 @@ export function registerAssetHandlers(): void {
     ASSET_CHANNELS.ATTACH_REFERENCE,
     async (_event, request: AssetAttachReferenceRequest) => {
       try {
-        const db = ctx.getProjectDb();
+        const db = assertWritableAssetProject(ctx, request.projectId);
         const service = new AssetReferenceService(db);
         const result = service.attach(
           request.projectId,
@@ -208,7 +235,7 @@ export function registerAssetHandlers(): void {
     ASSET_CHANNELS.DETACH_REFERENCE,
     async (_event, request: AssetDetachReferenceRequest) => {
       try {
-        const db = ctx.getProjectDb();
+        const db = assertWritableAssetProject(ctx, request.projectId);
         const service = new AssetReferenceService(db);
         const detached = service.detach(request.projectId, request.referenceId);
         return { referenceId: request.referenceId, detached };
@@ -229,7 +256,7 @@ export function registerAssetHandlers(): void {
   });
   ipcMain.handle(ASSET_CHANNELS.ADD_TAG, async (_event, request: AssetAddTagRequest) => {
     try {
-      const db = ctx.getProjectDb();
+      const db = assertWritableAssetProject(ctx, request.projectId);
       const service = new AssetTagService(db);
       const tagId = service.add(
         request.projectId,
@@ -244,7 +271,7 @@ export function registerAssetHandlers(): void {
   });
   ipcMain.handle(ASSET_CHANNELS.REMOVE_TAG, async (_event, request: AssetRemoveTagRequest) => {
     try {
-      const db = ctx.getProjectDb();
+      const db = assertWritableAssetProject(ctx, request.projectId);
       const service = new AssetTagService(db);
       const removed = service.remove(request.projectId, request.tagId);
       return { removed };
@@ -256,7 +283,7 @@ export function registerAssetHandlers(): void {
     ASSET_CHANNELS.CLEANUP_EXPIRED,
     async (_event, request: AssetCleanupExpiredRequest) => {
       try {
-        const db = ctx.getProjectDb();
+        const db = assertWritableAssetProject(ctx, request.projectId);
         const service = new TemporaryAssetService(db);
         return service.cleanupExpired(request.projectId);
       } catch (error) {
@@ -279,7 +306,7 @@ export function registerAssetHandlers(): void {
   );
   ipcMain.handle(ASSET_CHANNELS.CREATE_LINK, async (_event, request: AssetCreateLinkRequest) => {
     try {
-      const db = ctx.getProjectDb();
+      const db = assertWritableAssetProject(ctx, request.projectId);
       const service = new ExternalAssetLinkService(db);
       const linkId = service.create(
         request.projectId,
@@ -296,7 +323,7 @@ export function registerAssetHandlers(): void {
   });
   ipcMain.handle(ASSET_CHANNELS.UPDATE_LINK, async (_event, request: AssetUpdateLinkRequest) => {
     try {
-      const db = ctx.getProjectDb();
+      const db = assertWritableAssetProject(ctx, request.projectId);
       const service = new ExternalAssetLinkService(db);
       return service.update(
         request.projectId,
@@ -313,7 +340,7 @@ export function registerAssetHandlers(): void {
     ASSET_CHANNELS.DISCONNECT_LINK,
     async (_event, request: AssetDisconnectLinkRequest) => {
       try {
-        const db = ctx.getProjectDb();
+        const db = assertWritableAssetProject(ctx, request.projectId);
         const service = new ExternalAssetLinkService(db);
         const disconnected = service.disconnect(request.projectId, request.linkId);
         return { linkId: request.linkId, disconnected };

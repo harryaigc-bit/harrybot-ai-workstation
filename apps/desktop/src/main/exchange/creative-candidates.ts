@@ -235,5 +235,11 @@ export function validateCreativeBindings(
     requireRef(scenes, draft.sceneRef);
     for (const ref of draft.referenceBindings.sceneAndPropsFirst) requireRef(refAssets, ref);
     for (const ref of draft.referenceBindings.charactersAndLooksSecond) requireRef(refCharactersAndLooks, ref);
+    for (const setup of draft.setups ?? []) {
+      if (setup.referenceBindings) {
+        for (const ref of setup.referenceBindings.sceneAndPropsFirst) requireRef(refAssets, ref);
+        for (const ref of setup.referenceBindings.charactersAndLooksSecond) requireRef(refCharactersAndLooks, ref);
+      }
+    }
   }
 }

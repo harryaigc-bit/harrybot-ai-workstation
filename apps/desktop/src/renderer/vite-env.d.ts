@@ -53,6 +53,11 @@ interface Window {
       portfolio: import('@hairuibo/ipc-contracts').PortfolioApi;
       workflow: import('@hairuibo/ipc-contracts').WorkflowApi;
       comfyui: import('@hairuibo/ipc-contracts').ComfyUiApi;
+      tela?: import('@hairuibo/ipc-contracts').TelaApi;
+      seriesBible?: import('@hairuibo/ipc-contracts').SeriesBibleApi;
+      getSeriesBible?: HairuiboCall<'hairuibo:series:get'>;
+      saveSeriesBible?: HairuiboCall<'hairuibo:series:save'>;
+      materializeSeriesParts?: HairuiboCall<'hairuibo:series:materialize-parts'>;
       execution: import('@hairuibo/ipc-contracts').ExecutionApi;
       getStory: (
         request: import('@hairuibo/ipc-contracts').StoryGetRequest,

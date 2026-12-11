@@ -30,6 +30,11 @@ export interface ComfyQueueSnapshot {
   running: string[];
   pending: string[];
 }
+export function endpointUrl(baseUrl: string, relativePath: string): URL {
+  if (/^https?:\/\//iu.test(relativePath)) return new URL(relativePath);
+  const base = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+  return new URL(relativePath.replace(/^\/+/u, ''), base);
+}
 function timed(signal: AbortSignal, ms = REQUEST_TIMEOUT_MS): AbortSignal {
   return AbortSignal.any([signal, AbortSignal.timeout(ms)]);
 }
@@ -43,7 +48,7 @@ async function request(
 ): Promise<Response> {
   let response: Response;
   try {
-    response = await fetcher(new URL(path, endpoint.baseUrl).toString(), {
+    response = await fetcher(endpointUrl(endpoint.baseUrl, path).toString(), {
       ...init,
       redirect: 'error',
       signal: timed(signal, ms),
@@ -155,7 +160,12 @@ export async function findTrackedVideoPrompt(
   const matches = (row: unknown): string | null =>
     Array.isArray(row) && isRecord(row[3]) && row[3]['hairuibo_video_job'] === trackingId &&
     typeof row[1] === 'string' && SAFE_NAME.test(row[1]) ? row[1] : null;
-  const queue = await read('api/queue');
+  const queue = await read('api/queue').catch((error: unknown) => {
+    if (error instanceof ComfyJsonLimitError) {
+      throw new ExecutionFailureError('PROVIDER_UNAVAILABLE', error.message);
+    }
+    throw error;
+  });
   if (isRecord(queue)) {
     for (const key of ['queue_running', 'queue_pending']) {
       const rows = queue[key];
@@ -167,7 +177,20 @@ export async function findTrackedVideoPrompt(
       }
     }
   }
-  const history = await read('api/history?max_items=100');
+  let history: unknown;
+  try {
+    history = await read('api/history?max_items=100');
+  } catch (error) {
+    if (!(error instanceof ComfyJsonLimitError)) throw error;
+    try {
+      history = await read('api/history?max_items=20');
+    } catch (fallbackError) {
+      if (fallbackError instanceof ComfyJsonLimitError) {
+        throw new ExecutionFailureError('PROVIDER_UNAVAILABLE', fallbackError.message);
+      }
+      throw fallbackError;
+    }
+  }
   for (const entry of isRecord(history) ? Object.values(history) : []) {
     const id = isRecord(entry) ? matches(entry['prompt']) : null;
     if (id) return id;
@@ -331,7 +354,7 @@ export async function readOutputBytes(
   signal: AbortSignal,
   maxBytes = MAX_OUTPUT_BYTES,
 ): Promise<Uint8Array> {
-  const view = new URL('api/view', endpoint.baseUrl);
+  const view = endpointUrl(endpoint.baseUrl, 'api/view');
   view.search = new URLSearchParams({
     filename: output.filename,
     subfolder: output.subfolder,

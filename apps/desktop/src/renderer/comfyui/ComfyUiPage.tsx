@@ -2,11 +2,67 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { ComfyConnectionView } from '@hairuibo/workflow-domain';
 import { Icon } from '../shell/Icon';
+import { useShellRadialOpen } from '../shell/shell-radial-context';
+import type { ShellProject } from '../shell/shell-types';
+import { TelaStudioPage } from '../tela/TelaStudioPage';
+import { peekPendingTelaShot } from '../tela/tela-shot-handoff';
 import './comfyui.css';
 function errorMessage(error: unknown, fallback: string): string {
   return error instanceof Error && /\p{Script=Han}/u.test(error.message) ? error.message : fallback;
 }
+type Engine = 'COMFYUI' | 'TELA';
+
 export function ComfyUiPage({
+  project = null,
+  engine = 'COMFYUI',
+  layoutOwned = false,
+  onOpenPortfolioShot,
+  onOpenColab,
+}: {
+  readonly project?: ShellProject | null;
+  readonly engine?: Engine;
+  readonly layoutOwned?: boolean;
+  readonly onOpenPortfolioShot?: (
+    workId: string,
+    divisionId: string,
+    segmentId: string,
+    shotId?: string,
+  ) => void;
+  readonly onOpenColab?: () => void;
+} = {}): React.ReactElement {
+  const tela = window.hairuiboAPI.tela;
+  const pendingShot = peekPendingTelaShot();
+  const hasMatchingPending = Boolean(
+    tela &&
+      pendingShot &&
+      (!project || pendingShot.projectId === project.projectId),
+  );
+  const active: Engine = tela ? (hasMatchingPending ? 'TELA' : engine) : 'COMFYUI';
+
+  return (
+    <div className="comfy-engine-page" data-engine={active}>
+      {tela && active === 'TELA' ? (
+        <TelaCanvas
+          api={tela}
+          project={project}
+          {...(onOpenPortfolioShot ? { onOpenPortfolioShot } : {})}
+        />
+      ) : (
+        <ComfyCanvas layoutOwned={layoutOwned} onOpenColab={onOpenColab} />
+      )}
+    </div>
+  );
+}
+
+function TelaCanvas(props: Parameters<typeof TelaStudioPage>[0]): React.ReactElement {
+  const comfy = window.hairuiboAPI.comfyui;
+  useLayoutEffect(() => {
+    void comfy.LAYOUT({ visible: false, rect: null }).catch(() => undefined);
+  }, [comfy]);
+  return <TelaStudioPage {...props} />;
+}
+
+function ComfyCanvas({
   layoutOwned = false,
   onOpenColab,
 }: {
@@ -14,12 +70,16 @@ export function ComfyUiPage({
   onOpenColab?: () => void;
 } = {}): React.ReactElement {
   const api = window.hairuiboAPI.comfyui;
+  const radialOpen = useShellRadialOpen();
   const hostRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<ComfyConnectionView | null>(null);
+  const [frozenBackdrop, setFrozenBackdrop] = useState<string | null>(null);
   const [address, setAddress] = useState('');
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const layoutCallIdRef = useRef(0);
+  const syncLayoutRef = useRef<(() => void) | null>(null);
   useEffect(() => {
     let alive = true;
     api
@@ -43,13 +103,24 @@ export function ComfyUiPage({
       setAddress(view.endpoint);
     }
   }, [view?.endpoint, editing]);
+  const status = view?.status ?? 'CONNECTING';
+  const suspendMirror = radialOpen && status === 'CONNECTED';
+  const suspendMirrorRef = useRef(suspendMirror);
+  suspendMirrorRef.current = suspendMirror;
   useLayoutEffect(() => {
-    if (layoutOwned) return undefined;
+    if (layoutOwned) {
+      syncLayoutRef.current = null;
+      return undefined;
+    }
     const element = hostRef.current;
-    if (!element) return undefined;
+    if (!element) {
+      syncLayoutRef.current = null;
+      return undefined;
+    }
+    let alive = true;
     let frame = 0;
     let last = '';
-    const track = (): void => {
+    const syncLayout = (): void => {
       const rect = element.getBoundingClientRect();
       const next = {
         x: Math.round(rect.left),
@@ -58,19 +129,51 @@ export function ComfyUiPage({
         height: Math.round(rect.height),
       };
       const theme = document.documentElement.dataset['theme'] === 'dark' ? 'dark' : 'light';
-      const key = `${next.x},${next.y},${next.width},${next.height},${theme}`;
+      const suspended = suspendMirrorRef.current;
+      const key = `${next.x},${next.y},${next.width},${next.height},${theme},${suspended ? '1' : '0'}`;
       if (key !== last) {
         last = key;
-        void api.LAYOUT({ visible: true, rect: next, theme }).catch(() => undefined);
+        const callId = ++layoutCallIdRef.current;
+        if (suspended) {
+          void api
+            .LAYOUT({ visible: true, rect: next, theme, overlayOnly: true })
+            .then((res) => {
+              if (
+                alive &&
+                layoutCallIdRef.current === callId &&
+                suspendMirrorRef.current &&
+                res.snapshotDataUrl
+              ) {
+                setFrozenBackdrop(res.snapshotDataUrl);
+              }
+            })
+            .catch(() => undefined);
+        } else {
+          setFrozenBackdrop(null);
+          void api.LAYOUT({ visible: true, rect: next, theme }).catch(() => undefined);
+        }
       }
+    };
+    syncLayoutRef.current = syncLayout;
+    const track = (): void => {
+      syncLayout();
       frame = requestAnimationFrame(track);
     };
     track();
     return () => {
+      alive = false;
+      syncLayoutRef.current = null;
+      layoutCallIdRef.current += 1;
       cancelAnimationFrame(frame);
       void api.LAYOUT({ visible: false, rect: null }).catch(() => undefined);
     };
   }, [api, layoutOwned]);
+  useLayoutEffect(() => {
+    if (!suspendMirror) {
+      setFrozenBackdrop(null);
+    }
+    syncLayoutRef.current?.();
+  }, [suspendMirror, api]);
   const connect = (event: FormEvent): void => {
     event.preventDefault();
     setPending(true);
@@ -91,7 +194,6 @@ export function ComfyUiPage({
       .then(setView)
       .catch((reason: unknown) => setError(errorMessage(reason, '重新连接失败，请重试。')));
   };
-  const status = view?.status ?? 'CONNECTING';
   const showForm = status === 'UNCONFIGURED' || editing;
   const addressForm = (
     <form className="comfy-form" onSubmit={connect}>
@@ -117,6 +219,9 @@ export function ComfyUiPage({
   );
   return (
     <div ref={hostRef} className="comfy-page" data-status={status} data-od-id="comfyui-mirror">
+      {suspendMirror && frozenBackdrop && (
+        <img className="comfy-frozen-backdrop" src={frozenBackdrop} alt="" aria-hidden="true" />
+      )}
       {status !== 'CONNECTED' && (
         <section
           className="comfy-card"

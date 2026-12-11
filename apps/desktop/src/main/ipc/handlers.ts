@@ -6,6 +6,8 @@ import {
   DATABASE_ENTRY_CHANNELS,
   CHARACTER_WRITE_CHANNELS,
   FILM_PRODUCTION_WRITE_CHANNELS,
+  TELA_WRITE_CHANNELS,
+  SERIES_BIBLE_WRITE_CHANNELS,
   IPC_CHANNELS,
   isAllowedChannel,
 } from '@hairuibo/ipc-contracts';
@@ -31,6 +33,7 @@ import { registerCharacterRelationHandlers } from './character-relation-handlers
 import { registerStoryProfileHandlers } from './story-profile-handlers';
 import { registerWorkHandlers } from './work-handlers';
 import { registerWorkEntryHandlers } from './work-entry-handlers';
+import { registerSeriesBibleHandlers } from './series-bible-handlers';
 import { registerWritingHandlers } from './writing-handlers';
 import { registerWorkspaceHandlers } from './workspace-handlers';
 import { registerAssetVersionBytesHandlers } from './asset-version-bytes-handlers';
@@ -42,7 +45,11 @@ import { getActiveProjectRef, getSharedProjectSession } from './project-session-
 import { registerFacsKnowledgeHandlers } from './facs-knowledge-handlers';
 import { registerExpressionAuthoringHandlers } from './expression-authoring-handlers';
 import { registerGeminiExchange } from '../exchange/exchange-ipc';
-const projectWrites = new Set<string>(CHARACTER_WRITE_CHANNELS);
+const projectWrites = new Set<string>([
+  ...CHARACTER_WRITE_CHANNELS,
+  ...TELA_WRITE_CHANNELS,
+  ...SERIES_BIBLE_WRITE_CHANNELS,
+]);
 for (const channels of [ASSET_CHANNELS, STORY_CHANNELS, LOCATION_CHANNELS, DATABASE_ENTRY_CHANNELS]) {
   for (const [key, channel] of Object.entries(channels)) {
     if (/(?:^|_)(CREATE|UPDATE|DELETE|ADD|REMOVE|SET|BIND|UNBIND|ATTACH|DETACH|REPLACE|RESTORE|RECYCLE|PURGE|IMPORT|FORK|COMMIT|APPLY|CHECKPOINT|REORDER|SAVE|CONFIGURE|REJECT|RELINK|PROMOTE|COPY)(?:_|$)/u.test(key) && !key.endsWith('_GUARD')) projectWrites.add(channel);
@@ -98,6 +105,7 @@ export function registerIpcHandlers(): void {
   app.on('before-quit', registerCharacterRelationHandlers());
   app.on('before-quit', registerStoryProfileHandlers());
   app.on('before-quit', registerWorkHandlers());
+  app.on('before-quit', registerSeriesBibleHandlers());
   app.on('before-quit', registerWorkEntryHandlers());
   app.on('before-quit', registerWritingHandlers());
   app.on('before-quit', registerWorkspaceHandlers());

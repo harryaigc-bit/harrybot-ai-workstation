@@ -1,13 +1,65 @@
 import { execFile } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { isIP } from 'node:net';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { estimateFundamentalFreqHz, parseWavPcmSamples } from './voiceprint-generator';
 import { resolveFfmpegRuntime } from '../post-production/ffmpeg-runtime';
+import { readVoiceResponse } from '../voice-engine/response-body';
 import type { CloudVoiceDesignCredentials, VoiceDesignCandidate } from '../voice-engine/types';
 import { applySpeedAndPitchWav, isValidRiffWave, measureWavDurationMs } from '../voice-engine/wav-dsp';
 const execFileAsync = promisify(execFile);
+function isPrivateOrRestrictedIpv4(ip: string): boolean {
+  const parts = ip.split('.').map(Number);
+  if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return true;
+  const [a, b] = parts as [number, number, number, number];
+  return (
+    a === 0 ||
+    a === 10 ||
+    a === 127 ||
+    (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    (a === 100 && b >= 64 && b <= 127)
+  );
+}
+export function validateCloudVoiceEndpoint(rawUrl: string): string {
+  let url: URL;
+  try {
+    url = new URL(rawUrl.trim());
+  } catch {
+    throw new Error('云端音色设计端点地址格式无效。');
+  }
+  if (url.protocol !== 'https:') {
+    throw new Error('云端音色设计端点地址必须使用 HTTPS 协议。');
+  }
+  if (url.username || url.password || url.hash) {
+    throw new Error('云端音色设计端点地址不允许包含内嵌账号密码或片段标识。');
+  }
+  const host = url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  if (!host || host === 'localhost' || host.endsWith('.localhost')) {
+    throw new Error('云端音色设计端点地址不允许指向本地环回或内网主机。');
+  }
+  const ipVer = isIP(host);
+  if (ipVer === 4 && isPrivateOrRestrictedIpv4(host)) {
+    throw new Error('云端音色设计端点地址不允许指向内网、环回或元数据 IP。');
+  }
+  if (ipVer === 6) {
+    const mappedV4 = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(host)?.[1];
+    if (
+      host === '::1' ||
+      host === '::' ||
+      host.startsWith('fc') ||
+      host.startsWith('fd') ||
+      /^fe[89ab]/i.test(host) ||
+      (mappedV4 !== undefined && isPrivateOrRestrictedIpv4(mappedV4))
+    ) {
+      throw new Error('云端音色设计端点地址不允许指向内网、环回或链路本地 IPv6。');
+    }
+  }
+  return url.toString().replace(/\/+$/, '');
+}
 function extFromMimeOrMagic(bytes: Buffer, mimeType?: string | null): string {
   const lower = (mimeType ?? '').toLowerCase();
   if (lower.includes('mp3') || lower.includes('mpeg')) return '.mp3';
@@ -119,9 +171,8 @@ export async function designVoiceByCloudProvider(
   if (!apiKey) {
     throw new Error('请先在「总设置 → API 管理 → 角色音色设计引擎」填写 API Key。');
   }
-  const endpoint = (config.endpoint.trim() || defaultCloudEndpoint(config.providerKind)).replace(
-    /\/+$/,
-    '',
+  const endpoint = validateCloudVoiceEndpoint(
+    config.endpoint.trim() || defaultCloudEndpoint(config.providerKind),
   );
   const speedRatio = Math.max(0.7, Math.min(1.4, params.speedRatio));
   const pitchShiftSemitones = Math.max(-4, Math.min(4, params.pitchShiftSemitones));
@@ -137,6 +188,7 @@ export async function designVoiceByCloudProvider(
       const promptText = `${params.designPrompt}，${variant.append}`;
       const res = await fetchImpl(reqUrl, {
         method: 'POST',
+        redirect: 'error',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${apiKey}`,
@@ -149,10 +201,10 @@ export async function designVoiceByCloudProvider(
         signal,
       });
       if (!res.ok) {
-        const body = await res.text().catch(() => '');
+        const body = (await readVoiceResponse(res).catch(() => Buffer.alloc(0))).toString('utf8');
         throw new Error(`MiniMax Voice Design 请求失败 (HTTP ${res.status})${body ? `: ${body.slice(0, 140)}` : ''}`);
       }
-      const json = (await res.json()) as {
+      const json = JSON.parse((await readVoiceResponse(res)).toString('utf8')) as {
         readonly base_resp?: { readonly status_code?: number; readonly status_msg?: string };
         readonly trial_audio?: string;
         readonly voice_id?: string;
@@ -203,6 +255,7 @@ export async function designVoiceByCloudProvider(
     const signal = params.signal ? AbortSignal.any([params.signal, timeout]) : timeout;
     const res = await fetchImpl(endpoint, {
       method: 'POST',
+      redirect: 'error',
       headers: {
         'Content-Type': 'application/json',
         'xi-api-key': apiKey,
@@ -216,7 +269,7 @@ export async function designVoiceByCloudProvider(
     if (!res.ok) {
       throw new Error(`ElevenLabs Voice Design 请求失败 (HTTP ${res.status})`);
     }
-    const json = (await res.json()) as {
+    const json = JSON.parse((await readVoiceResponse(res)).toString('utf8')) as {
       readonly previews?: readonly {
         readonly audio_base_64?: string;
         readonly generated_voice_id?: string;
@@ -274,6 +327,7 @@ export async function designVoiceByCloudProvider(
     const signal = params.signal ? AbortSignal.any([params.signal, timeout]) : timeout;
     const res = await fetchImpl(endpoint, {
       method: 'POST',
+      redirect: 'error',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${apiKey}`,
@@ -291,7 +345,7 @@ export async function designVoiceByCloudProvider(
     if (!res.ok) {
       throw new Error(`OpenAI 音频捏声接口返回 HTTP ${res.status}`);
     }
-    const raw = Buffer.from(await res.arrayBuffer());
+    const raw = await readVoiceResponse(res);
     let wavBytes = await convertAudioBufferToWavIfNeeded(raw, {
       mimeType: res.headers.get('content-type'),
       userDataPath: params.userDataPath,
@@ -329,13 +383,13 @@ export async function testCloudVoiceDesignConnection(
   if (!config || !config.apiKey?.trim()) {
     return { ok: false, message: '请先填写并保存云端音色设计引擎的 API Key。' };
   }
-  const endpoint = (config.endpoint.trim() || defaultCloudEndpoint(config.providerKind)).replace(
-    /\/+$/,
-    '',
-  );
   try {
+    const endpoint = validateCloudVoiceEndpoint(
+      config.endpoint.trim() || defaultCloudEndpoint(config.providerKind),
+    );
     const res = await fetchImpl(endpoint, {
       method: 'OPTIONS',
+      redirect: 'error',
       signal: AbortSignal.timeout(8_000),
     }).catch(() => null);
     await res?.body?.cancel().catch(() => undefined);

@@ -53,7 +53,7 @@ describe('M1/L2/L15 FFmpeg runtime security and buffering', () => {
       const version = spawnSync(result.path!, ['-version'], { encoding: 'utf8', windowsHide: true });
       expect(version.status).toBe(0);
       expect(version.stdout).toContain('ffmpeg version');
-      expect(readdirSync(join(dir, 'tools', 'ffmpeg', 'bin'))).toEqual(['ffmpeg.exe']);
+      expect(readdirSync(join(dir, 'tools', 'ffmpeg', 'bin')).sort()).toEqual(['ffmpeg.exe', 'ffprobe.exe']);
       console.info(version.stdout.split('\n')[0]);
     }, 180_000,
   );

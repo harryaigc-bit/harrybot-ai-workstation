@@ -14,6 +14,11 @@ export const PORTFOLIO_COMMAND_SHAPES: Record<PortfolioCommand['action'], Shape>
   'create-segment': [2, ['durationSeconds']],
   'resize-segment': [3, ['durationSeconds']],
   'set-segment-assets': [3, ['assetIds']],
+  'set-segment-frames': [
+    3,
+    [],
+    ['shotId', 'firstFrameAssetId', 'firstFrameVersionId', 'lastFrameAssetId', 'lastFrameVersionId'],
+  ],
   'delete-segment': [3, [], ['confirmArchive']],
   'remove-segment': [3, [], ['confirmArchive']],
   'clear-scene-segments': [2, [], ['confirmArchive']],

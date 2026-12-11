@@ -8,15 +8,13 @@ import { DuplicateDialog } from '../writing-desk/tabs/AssetsTab';
 import { usePortfolioMedia } from './portfolio-media';
 import { PortfolioModal } from './portfolio-modal';
 import {
+  buildSceneSegmentFramesMap,
   FRAME_ASPECT_PRESETS,
-  loadSceneSegmentFrames,
   loadWorkFrameAspect,
   resolveEffectiveFrameAspect,
   resolveWorkDefaultAspectRatio,
   saveWorkFrameAspect,
-  setSegmentFrame,
-  swapSegmentFrames,
-  type SceneSegmentFramesMap,
+  shotFrameKey,
   type SegmentFrameRef,
   type SegmentFrameSlot,
   type WorkFrameAspectSetting,
@@ -218,11 +216,13 @@ export function PortfolioSegmentFrames({
   state,
   store,
   segmentId,
+  shotId,
   disabled,
 }: {
   state: PortfolioViewProps['state'];
   store: PortfolioViewProps['store'];
   segmentId: string;
+  shotId?: string | null;
   disabled: boolean;
 }): React.ReactElement {
   const feedback = useOptionalFeedback();
@@ -249,8 +249,15 @@ export function PortfolioSegmentFrames({
   const [aspectSetting, setAspectSetting] = useState<WorkFrameAspectSetting>(() =>
     loadWorkFrameAspect(projectId, aspectScopeKey, defaultRatio.label),
   );
-  const [framesMap, setFramesMap] = useState<SceneSegmentFramesMap>(() =>
-    loadSceneSegmentFrames(projectId, divisionId),
+  const framesMap = useMemo(
+    () =>
+      buildSceneSegmentFramesMap(
+        state.production?.state,
+        divisionId,
+        state.sources?.assets,
+        projectId,
+      ),
+    [state.production?.state, divisionId, state.sources?.assets, projectId],
   );
   const [pickerSlot, setPickerSlot] = useState<SegmentFrameSlot | null>(null);
   const [previewSlot, setPreviewSlot] = useState<SegmentFrameSlot | null>(null);
@@ -263,9 +270,6 @@ export function PortfolioSegmentFrames({
   useEffect(() => {
     setAspectSetting(loadWorkFrameAspect(projectId, aspectScopeKey, defaultRatio.label));
   }, [projectId, aspectScopeKey, defaultRatio.label]);
-  useEffect(() => {
-    setFramesMap(loadSceneSegmentFrames(projectId, divisionId));
-  }, [projectId, divisionId]);
   const effectiveAspect = useMemo(
     () => resolveEffectiveFrameAspect(aspectSetting, defaultRatio),
     [aspectSetting, defaultRatio],
@@ -278,7 +282,7 @@ export function PortfolioSegmentFrames({
     setPickerSlot(null);
     setPreviewSlot(null);
     setPickerQuery('');
-  }, [segmentId]);
+  }, [segmentId, shotId]);
   const orderedSegments = useMemo(
     () =>
       (state.production?.state.segments ?? [])
@@ -286,10 +290,31 @@ export function PortfolioSegmentFrames({
         .sort((a, b) => a.order - b.order),
     [state.production?.state.segments, divisionId],
   );
+  const segShots = useMemo(
+    () =>
+      (state.production?.state.shots ?? []).filter(
+        (sh) => sh.segmentId === segmentId && sh.state === 'ACTIVE',
+      ),
+    [state.production?.state.shots, segmentId],
+  );
+  const currentSeg = orderedSegments.find((item) => item.id === segmentId);
+  const isMultiSetupCoverage = currentSeg?.productionMode === 'COVERAGE' || segShots.length > 1;
+  const activeKey = shotId ? shotFrameKey(segmentId, shotId) : segmentId;
   const currentIdx = orderedSegments.findIndex((item) => item.id === segmentId);
   const prevSegment = currentIdx > 0 ? orderedSegments[currentIdx - 1] : undefined;
-  const prevLastFrame = prevSegment ? framesMap[prevSegment.id]?.last : undefined;
-  const pair = framesMap[segmentId] ?? {};
+  const prevSegFirstShot = prevSegment
+    ? (state.production?.state.shots ?? [])
+        .filter((sh) => sh.segmentId === prevSegment.id && sh.state === 'ACTIVE')
+        .sort((a, b) => a.order - b.order)[0]
+    : undefined;
+  const prevLastFrame = prevSegment
+    ? framesMap[prevSegment.id]?.last ??
+      (prevSegFirstShot ? framesMap[shotFrameKey(prevSegment.id, prevSegFirstShot.shotId)]?.last : undefined)
+    : undefined;
+  const pair =
+    shotId && !isMultiSetupCoverage
+      ? framesMap[activeKey] ?? framesMap[segmentId] ?? {}
+      : framesMap[activeKey] ?? {};
   const canInheritPrev = Boolean(
     prevLastFrame &&
       (!pair.first ||
@@ -305,8 +330,27 @@ export function PortfolioSegmentFrames({
           ? '已设尾帧'
           : '待设置';
   const commitSlot = (slot: SegmentFrameSlot, ref: SegmentFrameRef | null): void => {
-    const next = setSegmentFrame(projectId, divisionId, segmentId, slot, ref);
-    setFramesMap(next);
+    if (!workId || !divisionId || !segmentId) return;
+    void store
+      .mutate({
+        action: 'set-segment-frames',
+        workId,
+        actOrEpisodeId: divisionId,
+        segmentId,
+        ...(shotId ? { shotId } : {}),
+        ...(slot === 'first'
+          ? {
+              firstFrameAssetId: ref?.assetId ?? null,
+              firstFrameVersionId: ref?.assetVersionId ?? null,
+            }
+          : {
+              lastFrameAssetId: ref?.assetId ?? null,
+              lastFrameVersionId: ref?.assetVersionId ?? null,
+            }),
+      })
+      .then((ok) => {
+        if (!ok && store.getState().error) toast(store.getState().error!);
+      });
   };
   const askDuplicate = (question: DuplicateQuestion): Promise<DuplicateChoice | null> =>
     new Promise((resolve) => setDuplicate({ question, answer: resolve }));
@@ -484,7 +528,20 @@ export function PortfolioSegmentFrames({
               className="btn btn-secondary sm"
               data-od-id="pf-frame-swap"
               disabled={disabled}
-              onClick={() => setFramesMap(swapSegmentFrames(projectId, divisionId, segmentId))}
+              onClick={() => {
+                if (!workId || !divisionId || !segmentId) return;
+                void store.mutate({
+                  action: 'set-segment-frames',
+                  workId,
+                  actOrEpisodeId: divisionId,
+                  segmentId,
+                  ...(shotId ? { shotId } : {}),
+                  firstFrameAssetId: pair.last?.assetId ?? null,
+                  firstFrameVersionId: pair.last?.assetVersionId ?? null,
+                  lastFrameAssetId: pair.first?.assetId ?? null,
+                  lastFrameVersionId: pair.first?.assetVersionId ?? null,
+                });
+              }}
             >
               互换
             </button>

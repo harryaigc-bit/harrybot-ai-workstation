@@ -151,8 +151,6 @@ export async function loginTailscale() {
   const tray = windows ? join(dirname(binary), 'tailscale-ipn.exe') : undefined;
   if (tray && existsSync(tray) && await launch(tray, []))
     return { launched: true, message: '请在 Tailscale 托盘菜单中登录，完成后重新检测。' };
-  if (process.platform === 'darwin' && await launch('/usr/bin/open', ['-a', 'Tailscale']))
-    return { launched: true, message: '已打开 Tailscale，请完成登录后重新检测。' };
   const result = await command(binary, ['up'], 10_000);
   const loginUrl = /https:\/\/login\.tailscale\.com\/a\/[a-zA-Z0-9_-]+/u.exec(result.stdout + '\n' + result.stderr)?.[0];
   if (loginUrl) await shell.openExternal(loginUrl);

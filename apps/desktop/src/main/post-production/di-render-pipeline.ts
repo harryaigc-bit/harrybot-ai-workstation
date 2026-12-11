@@ -14,11 +14,23 @@ import type Database from 'better-sqlite3';
 import { AssetRepository } from '@hairuibo/asset-core';
 import {
   AssemblyCutRepository,
+  DailiesTakeRepository,
+  SceneDpLockRepository,
+  resolveAspectRatioDimensions,
   type AssemblyClipRow,
   type AssemblyDiPreset,
   type AssemblyFrameRate,
+  type DailiesTakeRow,
+  type ReplaceAssemblyClipInput,
 } from '@hairuibo/database';
-import { HairuiboError, DB_ERROR_CODES, PROJECT_ERROR_CODES } from '@hairuibo/error-codes';
+import {
+  HairuiboError,
+  DB_ERROR_CODES,
+  PORTFOLIO_ERROR_CODES,
+  PROJECT_ERROR_CODES,
+} from '@hairuibo/error-codes';
+import type { PortfolioSegment, SegmentShotBinding } from '@hairuibo/portfolio-domain';
+import { PortfolioStructureSync } from '@hairuibo/portfolio-production';
 import { resolveLutFilePath } from './lut-catalog';
 import { probeMediaFile, type ProbedMediaInfo } from './media-probe';
 import {
@@ -54,6 +66,7 @@ export function escapeFfmpegFilterPath(filePath: string): string {
   return filePath
     .replace(/\\/g, '/')
     .replace(/:/g, '\\:')
+    .replace(/([,;[\]])/g, '\\$1')
     .replace(/'/g, "'\\''");
 }
 function sec(ms: number): string {
@@ -188,11 +201,15 @@ export function buildDiFilterGraph(spec: DiFilterGraphSpec): BuiltFfmpegRenderPl
     const aOut = clip.audioUnlinked && clip.audioOutMs !== null ? clip.audioOutMs : clip.sourceOutMs;
     if (aOut <= aIn) continue;
     const jCutLeadMs = clip.audioUnlinked && clip.audioInMs !== null ? clip.audioInMs - clip.sourceInMs : 0;
-    const audioStart = Math.max(0, clip.timelineStartMs + jCutLeadMs);
+    const rawAudioStart = clip.timelineStartMs + jCutLeadMs;
+    const clippedLeadMs = Math.max(0, -rawAudioStart);
+    const effectiveInMs = aIn + clippedLeadMs;
+    if (aOut <= effectiveInMs) continue;
+    const audioStart = Math.max(0, rawAudioStart);
     audioSpecs.push({
       inputIndex: registerInput(item.absPath),
       trackId: 'V1',
-      inMs: aIn,
+      inMs: effectiveInMs,
       outMs: aOut,
       timelineStartMs: audioStart,
       fadeInMs: clip.fadeInMs,
@@ -200,7 +217,7 @@ export function buildDiFilterGraph(spec: DiFilterGraphSpec): BuiltFfmpegRenderPl
       volumeDb: clip.volumeDb,
       ...(v1VolumeRatio < 0.999 ? { volumeRatio: v1VolumeRatio } : {}),
     });
-    cursorMs = Math.max(cursorMs, audioStart + (aOut - aIn));
+    cursorMs = Math.max(cursorMs, audioStart + (aOut - effectiveInMs));
   }
   for (const item of spec.audioClips) {
     const { clip } = item;
@@ -220,7 +237,11 @@ export function buildDiFilterGraph(spec: DiFilterGraphSpec): BuiltFfmpegRenderPl
     });
     cursorMs = Math.max(cursorMs, clip.timelineStartMs + (aOut - aIn));
   }
-  const targetLufs = diPreset.targetLufs ?? -16;
+  const rawLufs =
+    typeof diPreset.targetLufs === 'number' && Number.isFinite(diPreset.targetLufs)
+      ? diPreset.targetLufs
+      : -16;
+  const targetLufs = Math.max(-36, Math.min(-8, rawLufs)).toFixed(1);
   const totalDurationMs = Math.max(500, cursorMs);
   if (audioSpecs.length === 0) {
     filters.push(
@@ -525,7 +546,434 @@ export interface ComposeSceneClipsRequest {
   readonly quality: 'source' | '1080p';
   readonly clips: readonly ComposeSceneClipInput[];
   readonly diPreset?: AssemblyDiPreset;
+  readonly autoCoverageRoughCut?: boolean;
 }
+
+export interface CoverageAutoRoughCutResult {
+  readonly isCoverage: boolean;
+  readonly editDurationMs: number;
+  readonly beatCount: number;
+  readonly clipInputs: readonly ReplaceAssemblyClipInput[];
+}
+
+type CoverageShotRef = Pick<
+  SegmentShotBinding,
+  'shotId' | 'order' | 'label' | 'coverageRole' | 'coverageStartOffsetSec' | 'coverageDurationSec'
+>;
+
+function coverageRolePriority(role: CoverageShotRef['coverageRole'] | undefined): number {
+  switch (role) {
+    case 'INSERT':
+      return 3;
+    case 'CU':
+    case 'REACTION':
+      return 2;
+    case 'OTS':
+    case 'MCU':
+      return 1;
+    default:
+      return 0;
+  }
+}
+
+function pickBestTakeForShot(
+  shot: CoverageShotRef,
+  divisionTakes: readonly DailiesTakeRow[],
+): DailiesTakeRow | null {
+  const shotTakes = divisionTakes.filter((t) => t.shotId === shot.shotId);
+  return (
+    shotTakes.find((t) => t.isCircleTake) ??
+    shotTakes[shotTakes.length - 1] ??
+    null
+  );
+}
+
+function pickMasterShot(
+  shots: readonly SegmentShotBinding[],
+  divisionTakes: readonly DailiesTakeRow[],
+): { readonly shot: CoverageShotRef; readonly take: DailiesTakeRow } | null {
+  const candidates = shots
+    .slice()
+    .sort((a, b) => {
+      const rankRole = (r: CoverageShotRef['coverageRole'] | undefined): number =>
+        r === 'MASTER' ? 0 : r === 'WIDE' ? 1 : 2;
+      return rankRole(a.coverageRole) - rankRole(b.coverageRole) || a.order - b.order;
+    });
+  for (const shot of candidates) {
+    const take = pickBestTakeForShot(shot, divisionTakes);
+    if (take) return { shot, take };
+  }
+  return null;
+}
+
+interface BeatIntervalAssignment {
+  readonly startMs: number;
+  readonly endMs: number;
+  readonly shotStartMs: number;
+  readonly priority: number;
+  readonly shotId: string | null;
+  readonly take: DailiesTakeRow;
+  readonly label: string;
+}
+
+function assignBeatIntervals(
+  beatDurationMs: number,
+  master: { readonly shot: CoverageShotRef; readonly take: DailiesTakeRow } | null,
+  subSetups: ReadonlyArray<{
+    readonly shot: CoverageShotRef;
+    readonly take: DailiesTakeRow;
+    readonly relStartMs: number;
+    readonly relEndMs: number;
+    readonly priority: number;
+  }>,
+  beatLabelPrefix: string,
+): BeatIntervalAssignment[] {
+  const MIN_DWELL_MS = 1800;
+  let slices: BeatIntervalAssignment[] = master
+    ? [
+        {
+          startMs: 0,
+          endMs: beatDurationMs,
+          shotStartMs: 0,
+          priority: -1,
+          shotId: master.shot.shotId,
+          take: master.take,
+          label: `${beatLabelPrefix} · ${master.shot.label}`,
+        },
+      ]
+    : [];
+
+  // Paint sub-setups in ascending priority so INSERT > CU/REACTION > OTS/MCU win overlaps.
+  const sortedSubs = subSetups
+    .filter((sub) => sub.relEndMs - sub.relStartMs >= MIN_DWELL_MS || !master)
+    .slice()
+    .sort(
+      (a, b) =>
+        a.priority - b.priority ||
+        a.relStartMs - b.relStartMs ||
+        a.shot.order - b.shot.order,
+    );
+
+  for (const sub of sortedSubs) {
+    const next: BeatIntervalAssignment[] = [];
+    const subItem: BeatIntervalAssignment = {
+      startMs: sub.relStartMs,
+      endMs: sub.relEndMs,
+      shotStartMs: sub.relStartMs,
+      priority: sub.priority,
+      shotId: sub.shot.shotId,
+      take: sub.take,
+      label: `${beatLabelPrefix} · ${sub.shot.label}`,
+    };
+
+    let inserted = false;
+    if (slices.length === 0) {
+      slices = [subItem];
+      continue;
+    }
+
+    for (const seg of slices) {
+      if (seg.endMs <= sub.relStartMs || seg.startMs >= sub.relEndMs) {
+        if (!inserted && seg.startMs >= sub.relEndMs) {
+          next.push(subItem);
+          inserted = true;
+        }
+        next.push(seg);
+        continue;
+      }
+      if (seg.startMs < sub.relStartMs) {
+        next.push({ ...seg, endMs: sub.relStartMs });
+      }
+      if (!inserted) {
+        next.push(subItem);
+        inserted = true;
+      }
+      if (seg.endMs > sub.relEndMs) {
+        next.push({ ...seg, startMs: sub.relEndMs });
+      }
+    }
+    if (!inserted) {
+      next.push(subItem);
+    }
+    slices = next;
+  }
+
+  // Collapse sub-1800ms flicker slivers back to master (if available) or drop tiny edge slivers when multiple slices exist.
+  if (slices.length > 1) {
+    if (master) {
+      const merged: BeatIntervalAssignment[] = [];
+      for (const seg of slices) {
+        const dur = seg.endMs - seg.startMs;
+        if (dur >= MIN_DWELL_MS) {
+          const prev = merged[merged.length - 1];
+          if (prev && prev.shotId === seg.shotId && prev.endMs === seg.startMs) {
+            merged[merged.length - 1] = { ...prev, endMs: seg.endMs };
+          } else {
+            merged.push(seg);
+          }
+          continue;
+        }
+        const masterPiece: BeatIntervalAssignment = {
+          startMs: seg.startMs,
+          endMs: seg.endMs,
+          shotStartMs: 0,
+          priority: -1,
+          shotId: master.shot.shotId,
+          take: master.take,
+          label: `${beatLabelPrefix} · ${master.shot.label}`,
+        };
+        const prev = merged[merged.length - 1];
+        if (prev && prev.shotId === master.shot.shotId && prev.endMs === masterPiece.startMs) {
+          merged[merged.length - 1] = { ...prev, endMs: masterPiece.endMs };
+        } else {
+          merged.push(masterPiece);
+        }
+      }
+      // If a trailing/leading master sliver itself is still < 1800ms adjacent to another master, already coalesced above;
+      // otherwise coalesce any residual short trailing piece back onto preceding master or leave master-adjacent merged.
+      slices = merged;
+    } else {
+      const stabilized: BeatIntervalAssignment[] = [];
+      for (const seg of slices) {
+        const dur = seg.endMs - seg.startMs;
+        if (dur >= MIN_DWELL_MS || stabilized.length === 0) {
+          stabilized.push(seg);
+        } else {
+          const prev = stabilized[stabilized.length - 1]!;
+          stabilized[stabilized.length - 1] = {
+            ...prev,
+            endMs: seg.endMs,
+          };
+        }
+      }
+      slices = stabilized;
+    }
+  }
+
+  return slices;
+}
+
+export function buildCoverageAutoRoughCutClips(
+  db: Database.Database,
+  projectId: string,
+  workId: string,
+  divisionId: string,
+  options: {
+    readonly transition?: 'cut' | 'fade' | 'black';
+    readonly durationOf?: (assetId: string, versionId: string | null) => number | null | undefined;
+    readonly onTake?: (assetId: string, versionId: string | null) => void;
+  } = {},
+): CoverageAutoRoughCutResult {
+  const production = new PortfolioStructureSync(db).view(projectId)?.state;
+  if (!production) {
+    return { isCoverage: false, editDurationMs: 0, beatCount: 0, clipInputs: [] };
+  }
+  const segments: readonly PortfolioSegment[] = production.segments
+    .filter((s) => s.workId === workId && s.actOrEpisodeId === divisionId && s.state === 'ACTIVE')
+    .slice()
+    .sort((a, b) => a.order - b.order);
+
+  if (segments.length === 0) {
+    return { isCoverage: false, editDurationMs: 0, beatCount: 0, clipInputs: [] };
+  }
+
+  const shotsBySeg = new Map<string, SegmentShotBinding[]>();
+  for (const sh of production.shots) {
+    if (sh.state !== 'ACTIVE') continue;
+    const arr = shotsBySeg.get(sh.segmentId);
+    if (arr) arr.push(sh);
+    else shotsBySeg.set(sh.segmentId, [sh]);
+  }
+  for (const arr of shotsBySeg.values()) {
+    arr.sort((a, b) => a.order - b.order);
+  }
+
+  const isCoverage = segments.some(
+    (seg) => seg.productionMode === 'COVERAGE' || (shotsBySeg.get(seg.id)?.length ?? 0) > 1,
+  );
+  if (!isCoverage) {
+    return { isCoverage: false, editDurationMs: 0, beatCount: 0, clipInputs: [] };
+  }
+
+  const dailiesRepo = new DailiesTakeRepository(db);
+  const divisionTakes = dailiesRepo.listByDivision(projectId, divisionId, { includeArchived: false });
+  const assemblyRepo = new AssemblyCutRepository(db);
+  const existingVoiceFirstA1Clips = assemblyRepo
+    .listCutsByWork(projectId, workId)
+    .filter((cut) => cut.divisionId === divisionId)
+    .map((cut) => assemblyRepo.getCutWithClips(projectId, cut.id))
+    .find((bundle) => bundle?.clips.some((c) => c.trackId === 'A1' && !c.sourceTakeId))
+    ?.clips.filter((c) => c.trackId === 'A1');
+
+  const transition = options.transition ?? 'cut';
+  const v1Inputs: ReplaceAssemblyClipInput[] = [];
+  const a1Inputs: ReplaceAssemblyClipInput[] = [];
+  let cursorMs = 0;
+  let v1Order = 0;
+  let previousEnd: { index: number; availableMs: number } | null = null;
+  const takeDuration = (take: DailiesTakeRow): number | null | undefined => {
+    const versionId = take.assetVersionId ?? null;
+    options.onTake?.(take.assetId, versionId);
+    return options.durationOf?.(take.assetId, versionId);
+  };
+
+  for (let beatIdx = 0; beatIdx < segments.length; beatIdx++) {
+    const seg = segments[beatIdx]!;
+    const plannedDurationMs = Math.max(500, Math.round(seg.durationSeconds * 1000));
+    const beatStartMs = cursorMs;
+    const beatLabelPrefix = `节拍${String(beatIdx + 1).padStart(2, '0')}`;
+    const segShots = shotsBySeg.get(seg.id) ?? [];
+
+    let master = pickMasterShot(segShots, divisionTakes);
+    if (!master) {
+      const segTake =
+        divisionTakes.find((t) => (t.segmentId === seg.id || t.segmentIds.includes(seg.id)) && t.isCircleTake) ??
+        divisionTakes.find((t) => t.segmentId === seg.id || t.segmentIds.includes(seg.id)) ??
+        null;
+      if (segTake) {
+        master = {
+          shot: {
+            shotId: segShots[0]?.shotId ?? `${seg.id}:master`,
+            order: 0,
+            label: segShots[0]?.label ?? 'A机·主镜',
+            coverageRole: 'MASTER',
+            coverageStartOffsetSec: 0,
+            coverageDurationSec: seg.durationSeconds,
+          },
+          take: segTake,
+        };
+      }
+    }
+
+    const masterAvailableMs = master ? takeDuration(master.take) : null;
+    const beatDurationMs = masterAvailableMs && masterAvailableMs < plannedDurationMs
+      ? Math.round(masterAvailableMs) : plannedDurationMs;
+
+    const subSetups = segShots
+      .filter((sh) => sh.shotId !== master?.shot.shotId)
+      .map((sh) => {
+        const take = pickBestTakeForShot(sh, divisionTakes);
+        if (!take) return null;
+        const relStartMs = Math.max(
+          0,
+          Math.min(beatDurationMs, Math.round((sh.coverageStartOffsetSec ?? 0) * 1000)),
+        );
+        const rawDurMs = Math.max(
+          500,
+          Math.round((sh.coverageDurationSec ?? seg.durationSeconds) * 1000),
+        );
+        const available = takeDuration(take);
+        const relEndMs = Math.min(beatDurationMs, relStartMs + Math.min(rawDurMs, available ?? rawDurMs));
+        return {
+          shot: sh,
+          take,
+          relStartMs,
+          relEndMs,
+          priority: coverageRolePriority(sh.coverageRole),
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null && x.relEndMs > x.relStartMs);
+
+    const assignments = assignBeatIntervals(beatDurationMs, master, subSetups, beatLabelPrefix);
+    if (assignments.length === 0) {
+      continue;
+    }
+
+    const first = assignments[0];
+    const previous = previousEnd && v1Inputs[previousEnd.index];
+    const jCutMs = first && first.startMs === 0 && first.endMs > 280 &&
+      previous && previousEnd && previous.timelineStartMs + previous.sourceOutMs - previous.sourceInMs === beatStartMs &&
+      previousEnd.availableMs >= previous.sourceOutMs + 180 ? 180 : 0;
+    if (jCutMs && previous && previousEnd) {
+      v1Inputs[previousEnd.index] = { ...previous, sourceOutMs: previous.sourceOutMs + jCutMs };
+    }
+    previousEnd = null;
+    for (let idx = 0; idx < assignments.length; idx++) {
+      const piece = assignments[idx]!;
+      const startMs = piece.startMs + (idx === 0 ? jCutMs : 0);
+      const durMs = piece.endMs - startMs;
+      if (durMs <= 0) continue;
+      const sourceInMs = Math.max(0, startMs - piece.shotStartMs);
+      const isBeatEntry = beatIdx > 0 && idx === 0;
+      v1Inputs.push({
+        trackId: 'V1',
+        clipOrder: v1Order++,
+        sourceTakeId: piece.take.id,
+        assetId: piece.take.assetId,
+        assetVersionId: piece.take.assetVersionId ?? null,
+        divisionId,
+        segmentId: seg.id,
+        shotId: piece.shotId,
+        label: piece.label,
+        timelineStartMs: beatStartMs + startMs,
+        sourceInMs,
+        sourceOutMs: sourceInMs + durMs,
+        muted: true,
+        transitionIn: isBeatEntry ? transition : 'cut',
+        transitionMs: isBeatEntry && transition !== 'cut' ? 400 : 0,
+        hasAudio: false,
+      });
+      if (piece.endMs === beatDurationMs) {
+        const available = options.durationOf?.(piece.take.assetId, piece.take.assetVersionId ?? null);
+        if (available) previousEnd = { index: v1Inputs.length - 1, availableMs: available };
+      }
+    }
+
+    if (!existingVoiceFirstA1Clips && master) {
+      a1Inputs.push({
+        trackId: 'A1',
+        clipOrder: beatIdx,
+        sourceTakeId: master.take.id,
+        assetId: master.take.assetId,
+        assetVersionId: master.take.assetVersionId ?? null,
+        divisionId,
+        segmentId: seg.id,
+        shotId: master.shot.shotId,
+        label: `${beatLabelPrefix} · 主镜同期声`,
+        timelineStartMs: beatStartMs,
+        sourceInMs: 0,
+        sourceOutMs: beatDurationMs,
+        fadeInMs: beatIdx > 0 ? 80 : 0,
+        fadeOutMs: 80,
+        hasAudio: true,
+      });
+    }
+
+    cursorMs += beatDurationMs;
+  }
+
+  if (existingVoiceFirstA1Clips && existingVoiceFirstA1Clips.length > 0) {
+    existingVoiceFirstA1Clips.forEach((clip, idx) => {
+      a1Inputs.push({
+        trackId: 'A1',
+        clipOrder: idx,
+        sourceTakeId: clip.sourceTakeId,
+        assetId: clip.assetId,
+        assetVersionId: clip.assetVersionId,
+        divisionId: clip.divisionId ?? divisionId,
+        segmentId: clip.segmentId,
+        shotId: clip.shotId,
+        label: clip.label || `对白轨 #${idx + 1}`,
+        timelineStartMs: clip.timelineStartMs,
+        sourceInMs: clip.sourceInMs,
+        sourceOutMs: clip.sourceOutMs,
+        volumeDb: clip.volumeDb,
+        fadeInMs: clip.fadeInMs,
+        fadeOutMs: clip.fadeOutMs,
+        hasAudio: true,
+        ...(clip.metadata ? { metadata: clip.metadata } : {}),
+      });
+    });
+  }
+
+  return {
+    isCoverage: true,
+    editDurationMs: cursorMs,
+    beatCount: segments.length,
+    clipInputs: [...v1Inputs, ...a1Inputs],
+  };
+}
+
 export async function composeSceneClipsToMp4(
   db: Database.Database,
   projectId: string,
@@ -541,53 +989,165 @@ export async function composeSceneClipsToMp4(
   readonly height: number;
 }> {
   const repo = new AssemblyCutRepository(db);
+  const probe = deps.probeMedia ?? ((p: string) => probeMediaFile(p));
+  let sourceDims: { readonly width: number; readonly height: number } | null = null;
+  const clipInputs: ReplaceAssemblyClipInput[] = [];
+
+  const assetKey = (assetId: string, versionId: string | null): string => JSON.stringify([assetId, versionId]);
+  const candidates = new Map<string, readonly [string, string | null]>();
+  const coveragePlan =
+    request.autoCoverageRoughCut !== false
+      ? buildCoverageAutoRoughCutClips(db, projectId, request.workId, request.divisionId, {
+          transition: request.transition,
+          onTake: (assetId, versionId) => candidates.set(assetKey(assetId, versionId), [assetId, versionId]),
+        })
+      : { isCoverage: false, editDurationMs: 0, beatCount: 0, clipInputs: [] };
+
+  if (coveragePlan.isCoverage) {
+    const probeByAsset = new Map<string, ProbedMediaInfo>();
+    for (const clip of coveragePlan.clipInputs) {
+      const versionId = clip.assetVersionId ?? null;
+      candidates.set(assetKey(clip.assetId, versionId), [clip.assetId, versionId]);
+    }
+    for (const [key, [assetId, versionId]] of candidates) {
+      const absPath = resolveProjectAssetFile(db, projectId, projectRoot, assetId, versionId);
+      probeByAsset.set(key, await probe(absPath));
+    }
+    const { clipInputs: rawClips } = buildCoverageAutoRoughCutClips(db, projectId, request.workId, request.divisionId, {
+      transition: request.transition,
+      durationOf: (assetId, versionId) => {
+        const duration = probeByAsset.get(assetKey(assetId, versionId))?.durationMs;
+        return duration && duration > 0 ? duration : null;
+      },
+    });
+    if (rawClips.filter((c) => c.trackId === 'V1').length === 0) {
+      throw new HairuiboError(
+        PORTFOLIO_ERROR_CODES.PORTFOLIO_INVALID_CONTRACT,
+        '请至少先为当前多角度场次生成或导入 1 个可用机位视频再合成',
+      );
+    }
+    for (const c of rawClips) {
+      const versionId = c.assetVersionId ?? null;
+      const probed = probeByAsset.get(assetKey(c.assetId, versionId)) ??
+        await probe(resolveProjectAssetFile(db, projectId, projectRoot, c.assetId, versionId));
+      if (
+        !sourceDims &&
+        c.trackId === 'V1' &&
+        typeof probed.width === 'number' &&
+        probed.width >= 2 &&
+        typeof probed.height === 'number' &&
+        probed.height >= 2
+      ) {
+        sourceDims = {
+          width: probed.width % 2 === 0 ? probed.width : probed.width + 1,
+          height: probed.height % 2 === 0 ? probed.height : probed.height + 1,
+        };
+      }
+      if (c.trackId === 'A1' && !probed.hasAudio) {
+        continue;
+      }
+      const available = probed.durationMs && probed.durationMs > 0 ? probed.durationMs : c.sourceOutMs;
+      const sourceOutMs = Math.min(c.sourceOutMs, available);
+      if (sourceOutMs <= c.sourceInMs) continue;
+      clipInputs.push({ ...c, sourceOutMs });
+    }
+  } else {
+    let cursorMs = 0;
+    for (let i = 0; i < request.clips.length; i++) {
+      const item = request.clips[i]!;
+      const absPath = resolveProjectAssetFile(
+        db,
+        projectId,
+        projectRoot,
+        item.assetId,
+        item.assetVersionId ?? null,
+      );
+      const probed = await probe(absPath);
+      if (
+        !sourceDims &&
+        typeof probed.width === 'number' &&
+        probed.width >= 2 &&
+        typeof probed.height === 'number' &&
+        probed.height >= 2
+      ) {
+        sourceDims = {
+          width: probed.width % 2 === 0 ? probed.width : probed.width + 1,
+          height: probed.height % 2 === 0 ? probed.height : probed.height + 1,
+        };
+      }
+      const plannedMs = item.durationMs ?? probed.durationMs ?? 5000;
+      const durMs = probed.durationMs && probed.durationMs > 0
+        ? Math.min(Math.max(500, plannedMs), probed.durationMs) : Math.max(500, plannedMs);
+      clipInputs.push({
+        trackId: 'V1' as const,
+        clipOrder: i,
+        assetId: item.assetId,
+        assetVersionId: item.assetVersionId ?? null,
+        divisionId: request.divisionId,
+        label: item.label,
+        timelineStartMs: cursorMs,
+        sourceInMs: 0,
+        sourceOutMs: durMs,
+        transitionIn: i === 0 ? 'cut' : request.transition,
+        transitionMs: i === 0 || request.transition === 'cut' ? 0 : 400,
+        hasAudio: probed.hasAudio,
+      });
+      cursorMs += durMs;
+    }
+  }
+  const workLink = db
+    .prepare('SELECT category FROM t_work_link WHERE project_id = ? AND story_id = ?')
+    .get(projectId, request.workId) as { category: 'MOVIE' | 'SHORT_DRAMA' } | undefined;
+  const platform = workLink?.category ?? 'MOVIE';
+  let targetDims: { readonly width: number; readonly height: number };
+  if (request.quality === 'source' && sourceDims) {
+    targetDims = sourceDims;
+  } else {
+    const dpRepo = new SceneDpLockRepository(db);
+    const sceneLock = dpRepo.findBySceneId(projectId, request.divisionId);
+    const workLock =
+      sceneLock?.enabled
+        ? sceneLock
+        : dpRepo.listByWorkId(projectId, request.workId).find((l) => l.enabled);
+    const aspectRatio =
+      workLock?.aspectRatio ?? (platform === 'SHORT_DRAMA' ? '16:9' : '21:9');
+    targetDims = resolveAspectRatioDimensions(aspectRatio, { highRes2K: false, platform });
+  }
   const cut = repo.createCut({
     projectId,
     workId: request.workId,
     divisionId: request.divisionId,
+    platform,
     name: request.name ?? '场景一键合成',
+    width: targetDims.width,
+    height: targetDims.height,
     ...(request.diPreset ? { diPreset: request.diPreset } : {}),
   });
-  const probe = deps.probeMedia ?? ((p: string) => probeMediaFile(p));
-  let cursorMs = 0;
-  const clipInputs = [];
-  for (let i = 0; i < request.clips.length; i++) {
-    const item = request.clips[i]!;
-    const absPath = resolveProjectAssetFile(
+  try {
+    repo.replaceClips(projectId, cut.id, clipInputs);
+    const rendered = await renderAssemblyCutToMp4(
       db,
       projectId,
       projectRoot,
-      item.assetId,
-      item.assetVersionId ?? null,
+      cut.id,
+      outputMp4Path,
+      { ...deps, waitForExitOnAbort: true },
     );
-    const probed = await probe(absPath);
-    const durMs = Math.max(500, item.durationMs ?? probed.durationMs ?? 5000);
-    clipInputs.push({
-      trackId: 'V1' as const,
-      clipOrder: i,
-      assetId: item.assetId,
-      assetVersionId: item.assetVersionId ?? null,
-      divisionId: request.divisionId,
-      label: item.label,
-      timelineStartMs: cursorMs,
-      sourceInMs: 0,
-      sourceOutMs: durMs,
-      transitionIn: i === 0 ? 'cut' : request.transition,
-      transitionMs: i === 0 || request.transition === 'cut' ? 0 : 400,
-      hasAudio: probed.hasAudio,
-    });
-    cursorMs += durMs;
+    return { cutId: cut.id, ...rendered };
+  } finally {
+    try {
+      db.prepare('DELETE FROM t_assembly_clip WHERE project_id = ? AND cut_id = ?').run(
+        projectId,
+        cut.id,
+      );
+      db.prepare('DELETE FROM t_assembly_cut WHERE project_id = ? AND id = ?').run(
+        projectId,
+        cut.id,
+      );
+    } catch {
+      /* best-effort cleanup of transient compose cut */
+    }
   }
-  repo.replaceClips(projectId, cut.id, clipInputs);
-  const rendered = await renderAssemblyCutToMp4(
-    db,
-    projectId,
-    projectRoot,
-    cut.id,
-    outputMp4Path,
-    { ...deps, waitForExitOnAbort: true },
-  );
-  return { cutId: cut.id, ...rendered };
 }
 export interface SceneConcatEntryStatus {
   readonly sceneId: string;
@@ -613,10 +1173,13 @@ export function previewConcatSceneVideos(
 ): ConcatScenesPreviewResult {
   const scenes = db
     .prepare(
-      `SELECT id, title, order_index AS orderIndex
-       FROM t_story_scene
-       WHERE project_id = ? AND story_id = ? AND deleted_at IS NULL
-       ORDER BY order_index ASC`,
+      `SELECT sc.id, sc.title,
+              ROW_NUMBER() OVER (ORDER BY a.sort_order ASC, sq.sort_order ASC, sc.sort_order ASC) - 1 AS orderIndex
+       FROM t_story_scene sc
+       JOIN t_story_sequence sq ON sq.id = sc.sequence_id AND sq.deleted_at IS NULL
+       JOIN t_story_act a ON a.id = sq.act_id AND a.deleted_at IS NULL
+       WHERE a.project_id = ? AND a.story_id = ? AND sc.deleted_at IS NULL
+       ORDER BY a.sort_order ASC, sq.sort_order ASC, sc.sort_order ASC`,
     )
     .all(projectId, workId) as Array<{ id: string; title: string | null; orderIndex: number }>;
   const entries: SceneConcatEntryStatus[] = [];
@@ -631,8 +1194,8 @@ export function previewConcatSceneVideos(
          FROM t_dailies_take d
          JOIN t_asset a ON a.id = d.asset_id AND a.deleted_at IS NULL
          WHERE d.project_id = ? AND d.work_id = ? AND d.division_id = ?
-           AND d.scope_kind = 'SCENE' AND d.source = 'COMPOSED'
-         ORDER BY d.is_circled DESC, d.created_at DESC
+           AND d.scope = 'SCENE' AND d.source_kind = 'COMPOSED' AND d.archived_at IS NULL
+         ORDER BY d.is_circle_take DESC, d.created_at DESC
          LIMIT 1`,
       )
       .get(projectId, workId, scene.id) as
@@ -757,12 +1320,14 @@ export async function concatSceneVideosToFilmMp4(
           outputAbs,
         ],
         totalDurationMs,
+        waitForExitOnAbort: true,
         ...(deps.signal ? { signal: deps.signal } : {}),
         ...(deps.onProgress ? { onProgress: deps.onProgress } : {}),
         ...(deps.spawnFn ? { spawnFn: deps.spawnFn } : {}),
       });
     } catch (err) {
       if (deps.signal?.aborted) throw err;
+      rmSync(outputAbs, { force: true });
       await runFfmpegWithProgress({
         binPath: runtime.path,
         args: [
@@ -790,18 +1355,28 @@ export async function concatSceneVideosToFilmMp4(
           outputAbs,
         ],
         totalDurationMs,
+        waitForExitOnAbort: true,
         ...(deps.signal ? { signal: deps.signal } : {}),
         ...(deps.onProgress ? { onProgress: deps.onProgress } : {}),
         ...(deps.spawnFn ? { spawnFn: deps.spawnFn } : {}),
       });
     }
+  } catch (err) {
+    rmSync(outputAbs, { force: true });
+    throw err;
   } finally {
     rmSync(listPath, { force: true });
   }
   const outputStat = statSync(outputAbs);
   if (!outputStat.isFile() || outputStat.size <= 0) {
+    rmSync(outputAbs, { force: true });
     throw new Error('全片拼接输出文件缺失或为空。');
   }
+  const probedOut = await (deps.probeMedia ?? probeMediaFile)(outputAbs);
+  const actualDurationMs =
+    typeof probedOut.durationMs === 'number' && probedOut.durationMs > 0
+      ? probedOut.durationMs
+      : totalDurationMs;
   const sizeBytes = outputStat.size;
   const sha256 = await new Promise<string>((resolveHash, rejectHash) => {
     const hash = createHash('sha256');
@@ -819,7 +1394,7 @@ export async function concatSceneVideosToFilmMp4(
     storagePath: outputRel,
     sizeBytes,
     hashSha256: sha256,
-    durationMs: totalDurationMs,
+    durationMs: actualDurationMs,
     metadata: JSON.stringify({
       role: 'FILM_CONCAT_MASTER',
       workId,
@@ -829,7 +1404,7 @@ export async function concatSceneVideosToFilmMp4(
   return {
     assetId: created.id,
     storagePath: outputRel,
-    durationMs: totalDurationMs,
+    durationMs: actualDurationMs,
     sceneCount: selected.length,
   };
 }

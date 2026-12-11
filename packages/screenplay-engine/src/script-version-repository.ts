@@ -31,6 +31,12 @@ export class ScriptVersionRepository {
       .all(documentId) as Record<string, unknown>[];
     return rows.map((row) => this.mapRow(row));
   }
+  listRecentByLabel(documentId: string, label: string, limit: number): ScriptVersion[] {
+    const rows = this.db.prepare(
+      `SELECT * FROM ${this.tableName} WHERE document_id = ? AND label = ? ORDER BY version_number DESC LIMIT ?`,
+    ).all(documentId, label, limit) as Record<string, unknown>[];
+    return rows.map((row) => this.mapRow(row));
+  }
   findByDocumentAndVersion(documentId: string, versionNumber: number): ScriptVersion | null {
     const row = this.db
       .prepare(`SELECT * FROM ${this.tableName} WHERE document_id = ? AND version_number = ?`)

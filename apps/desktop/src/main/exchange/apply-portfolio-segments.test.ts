@@ -725,4 +725,357 @@ describe('applyDirectPortfolioSegmentsAndPrompts via save_creative_work', () => 
     expect(movieRes.saved).toBe(true);
     expect(movieRes.portfolioSegmentsApplied?.segmentCount).toBe(3);
   });
+
+  it('persists MOVIE multi-angle setups[] into COVERAGE shots, adopts shotPromptBindings, rejects SHORT_DRAMA setups[], and enforces SETUP dailies lock', () => {
+    const owner = randomUUID();
+    const bgAsset = seedProjectImageAsset(fixture.db, fixture.projectId, '老茶室全景.png');
+    const created = invokeCreativeWork(
+      fixture.db,
+      fixture.projectId,
+      owner,
+      false,
+      'save_creative_work',
+      {
+        operationId: randomUUID(),
+        target: { kind: 'new', title: '茶室密谈Coverage', platform: 'MOVIE' },
+        patches: {
+          outlinePatch: {
+            containers: [
+              {
+                op: 'upsert',
+                containerType: 'ACT',
+                containerId: null,
+                tempContainerKey: 'act_cov',
+                index: 1,
+                title: '第一幕',
+                summary: '茶室交锋',
+              },
+            ],
+            scenes: [
+              {
+                op: 'upsert',
+                sceneId: null,
+                tempSceneKey: 'scene_cov',
+                parentContainerRef: 'act_cov',
+                sceneCode: '1',
+                title: '第1场 茶室密谈',
+                location: '老茶室',
+                intExt: '内',
+                timeOfDay: '夜',
+                summary: '两人密谈交锋',
+                purpose: '揭露密信真相',
+                beats: ['入座试探', '亮出密信'],
+              },
+            ],
+          },
+          screenplayPatches: [
+            {
+              op: 'upsert',
+              sceneId: null,
+              tempSceneKey: 'scene_cov',
+              slugline: '内景 老茶室 夜',
+              castList: [],
+              rawFormattedText: '△茶室昏黄吊灯摇晃。',
+              sceneRequirements: ['老茶室'],
+              propRequirements: [],
+            },
+          ],
+          assetPlanPatches: {
+            scenes: [
+              {
+                assetKey: 'tea_room',
+                name: '老茶室',
+                status: 'reuse',
+                existingAssetId: bgAsset.assetId,
+                boundSceneRefs: ['scene_cov'],
+                spatialDesign: {
+                  doorWindowOrientation: '北侧单窗',
+                  keyLightPosition: '西侧冷侧光',
+                  landmarkProps: ['红木八仙桌'],
+                  colorAndMaterial: '深胡桃木与青瓷茶器',
+                },
+              },
+            ],
+            props: [],
+          },
+          segmentAndPromptPatches: [
+            {
+              sceneRef: 'scene_cov',
+              segmentIndex: 1,
+              durationSec: 10,
+              targetVideoModel: 'minimax_h3',
+              generationMode: 't2v',
+              finalCompiledPromptZh: '第一节拍主景兜底提示词：老茶室全景缓推。',
+              referenceBindings: { sceneAndPropsFirst: ['tea_room'], charactersAndLooksSecond: [] },
+              setups: [
+                {
+                  setupIndex: 1,
+                  label: 'A机 全景Master',
+                  coverageRole: 'MASTER',
+                  cameraSlot: 'A机',
+                  lensMm: 28,
+                  axisSide: 'LEFT',
+                  coverageStartOffsetSec: 0,
+                  coverageDurationSec: 10,
+                  generationMode: 't2v',
+                  targetVideoModel: 'minimax_h3',
+                  finalCompiledPromptZh: 'A机28mm全景跟拍老茶室桌面与双人对峙，暖黄吊灯顶光。',
+                },
+                {
+                  setupIndex: 2,
+                  label: 'B机 过肩正打',
+                  coverageRole: 'OTS',
+                  cameraSlot: 'B机',
+                  lensMm: 50,
+                  axisSide: 'LEFT',
+                  coverageStartOffsetSec: 2,
+                  coverageDurationSec: 8,
+                  generationMode: 'r2v',
+                  targetVideoModel: 'minimax_h3',
+                  referenceBindings: { sceneAndPropsFirst: ['tea_room'], charactersAndLooksSecond: [] },
+                  finalCompiledPromptZh: 'B机50mm过肩正打桌面茶杯与眼神交流，浅景深微虚前景肩背。',
+                },
+                {
+                  setupIndex: 3,
+                  label: 'C机 密信特写',
+                  coverageRole: 'INSERT',
+                  cameraSlot: 'C机',
+                  lensMm: 85,
+                  axisSide: 'NEUTRAL',
+                  coverageStartOffsetSec: 1,
+                  coverageDurationSec: 9,
+                  generationMode: 't2v',
+                  targetVideoModel: 'minimax_h3',
+                  finalCompiledPromptZh: 'C机85mm微观特写信封火漆印破裂瞬间，柔和侧逆光轮廓。',
+                },
+              ],
+            },
+            {
+              sceneRef: 'scene_cov',
+              segmentIndex: 2,
+              durationSec: 10,
+              targetVideoModel: 'minimax_h3',
+              generationMode: 't2v',
+              finalCompiledPromptZh: '第二节拍主景兜底提示词：老茶室紧张对峙。',
+              referenceBindings: { sceneAndPropsFirst: ['tea_room'], charactersAndLooksSecond: [] },
+              setups: [
+                {
+                  setupIndex: 1,
+                  label: 'A机 关系全景',
+                  coverageRole: 'MASTER',
+                  cameraSlot: 'A机',
+                  lensMm: 35,
+                  axisSide: 'LEFT',
+                  coverageStartOffsetSec: 0,
+                  coverageDurationSec: 10,
+                  generationMode: 't2v',
+                  targetVideoModel: 'minimax_h3',
+                  finalCompiledPromptZh: 'A机35mm双人关系全景，桌面摊开密信，人物对峙不动。',
+                },
+                {
+                  setupIndex: 2,
+                  label: 'B机 正面特写',
+                  coverageRole: 'CU',
+                  cameraSlot: 'B机',
+                  lensMm: 85,
+                  axisSide: 'LEFT',
+                  coverageStartOffsetSec: 0,
+                  coverageDurationSec: 10,
+                  generationMode: 't2v',
+                  targetVideoModel: 'minimax_h3',
+                  finalCompiledPromptZh: 'B机85mm面部近特写，目光锐利逼视对面，光影对比鲜明。',
+                },
+                {
+                  setupIndex: 3,
+                  label: 'C机 反应镜头',
+                  coverageRole: 'REACTION',
+                  cameraSlot: 'C机',
+                  lensMm: 85,
+                  axisSide: 'LEFT',
+                  coverageStartOffsetSec: 2,
+                  coverageDurationSec: 7,
+                  generationMode: 't2v',
+                  targetVideoModel: 'minimax_h3',
+                  finalCompiledPromptZh: 'C机85mm反打反应特写，指节收紧按住桌沿微颤。',
+                },
+              ],
+            },
+          ],
+        },
+      },
+      null,
+      { directorCore },
+    ) as {
+      storyId: string;
+      revision: number;
+      saved: boolean;
+      scenes: Record<string, string>;
+      portfolioSegmentsApplied?: {
+        beatCount: number;
+        setupCount: number;
+        editDurationSec: number;
+        rawFootageDurationSec: number;
+        shootingRatio: number;
+      };
+    };
+
+    expect(created.saved).toBe(true);
+    expect(created.portfolioSegmentsApplied).toMatchObject({
+      beatCount: 2,
+      setupCount: 6,
+      editDurationSec: 20,
+      rawFootageDurationSec: 54,
+      shootingRatio: 2.7,
+    });
+
+    const sceneId = created.scenes['scene_cov']!;
+    const portfolio = new PortfolioProductionRepository(fixture.db).load(fixture.projectId)!;
+    const covSegs = portfolio.state.segments.filter(
+      (s) => s.actOrEpisodeId === sceneId && s.state === 'ACTIVE',
+    );
+    expect(covSegs).toHaveLength(2);
+    expect(covSegs.every((s) => s.productionMode === 'COVERAGE')).toBe(true);
+
+    const activeShots = portfolio.state.shots.filter(
+      (sh) => sh.state === 'ACTIVE' && covSegs.some((s) => s.id === sh.segmentId),
+    );
+    expect(activeShots).toHaveLength(6);
+    expect(activeShots.every((sh) => Boolean(sh.adoptedShotPromptBindingId))).toBe(true);
+    expect(portfolio.state.shotPromptBindings.length).toBeGreaterThanOrEqual(6);
+    expect(activeShots[1]).toMatchObject({
+      label: 'B机 过肩正打',
+      coverageRole: 'OTS',
+      cameraSlot: 'B机',
+      lensMm: 50,
+      axisSide: 'LEFT',
+      coverageStartOffsetSec: 2,
+      coverageDurationSec: 8,
+      targetCharacterIds: [],
+    });
+
+    // SHORT_DRAMA passing setups[] must reject
+    expect(() =>
+      invokeCreativeWork(
+        fixture.db,
+        fixture.projectId,
+        owner,
+        false,
+        'save_creative_work',
+        {
+          operationId: randomUUID(),
+          target: { kind: 'new', title: '短剧禁用多机位', platform: 'SHORT_DRAMA' },
+          patches: {
+            outlinePatch: {
+              containers: [
+                {
+                  op: 'upsert',
+                  containerType: 'EPISODE',
+                  containerId: null,
+                  tempContainerKey: 'ep_1',
+                  index: 1,
+                  title: '第1集',
+                  summary: '开篇',
+                },
+              ],
+              scenes: [],
+            },
+            segmentAndPromptPatches: [
+              {
+                sceneRef: 'ep_1',
+                segmentIndex: 1,
+                durationSec: 10,
+                targetVideoModel: 'minimax_h3',
+                generationMode: 't2v',
+                finalCompiledPromptZh: '短剧禁止嵌套多角度',
+                referenceBindings: { sceneAndPropsFirst: [], charactersAndLooksSecond: [] },
+                setups: [
+                  {
+                    setupIndex: 1,
+                    label: 'A机',
+                    coverageRole: 'MASTER',
+                    coverageStartOffsetSec: 0,
+                    coverageDurationSec: 10,
+                    generationMode: 't2v',
+                    targetVideoModel: 'minimax_h3',
+                    finalCompiledPromptZh: '主镜',
+                  },
+                  {
+                    setupIndex: 2,
+                    label: 'B机',
+                    coverageRole: 'CU',
+                    coverageStartOffsetSec: 0,
+                    coverageDurationSec: 8,
+                    generationMode: 't2v',
+                    targetVideoModel: 'minimax_h3',
+                    finalCompiledPromptZh: '特写',
+                  },
+                ],
+              },
+            ],
+          },
+        },
+        null,
+        { directorCore },
+      ),
+    ).toThrow();
+
+    // SETUP-scoped DailiesTake triggers video lock without overwriteExistingVideos: true
+    const videoAsset = new AssetRepository(fixture.db).create({
+      projectId: fixture.projectId,
+      type: 'VIDEO',
+      name: 'setup_take.mp4',
+      mimeType: 'video/mp4',
+      storagePath: 'assets/setup_take.mp4',
+      sizeBytes: 256,
+      hashSha256: '1'.repeat(64),
+      lifecycleState: 'ACTIVE',
+      healthState: 'HEALTHY',
+    });
+    new DailiesTakeRepository(fixture.db).create({
+      projectId: fixture.projectId,
+      workId: created.storyId,
+      divisionId: sceneId,
+      segmentId: covSegs[0]!.id,
+      shotId: activeShots[0]!.shotId,
+      scope: 'SETUP',
+      assetId: videoAsset.id,
+      label: 'A机实拍条1',
+      sourceKind: 'GENERATED',
+      isCircleTake: true,
+    });
+
+    let lockErr: unknown = null;
+    try {
+      invokeCreativeWork(
+        fixture.db,
+        fixture.projectId,
+        owner,
+        false,
+        'save_creative_work',
+        {
+          operationId: randomUUID(),
+          target: { kind: 'existing', storyId: created.storyId, expectedRevision: created.revision },
+          patches: {
+            segmentAndPromptPatches: [
+              {
+                sceneRef: sceneId,
+                segmentIndex: 1,
+                durationSec: 10,
+                targetVideoModel: 'minimax_h3',
+                generationMode: 't2v',
+                finalCompiledPromptZh: '尝试覆盖已拍多角度场次',
+                referenceBindings: { sceneAndPropsFirst: [], charactersAndLooksSecond: [] },
+              },
+            ],
+          },
+        },
+        null,
+        { directorCore },
+      );
+    } catch (err) {
+      lockErr = err;
+    }
+    expect(lockErr).toBeInstanceOf(AgentError);
+    expect((lockErr as AgentError).code).toBe('CREATIVE_PORTFOLIO_VIDEO_LOCKED');
+  });
 });

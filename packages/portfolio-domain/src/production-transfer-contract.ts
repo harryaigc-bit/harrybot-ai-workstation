@@ -88,7 +88,12 @@ export type PortfolioShotPatch = Partial<
     | 'coverageStartOffsetSec'
     | 'coverageDurationSec'
   >
->;
+> & {
+  firstFrameAssetId?: string | null;
+  firstFrameVersionId?: string | null;
+  lastFrameAssetId?: string | null;
+  lastFrameVersionId?: string | null;
+};
 export interface PortfolioShotView {
   shot: SegmentShotBinding;
   promptBinding: ShotPromptBinding | null;

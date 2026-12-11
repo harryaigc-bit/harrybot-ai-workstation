@@ -50,6 +50,10 @@ export interface SegmentShotBinding extends PortfolioSegmentScope {
   targetCharacterIds?: string[];
   coverageStartOffsetSec?: number;
   coverageDurationSec?: number;
+  firstFrameAssetId?: string;
+  firstFrameVersionId?: string;
+  lastFrameAssetId?: string;
+  lastFrameVersionId?: string;
 }
 export interface ShotPromptBinding extends PortfolioShotScope {
   id: string;

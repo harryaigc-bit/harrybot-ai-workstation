@@ -91,8 +91,8 @@ import { offlineAction } from './ollama-offline-tools';
 import { localSheetUpscaler } from '../comfyui/local-comfy-image';
 import { invokeCreative } from './creative-tools';
 import { creativeDefinitions } from './creative-contracts';
-import { loadDirectorCore } from '@hairuibo/prompt-engine';
-import { creativeWorkDefinitions, invokeCreativeWork } from './creative-work';
+import { creativeWorkDefinitions } from './creative-work';
+import { invokeCreativeWorkInWorker } from './gemini-creative-run';
 import { geminiCreativeAction } from './creative-action-scope';
 import type { GeneratedImage } from './codex-images';
 export function agentProject(projectId: string): {
@@ -518,6 +518,37 @@ ${description}`,
       generatingReferences.delete(key);
     }
   }
+  const creativeBroadcasts = new Map<string, {
+    timer: ReturnType<typeof setTimeout>; documentId?: string; segmentsChanged: boolean; saved: boolean;
+  }>();
+  function scheduleCreativeChangedBroadcast(
+    projectId: string, storyId: string, documentId: string | null | undefined,
+    segmentsChanged: boolean, saved: boolean,
+  ): void {
+    const key = JSON.stringify([projectId, storyId]);
+    const previous = creativeBroadcasts.get(key);
+    if (previous) clearTimeout(previous.timer);
+    const persisted = saved || previous?.saved === true;
+    const changedSegments = segmentsChanged || previous?.segmentsChanged === true;
+    const latestDocument = documentId ?? previous?.documentId;
+    const timer = setTimeout(() => {
+      creativeBroadcasts.delete(key);
+      for (const window of BrowserWindow.getAllWindows()) {
+        if (window.isDestroyed() || window.webContents.isDestroyed()) continue;
+        window.webContents.send('hairuibo:agent:creative-changed', {
+          projectId, storyId, documentId: latestDocument, writingChanged: persisted,
+          module: 'writing',
+          modules: changedSegments ? ['writing', 'portfolio', 'promptWorkspace'] : ['writing'],
+          action: persisted ? 'saveCreativeWork' : 'saveCreativeCandidate',
+        });
+      }
+    }, 250);
+    timer.unref();
+    creativeBroadcasts.set(key, {
+      timer, ...(latestDocument ? { documentId: latestDocument } : {}), segmentsChanged: changedSegments, saved: persisted,
+    });
+  }
+
   const invoke: AgentInvoke = async (principal, tool, input, signal) => {
     if (!principal.tools.includes(tool as never))
       throw new AgentError('TOOL_FORBIDDEN', '令牌无权调用此工具。');
@@ -549,21 +580,10 @@ ${description}`,
     if (Object.hasOwn(creativeWorkDefinitions, tool)) {
       if (principal.projectId === GENERAL_LIBRARY_PROJECT_ID)
         throw new AgentError('WRITING_REQUIRES_PROJECT', '请先打开当前授权的作品项目。');
-      const rawPatches = input['patches'] as Record<string, unknown> | undefined;
-      const hasSegments =
-        tool === 'save_creative_work' &&
-        Array.isArray(rawPatches?.['segmentAndPromptPatches']) &&
-        rawPatches['segmentAndPromptPatches'].length > 0;
-      const directorCore = hasSegments ? await loadDirectorCore() : undefined;
-      const result = invokeCreativeWork(
-        project.db,
-        principal.projectId,
-        principal.id,
-        project.readOnly,
-        tool,
-        input,
+      const result = await invokeCreativeWorkInWorker(
+        project.db, principal.projectId, principal.id, project.readOnly, tool, input,
         getReferenceLibraryHost().library(),
-        directorCore ? { directorCore } : undefined,
+        () => { signal.throwIfAborted(); project.check(); },
       );
       if (tool === 'save_creative_work') {
         const written = result as {
@@ -575,49 +595,10 @@ ${description}`,
           savedPatchIds?: string[];
           portfolioSegmentsApplied?: unknown;
         };
-        if (written.saved && !written.reused) {
-          const segmentsChanged =
-            Boolean(written.portfolioSegmentsApplied) ||
-            Boolean(written.savedPatchIds?.includes('segments'));
-          for (const window of BrowserWindow.getAllWindows()) {
-            if (window.isDestroyed()) continue;
-            window.webContents.send('hairuibo:agent:writing-changed', {
-              projectId: principal.projectId,
-              storyId: written.storyId,
-              documentId: written.documentId ?? undefined,
-            });
-            window.webContents.send('hairuibo:agent:creative-changed', {
-              projectId: principal.projectId,
-              module: 'writing',
-              action: 'saveCreativeWork',
-              storyId: written.storyId,
-            });
-            if (segmentsChanged) {
-              window.webContents.send('hairuibo:agent:creative-changed', {
-                projectId: principal.projectId,
-                module: 'portfolio',
-                action: 'saveCreativeWork',
-                storyId: written.storyId,
-              });
-              window.webContents.send('hairuibo:agent:creative-changed', {
-                projectId: principal.projectId,
-                module: 'promptWorkspace',
-                action: 'saveCreativeWork',
-                storyId: written.storyId,
-              });
-            }
-          }
-        }
-        if (written.pendingReview && !written.reused) {
-          for (const window of BrowserWindow.getAllWindows()) {
-            if (window.isDestroyed()) continue;
-            window.webContents.send('hairuibo:agent:creative-changed', {
-              projectId: principal.projectId,
-              module: 'writing',
-              action: 'saveCreativeCandidate',
-              storyId: written.storyId,
-            });
-          }
+        if (!written.reused && (written.saved || written.pendingReview)) {
+          scheduleCreativeChangedBroadcast(principal.projectId, written.storyId, written.documentId,
+            Boolean(written.portfolioSegmentsApplied || written.savedPatchIds?.includes('segments')),
+            written.saved);
         }
       }
       return result;

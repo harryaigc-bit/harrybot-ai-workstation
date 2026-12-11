@@ -39,6 +39,10 @@ export interface WorkflowValue {
   readonly setComfyTab: (tab: ComfyWorkflowTab) => void;
   readonly selectedSopStageId: string | null;
   readonly setSelectedSopStageId: (stageId: string | null) => void;
+  readonly focusedSceneId: string | null;
+  readonly scrollToScene: (sceneId: string) => void;
+  readonly computeOpen: boolean;
+  readonly setComputeOpen: (open: boolean) => void;
   readonly taskSection: TaskSection;
   readonly setTaskSection: (section: TaskSection) => void;
   readonly mcpFilter: McpFilter;
@@ -62,20 +66,24 @@ export const inspectionKey = (template: {
 
 function resolveRoute(subRoute: string | null | undefined): {
   view: WorkflowViewId;
-  resourcesTab?: ResourcesTab;
   comfyTab?: ComfyWorkflowTab;
+  redirectSettings?: string;
 } | null {
   if (!subRoute) return null;
   const direct = VIEW_ROWS.find((row) => row.id === subRoute)?.id;
   if (direct) return { view: direct };
   switch (subRoute) {
     case 'assistant':
-    case 'tasks':
+    case 'overview':
       return { view: 'overview' };
-    case 'colab':
-      return { view: 'resources', resourcesTab: 'colab' };
+    case 'mcp-log':
+    case 'production':
+    case 'tasks':
+      return { view: 'stream' };
+    case 'resources':
     case 'assistant-settings':
-      return { view: 'resources', resourcesTab: 'settings' };
+    case 'colab':
+      return { view: 'overview', redirectSettings: 's-api' };
     case 'export':
     case 'tpl':
     case 'rec':
@@ -99,9 +107,13 @@ export function WorkflowProvider({
   const initialRoute = resolveRoute(subRoute);
   const [view, setViewState] = useState<WorkflowViewId>(initialRoute?.view ?? 'overview');
   const [productionTab, setProductionTab] = useState<ProductionTab>('preparation');
-  const [resourcesTab, setResourcesTab] = useState<ResourcesTab>(initialRoute?.resourcesTab ?? 'settings');
-  const [comfyTab, setComfyTabState] = useState<ComfyWorkflowTab>(initialRoute?.comfyTab ?? 'export');
+  const [resourcesTab, setResourcesTab] = useState<ResourcesTab>('settings');
+  const [comfyTab, setComfyTabState] = useState<ComfyWorkflowTab>(
+    initialRoute?.comfyTab ?? 'export',
+  );
   const [selectedSopStageId, setSelectedSopStageId] = useState<string | null>(null);
+  const [focusedSceneId, setFocusedSceneId] = useState<string | null>(null);
+  const [computeOpen, setComputeOpen] = useState(false);
   const [mcpFilter, setMcpFilter] = useState<McpFilter>('all');
   const [inspections, setInspections] = useState<Readonly<Record<string, InspectionEntry>>>({});
   const [cancelled, setCancelled] = useState(false);
@@ -117,15 +129,19 @@ export function WorkflowProvider({
 
   useEffect(() => {
     setSelectedSopStageId(null);
+    setFocusedSceneId(null);
   }, [preparation.work?.id]);
 
   useEffect(() => {
     const resolved = resolveRoute(subRoute);
     if (!resolved) return;
+    if (resolved.redirectSettings) {
+      navigate('settings', resolved.redirectSettings);
+      return;
+    }
     setViewState(resolved.view);
-    if (resolved.resourcesTab) setResourcesTab(resolved.resourcesTab);
     if (resolved.comfyTab) setComfyTabState(resolved.comfyTab);
-  }, [subRoute]);
+  }, [subRoute, navigate]);
 
   useEffect(() => {
     asked.current = new Set();
@@ -182,35 +198,44 @@ export function WorkflowProvider({
 
   const setView = useCallback(
     (next: AnyWorkflowViewId) => {
+      if (next === 'resources' || next === 'assistant-settings') {
+        navigate('settings', 's-api');
+        return;
+      }
+      if (next === 'colab') {
+        setComputeOpen(true);
+        return;
+      }
       const resolved = resolveRoute(next);
       if (!resolved) return;
       setViewState(resolved.view);
-      if (resolved.resourcesTab) setResourcesTab(resolved.resourcesTab);
       if (resolved.comfyTab) setComfyTab(resolved.comfyTab);
       else if (resolved.view === 'comfy' && comfyTab === 'rec') void store.records();
     },
-    [comfyTab, setComfyTab, store],
+    [comfyTab, navigate, setComfyTab, store],
   );
+
+  const scrollToScene = useCallback((sceneId: string) => {
+    setViewState('overview');
+    setFocusedSceneId(sceneId);
+  }, []);
 
   const taskSection: TaskSection =
     view === 'overview'
       ? 'sop'
-      : view === 'mcp-log'
-        ? 'mcp'
-        : productionTab === 'activity'
-          ? 'activity'
-          : productionTab === 'execution'
-            ? 'execution'
-            : 'overview';
+      : productionTab === 'activity'
+        ? 'activity'
+        : productionTab === 'execution'
+          ? 'execution'
+          : 'mcp';
 
   const setTaskSection = useCallback((section: TaskSection) => {
     if (section === 'sop') setViewState('overview');
-    else if (section === 'mcp') setViewState('mcp-log');
     else {
-      setViewState('production');
-      setProductionTab(
-        section === 'activity' ? 'activity' : section === 'execution' ? 'execution' : 'preparation',
-      );
+      setViewState('stream');
+      if (section === 'activity' || section === 'execution') {
+        setProductionTab(section);
+      }
     }
   }, []);
 
@@ -246,6 +271,10 @@ export function WorkflowProvider({
       setComfyTab,
       selectedSopStageId,
       setSelectedSopStageId,
+      focusedSceneId,
+      scrollToScene,
+      computeOpen,
+      setComputeOpen,
       taskSection,
       setTaskSection,
       mcpFilter,
@@ -270,6 +299,9 @@ export function WorkflowProvider({
       comfyTab,
       setComfyTab,
       selectedSopStageId,
+      focusedSceneId,
+      scrollToScene,
+      computeOpen,
       taskSection,
       setTaskSection,
       mcpFilter,

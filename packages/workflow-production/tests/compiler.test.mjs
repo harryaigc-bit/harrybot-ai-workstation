@@ -1,9 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { randomUUID } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash, randomUUID } from 'node:crypto';
+import { join } from 'node:path';
+import { AssetRepository, AssetVersionRepository } from '@hairuibo/asset-core';
 import * as api from '../src/index.ts';
 import { useWorkflowFixture, prepareWorkflowSource } from './native-fixture.mjs';
+import { png } from './native-media-fixture.mjs';
 
 export function genuineTemplate(projectId, mode = 't2v') {
   return api.approveTemplateMapping(
@@ -164,4 +167,41 @@ test('actual adopted native packages compile or precisely report their quantizat
     }),
   );
   source.assertCurrent();
+});
+
+test('resolves bound first and last frame assets before validating generation asset purposes', async () => {
+  const { saved, selection } = await prepareWorkflowSource(fixture);
+  const { db, root, projectId } = fixture;
+  const assets = new AssetRepository(db);
+  const versions = new AssetVersionRepository(db);
+  mkdirSync(join(root, 'assets'), { recursive: true });
+  const add = (slot) => {
+    const storagePath = 'assets/' + slot + '.png';
+    writeFileSync(join(root, storagePath), png);
+    const content = {
+      mimeType: 'image/png', storagePath, sizeBytes: png.length,
+      hashSha256: createHash('sha256').update(png).digest('hex'),
+    };
+    const asset = assets.create({ ...content, projectId, name: slot, type: 'IMAGE' });
+    const version = versions.create({ ...content, assetId: asset.id, versionNumber: 1, createdByOperation: 'IMPORT' });
+    assets.update(asset.id, { currentVersionId: version.id });
+    return { assetId: asset.id, versionId: version.id };
+  };
+  const first = add('first');
+  const last = add('last');
+  const state = structuredClone(saved.state);
+  Object.assign(state.shots[0], { firstFrameAssetId: first.assetId, firstFrameVersionId: first.versionId });
+  Object.assign(state.segments[0], { lastFrameAssetId: last.assetId, lastFrameVersionId: last.versionId });
+  state.generationSegments[0].assetIds.push(first.assetId, last.assetId);
+  db.prepare('UPDATE t_portfolio_production SET production_json = ?, revision = revision + 1 WHERE project_id = ?')
+    .run(JSON.stringify(state), projectId);
+
+  const resolver = new api.WorkflowSourceResolver(db, root, () => {});
+  const source = await resolver.resolve(selection);
+  const slots = source.snapshot.segments[0].units[0].assets;
+  assert.deepEqual(slots.filter(({ role }) => role === 'first_frame' || role === 'last_frame')
+    .map(({ role, assetId, assetVersionId }) => [role, assetId, assetVersionId]),
+    [['first_frame', first.assetId, first.versionId], ['last_frame', last.assetId, last.versionId]]);
+  db.prepare('UPDATE t_asset SET deleted_at = ? WHERE id = ?').run(new Date().toISOString(), last.assetId);
+  await assert.rejects(() => resolver.resolve(selection), /绑定的首帧或尾帧素材已失效/u);
 });

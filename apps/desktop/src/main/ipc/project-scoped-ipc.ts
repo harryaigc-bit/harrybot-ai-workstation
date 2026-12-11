@@ -90,7 +90,7 @@ export function createProjectScopedRegistrar(deps: ProjectScopedDeps): {
           }
         };
         return isGeneralRequest(channel, rawRequest) ? runInGeneralScope(answer) : answer();
-      });
+      }, options);
     },
     dispose() {
       for (const channel of channels) ipcMain.removeHandler(channel);

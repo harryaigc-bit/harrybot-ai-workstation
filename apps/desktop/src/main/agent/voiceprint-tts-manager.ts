@@ -9,12 +9,13 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  realpathSync,
   renameSync,
   rmSync,
   statSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, delimiter, dirname, join, resolve } from 'node:path';
+import { basename, delimiter, dirname, join, resolve, sep } from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { promisify } from 'node:util';
@@ -27,9 +28,7 @@ const runtimeHashes: Readonly<Record<string, string>> = {
   'sherpa-onnx-win-ia32': 'Y2t59PcLLCkMm0EYAFN+Qy8/PEaM04hTmIRTwnL5xo5c9G/EsAvwFw7LODALomBFNNoOE/MOLI3RIaTpO7MZTg==',
   'sherpa-onnx-linux-x64': 'cORrflhfgu/vD22UAfU4DvwCjKC6cSmVGM2o2fXnM6O9meN8Mpu5enqb/afIi+Nwweo9eS6YmaQcvmT+L6ia2A==',
   'sherpa-onnx-win-arm64': 'oRBCmaF705o+LD9gMexG2yUcQRT619xD+HGKpuTTYyxM3BB/4GtNkt5rXrKT9Z9ZzFt8guKeAw29Xob3K6LMlg==',
-  'sherpa-onnx-darwin-x64': 'ZFSsikOf0xrnvEl8Xj5Z8IpG0hqWGFDy3HwLFagwV1apftVgh/SVXbwQ+pIf0xFRBrAr+SaR3asvoCEc6DxOSg==',
   'sherpa-onnx-linux-arm64': 'F4cciAFw4rrV39CR6o1yNLG1e/Gcd4Je2wGxi4Q+jl1NJh7VSvE3n4NCz4bQzBlvZWgU8ThhV9ggD6xC5iJWFQ==',
-  'sherpa-onnx-darwin-arm64': 'PuPsSgMvzKYYBG+/CwEZbbtl4kmztravlpN8KmsQy2jWGJ3WjEJ1NkPzUNgEbrq/9s5xnyd20FFlWJXOIcAHoA==',
 };
 export const VOICEPRINT_ENGINE_NAME = 'sherpa-onnx-kokoro-v1.1-zh' as const;
 export const VOICEPRINT_ENGINE_LABEL = 'Kokoro v1.1-zh 本地开源真人语音（免费离线）';
@@ -207,8 +206,9 @@ function updateProgress(ttsRoot: string, patch: Partial<InstallProgressState>): 
   installProgressByRoot.set(ttsRoot, { ...prev, ...patch });
 }
 function platformBinaryPackage(): string {
-  const plat = process.platform === 'win32' ? 'win' : process.platform;
-  return `sherpa-onnx-${plat}-${process.arch}`;
+  if (process.platform === 'win32') return `sherpa-onnx-win-${process.arch}`;
+  if (process.platform === 'linux') return `sherpa-onnx-linux-${process.arch}`;
+  throw new Error(`Unsupported platform for local voiceprint engine: ${process.platform}`);
 }
 export function resolveVoiceprintTtsRoot(userDataPath?: string | null): string | null {
   const envDir = process.env['HAIRUIBO_VOICEPRINT_TTS_DIR']?.trim();
@@ -404,36 +404,69 @@ export async function extractTarArchive(archivePath: string, destDir: string, st
   if (details.stdout.split(/\r?\n/).filter(Boolean).some(line => !['-', 'd'].includes(line[0]!))) {
     throw new Error('不安全的 tar 条目：不允许链接或特殊文件。');
   }
-  const root = resolve(destDir);
-  for (const name of names.stdout.split(/\r?\n/).filter(Boolean)) {
+  const entryNames = names.stdout.split(/\r?\n/).filter(Boolean);
+  for (const name of entryNames) {
     if (name.startsWith('/') || /[\\:\x00-\x1f]/.test(name) || name.split('/').includes('..')) {
       throw new Error(`不安全的 tar 路径：${name}`);
     }
-    const target = resolve(root, ...name.split('/').slice(stripComponents));
-    // Existing ancestors must not redirect writes outside the destination.
-    for (let current = target; ; current = dirname(current)) {
-      try {
-        if (lstatSync(current).isSymbolicLink()) throw new Error(`不安全的 tar 目标：${current}`);
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-      }
-      if (current === dirname(current)) break;
-    }
   }
-  mkdirSync(destDir, { recursive: true });
-  const flags = [
-    isBz2 ? '-xjf' : '-xzf',
-    archivePath,
-    ...(stripComponents > 0 ? [`--strip-components=${stripComponents}`] : []),
-    '-C',
-    destDir,
-  ];
-  await execFileAsync(tarBin, flags, { timeout: 120_000, windowsHide: true });
+  const resolvedDest = resolve(destDir);
+  if (existsSync(resolvedDest) && lstatSync(resolvedDest).isSymbolicLink()) {
+    throw new Error(`不安全的 tar 目标：${resolvedDest}`);
+  }
+  const existedBefore = existsSync(resolvedDest);
+  mkdirSync(resolvedDest, { recursive: true });
+  try {
+    const realRoot = realpathSync(resolvedDest);
+    for (const name of entryNames) {
+      const strippedParts = name.split('/').filter(Boolean).slice(stripComponents);
+      if (strippedParts.length === 0) continue;
+      const target = resolve(realRoot, ...strippedParts);
+      if (target !== realRoot && !target.startsWith(realRoot + sep)) {
+        throw new Error(`不安全的 tar 目标：${target}`);
+      }
+      // Existing subdirectories inside realRoot must not redirect writes outside the destination;
+      // stop strictly at realRoot so host OS ancestor symlinks (e.g. Linux mounted volumes) do not fail.
+      for (let current = target; ; current = dirname(current)) {
+        if (current === realRoot) break;
+        try {
+          if (lstatSync(current).isSymbolicLink()) throw new Error(`不安全的 tar 目标：${current}`);
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+        }
+        if (current === dirname(current)) break;
+      }
+    }
+    const flags = [
+      isBz2 ? '-xjf' : '-xzf',
+      archivePath,
+      ...(stripComponents > 0 ? [`--strip-components=${stripComponents}`] : []),
+      '-C',
+      realRoot,
+    ];
+    await execFileAsync(tarBin, flags, { timeout: 120_000, windowsHide: true });
+  } catch (err) {
+    if (!existedBefore) rmSync(resolvedDest, { recursive: true, force: true });
+    throw err;
+  }
 }
 function replaceDirectoryAtomic(srcDir: string, destDir: string): void {
   mkdirSync(dirname(destDir), { recursive: true });
-  rmSync(destDir, { recursive: true, force: true });
-  renameSync(srcDir, destDir);
+  const backupDir = existsSync(destDir) ? `${destDir}.bak-${randomUUID().slice(0, 8)}` : null;
+  if (backupDir) renameSync(destDir, backupDir);
+  try {
+    renameSync(srcDir, destDir);
+  } catch (err) {
+    if (backupDir && !existsSync(destDir) && existsSync(backupDir)) {
+      try {
+        renameSync(backupDir, destDir);
+      } catch {
+        /* best-effort rollback */
+      }
+    }
+    throw err;
+  }
+  if (backupDir) rmSync(backupDir, { recursive: true, force: true });
 }
 const KOKORO_WORKER_SCRIPT = `
 const fs = require('node:fs');
@@ -503,9 +536,23 @@ async function runKokoroWorker(params: {
   let processClosed: Promise<void> | undefined;
   try {
     const existingPath = process.env['PATH'] ?? process.env['Path'] ?? '';
-    const nextPath = params.nativeAddonDir
-      ? `${params.nativeAddonDir}${delimiter}${existingPath}`
-      : existingPath;
+    const existingLdPath = process.env['LD_LIBRARY_PATH'] ?? '';
+    const workerEnv: NodeJS.ProcessEnv = {
+      ...process.env,
+      ELECTRON_RUN_AS_NODE: '1',
+      NODE_OPTIONS: '',
+    };
+    if (params.nativeAddonDir) {
+      if (process.platform === 'win32') {
+        workerEnv['PATH'] = existingPath
+          ? `${params.nativeAddonDir}${delimiter}${existingPath}`
+          : params.nativeAddonDir;
+      } else if (process.platform === 'linux') {
+        workerEnv['LD_LIBRARY_PATH'] = existingLdPath
+          ? `${params.nativeAddonDir}${delimiter}${existingLdPath}`
+          : params.nativeAddonDir;
+      }
+    }
     const payload = JSON.stringify({
       runtimeEntry: params.runtimeEntry,
       modelFile: params.modelFile,
@@ -524,12 +571,7 @@ async function runKokoroWorker(params: {
       const child = spawn(process.execPath, ['-e', KOKORO_WORKER_SCRIPT], {
         windowsHide: true,
         stdio: ['pipe', 'pipe', 'pipe'],
-        env: {
-          ...process.env,
-          ELECTRON_RUN_AS_NODE: '1',
-          NODE_OPTIONS: '',
-          PATH: nextPath,
-        },
+        env: workerEnv,
       });
       processClosed = new Promise((done) => child.once('close', () => done()));
       child.stdout.resume();
