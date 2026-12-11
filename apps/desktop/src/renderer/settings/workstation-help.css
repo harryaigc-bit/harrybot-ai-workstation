@@ -1,8 +1,9 @@
 .set-manual { margin-top: 24px; }
-.set-manual-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.set-manual-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .set-manual-header h3 { margin: 0; }
-.set-manual-header input { width: min(240px, 100%); }
-.set-manual-version { margin: 8px 0 14px; font-size: 12px; color: var(--muted); }
+.set-manual-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.set-manual-tools input { width: min(240px, 100%); }
+.set-manual-feedback { margin: 0 0 8px; font-size: 12px; color: var(--muted); }
 .set-manual-chapters { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card); }
 .set-manual-chapters article + article { border-top: 1px solid var(--border); }
 .set-manual-chapters h4 { margin: 0; }
