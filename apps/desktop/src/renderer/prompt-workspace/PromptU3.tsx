@@ -11,16 +11,14 @@ import { OutputPanel } from './OutputPanel';
 import { PLATFORMS, platformOf } from './prompt-model';
 import {
   consumePromptTargetHandoff,
+  loadPromptPortfolio,
   PROMPT_WORKSPACE_EXTERNAL_EVENT,
   requestPortfolioTargetHandoff,
 } from './prompt-handoff';
 import { usePrompt } from './PromptProvider';
 import { ReferenceMaterials } from './ReferenceMaterials';
 import { matchScriptSceneToPortfolioUnit } from './script-scene-match';
-import {
-  scriptTaskDedupeKey,
-  type ScriptTaskDraftInput,
-} from './script-task-queue';
+import { scriptTaskDedupeKey, type ScriptTaskDraftInput } from './script-task-queue';
 import { ScriptTaskQueuePanel } from './ScriptTaskQueuePanel';
 import { ScriptWorkSplitDialog } from './ScriptWorkSplitDialog';
 import { ScriptWorkspacePanels } from './ScriptWorkspacePanels';
@@ -51,23 +49,25 @@ export function PromptU3({ subRoute, active, navigate }: ModuleSlotProps): React
     if (!active || !projectId || !hasDraft) return;
     const handoff = consumePromptTargetHandoff(projectId);
     if (!handoff) return;
-    let alive = true;
+    const controller = new AbortController();
+    const { signal } = controller;
     void (async () => {
       try {
         const currentDraft = store.getState().draft;
         if (!currentDraft) return;
-        const portfolioLoad =
-          typeof window.hairuiboAPI.portfolio?.LOAD === 'function'
-            ? await window.hairuiboAPI.portfolio
-                .LOAD({
-                  projectId,
-                  sessionId,
-                  revision: 0,
-                  requestId: crypto.randomUUID(),
-                })
-                .catch(() => null)
-            : null;
-        if (!alive) return;
+        const portfolioLoad = await loadPromptPortfolio(
+          window.hairuiboAPI.portfolio,
+          projectId,
+          sessionId,
+        );
+        signal.throwIfAborted();
+        const activeDraft = store.getState().draft;
+        if (
+          !activeDraft ||
+          activeDraft.selection.storyId !== currentDraft.selection.storyId ||
+          platformOf(activeDraft) !== platformOf(currentDraft)
+        )
+          return;
         const targetWork = portfolioLoad?.production?.state.works.find(
           (work) => work.id === handoff.workId,
         );
@@ -77,7 +77,8 @@ export function PromptU3({ subRoute, active, navigate }: ModuleSlotProps): React
         if ((store.getState().draft?.selection.storyId ?? '') !== handoff.workId) {
           await store.chooseStory(handoff.workId);
         }
-        if (!alive) return;
+        signal.throwIfAborted();
+        if (store.getState().draft?.selection.storyId !== handoff.workId) return;
         let matchedScriptId: string | undefined;
         let matchedHeadingId: string | undefined;
         const docList = await window.hairuiboAPI
@@ -107,28 +108,34 @@ export function PromptU3({ subRoute, active, navigate }: ModuleSlotProps): React
             matchedHeadingId = matched?.headingBlockId;
           }
         }
-        if (!alive) return;
+        signal.throwIfAborted();
         const latestDraft = store.getState().draft;
-        if (!latestDraft) return;
+        if (!latestDraft || latestDraft.selection.storyId !== handoff.workId) return;
         const targetSeg = portfolioLoad?.production?.state.segments.find(
-          (seg) => seg.id === handoff.segmentId && seg.state === 'ACTIVE',
+          (seg) =>
+            seg.id === handoff.segmentId &&
+            seg.actOrEpisodeId === handoff.divisionId &&
+            seg.state === 'ACTIVE',
         );
         const nextControls = { ...latestDraft.controls };
         delete nextControls.segmentPlan;
         delete nextControls.overwriteExistingSegments;
+        delete nextControls.resumeFromBreakpoint;
         if (handoff.startSmartSegmentation && !targetSeg) nextControls.smartSegmentation = true;
         if (targetSeg) {
           delete nextControls.smartSegmentation;
-          nextControls.targetDuration = Math.max(5, Math.round(targetSeg.durationSeconds * 10) / 10);
+          nextControls.targetDuration = Math.max(
+            5,
+            Math.round(targetSeg.durationSeconds * 10) / 10,
+          );
         } else {
           delete nextControls.targetDuration;
         }
-        const selection = {
-          ...latestDraft.selection,
-          storyId: handoff.workId,
-          ...(matchedScriptId ? { scriptId: matchedScriptId } : {}),
-          ...(handoff.divisionKind === 'SCENE' ? { sceneId: handoff.divisionId } : {}),
-        };
+        const selection = { ...latestDraft.selection, storyId: handoff.workId };
+        delete selection.scriptId;
+        delete selection.sceneId;
+        if (matchedScriptId) selection.scriptId = matchedScriptId;
+        if (handoff.divisionKind === 'SCENE') selection.sceneId = handoff.divisionId;
         change({
           ...latestDraft,
           configuration: {
@@ -142,7 +149,8 @@ export function PromptU3({ subRoute, active, navigate }: ModuleSlotProps): React
             ...(matchedHeadingId ? { sceneHeadingBlockId: matchedHeadingId } : {}),
             portfolioUnit: { id: handoff.divisionId, kind: handoff.divisionKind },
             ...(targetSeg ? { portfolioSegmentId: targetSeg.id } : {}),
-            direction: latestDraft.input.kind === 'SCRIPT' ? (latestDraft.input.direction ?? '') : '',
+            direction:
+              latestDraft.input.kind === 'SCRIPT' ? (latestDraft.input.direction ?? '') : '',
           },
         });
         if (handoff.startSmartSegmentation && matchedHeadingId) setPlannerOpen(true);
@@ -158,7 +166,7 @@ export function PromptU3({ subRoute, active, navigate }: ModuleSlotProps): React
       }
     })();
     return () => {
-      alive = false;
+      controller.abort();
     };
   }, [active, subRoute, projectId, sessionId, hasDraft, store, switchPlatform, change, toast]);
   useEffect(() => {
@@ -205,8 +213,8 @@ export function PromptU3({ subRoute, active, navigate }: ModuleSlotProps): React
   }, [change, state.draft]);
   const hasFocusStory = Boolean(
     state.project &&
-      state.draft?.selection.storyId &&
-      (!focusedStory?.category || focusedStory.category === platform),
+    state.draft?.selection.storyId &&
+    (!focusedStory?.category || focusedStory.category === platform),
   );
   const isScriptMode = Boolean(hasFocusStory && state.draft?.input.kind === 'SCRIPT');
   const autoImportPortfolio = state.draft?.controls.autoImportPortfolio !== false;
@@ -288,9 +296,7 @@ export function PromptU3({ subRoute, active, navigate }: ModuleSlotProps): React
   const switchToScriptMode = (): void => {
     const draft = store.getState().draft ?? state.draft;
     if (!draft || draft.input.kind === 'SCRIPT') return;
-    if (draft.input.kind === 'NATURAL_LANGUAGE') {
-      savedTextBriefRef.current = draft.input.text;
-    }
+    savedTextBriefRef.current = draft.input.text;
     change({
       ...draft,
       input: { kind: 'SCRIPT', direction: '' },
@@ -356,9 +362,7 @@ export function PromptU3({ subRoute, active, navigate }: ModuleSlotProps): React
         <div className={`u3-body fill pw-body${showTaskQueue ? ' is-focus-script-layout' : ''}`}>
           {isScriptMode && state.project && state.draft.selection.storyId ? (
             <>
-              <div
-                className={`top is-script-mode${showTaskQueue ? ' is-focus-script-grid' : ''}`}
-              >
+              <div className={`top is-script-mode${showTaskQueue ? ' is-focus-script-grid' : ''}`}>
                 <ScriptWorkspacePanels
                   key={`${state.project.projectId}:${state.draft.selection.storyId}:${platform}`}
                   projectId={state.project.projectId}

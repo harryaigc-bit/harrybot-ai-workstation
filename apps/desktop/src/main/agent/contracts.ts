@@ -297,6 +297,7 @@ export const commandSchema = z.discriminatedUnion('action', [
     })
     .strict(),
   z.object({ action: z.literal('revoke'), id: identifier }).strict(),
+  z.object({ action: z.literal('doubao'), projectId: projectIdentifier, mode: z.enum(['readonly', 'full', 'test']) }).strict(),
   imageSettingsSchema.extend({ action: z.literal('image') }).strict(),
   assistantApiSettingsSchema.extend({ action: z.literal('saveAssistantApi') }).strict(),
   z.object({ action: z.literal('testAssistantApi') }).strict(),

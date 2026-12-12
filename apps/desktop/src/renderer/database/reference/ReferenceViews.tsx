@@ -1352,7 +1352,15 @@ export function EntryDialog({
           </div>
         </header>
         <div className="ref-inspector-scroll">
-          {detail === null ? (
+          {ref.detailError ? (
+            <div role="alert">
+              <p>{ref.detailError}</p>
+              <button type="button" className="btn btn-secondary sm"
+                onClick={() => ref.selected && openEntry(ref.selected.table, ref.selected.id)}>
+                重新读取
+              </button>
+            </div>
+          ) : detail === null ? (
             <p className="muted">{ref.detailMissing ? '这个条目已不在资料库里。' : '正在读取……'}</p>
           ) : (
             <div

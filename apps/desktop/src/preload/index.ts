@@ -1,6 +1,8 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import type { TeamApi } from '../shared/team';
 contextBridge.exposeInMainWorld('hairuiboTeam', {
+  lobby: (request) => ipcRenderer.invoke('hairuibo:team:lobby', request),
+  resume: (request) => ipcRenderer.invoke('hairuibo:team:resume', request),
   read: (request) => ipcRenderer.invoke('hairuibo:team:read', request),
   run: (request) => ipcRenderer.invoke('hairuibo:team:run', request),
 } satisfies TeamApi);

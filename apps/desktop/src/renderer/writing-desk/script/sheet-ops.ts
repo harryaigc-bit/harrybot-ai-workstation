@@ -1,4 +1,5 @@
 import { enterKind, cycleKind } from './script-kinds';
+import { isShotDirection } from '../../../shared/screenplay-shot';
 import type { BlockKind } from './script-kinds';
 import { newBlock } from './sheet-model';
 import type { SheetBlock } from './sheet-model';
@@ -91,6 +92,11 @@ export function replaceSelection(
     if (!last) return null;
     caret = { uid: last.uid, offset: last.text.length };
     last.text += tail;
+  }
+  if (text) {
+    for (const block of [first, ...inserted]) {
+      if (block.kind === 'action' && isShotDirection(block.text)) block.kind = 'shot';
+    }
   }
   next.splice(span.startIndex + 1, span.endIndex - span.startIndex, ...inserted);
   return { blocks: next, caret };

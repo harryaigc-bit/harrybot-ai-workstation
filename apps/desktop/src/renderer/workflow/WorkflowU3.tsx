@@ -220,12 +220,13 @@ export function WorkflowU3(): React.ReactElement {
             }}
           />
         )}
-        {view === 'team' && (activeProject && currentWork ? (
+        {view === 'team' && (activeProject && (currentWork || (!preparation.loading && !preparation.works.length && !preparation.error)) ? (
           <TeamFilm
-            request={{ projectId: activeProject.projectId, sessionId: activeProject.sessionId, workId: currentWork.id }}
+            request={{ projectId: activeProject.projectId, sessionId: activeProject.sessionId, workId: currentWork?.id ?? '' }}
             active={active}
             readOnly={readOnly}
-            work={currentWork}
+            work={currentWork ?? {title: '', scenes: []}}
+            onLinked={preparation.selectWork}
           />
         ) : <div className="team-film">{preparation.loading ? '读取作品中…' : '请先在左侧选择一部作品，或在写作台建立作品。'}</div>)}
         {view === 'stream' && (

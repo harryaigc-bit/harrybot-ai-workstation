@@ -378,6 +378,7 @@ export interface VoiceprintResult {
   warning?: string;
 }
 export interface AgentStatus {
+  doubaoClientId?: string;
   geminiSuggestedAddress?: string;
   tailscale?: TailscaleEnvStatus;
   geminiMcp?: {
@@ -413,6 +414,7 @@ export type AgentCommand =
   | { action: 'stopGeminiMcp' }
   | { action: 'refreshTailscale' | 'installTailscale' | 'loginTailscale' | 'enableTailscaleFunnel' | 'openTailscaleFunnelConsent' | 'testGeminiMcp' }
   | { action: 'issue'; name: string; tools: AgentTool[]; projectId: string }
+  | { action: 'doubao'; mode: 'readonly' | 'full' | 'test'; projectId: string }
   | { action: 'revoke'; id: string }
   | { action: 'image'; baseUrl: string; model: string; apiKey?: string }
   | {
@@ -464,6 +466,7 @@ export interface HairuiboAgentApi {
     projectId: string,
   ): Promise<{ token: string; status: AgentStatus }>;
   revoke(id: string): Promise<AgentStatus>;
+  doubao?(projectId: string, mode: 'readonly' | 'full' | 'test'): Promise<AgentStatus>;
   saveImage(baseUrl: string, model: string, apiKey?: string): Promise<AgentStatus>;
   saveAssistantApi?(input: {
     provider: AssistantApiProvider;

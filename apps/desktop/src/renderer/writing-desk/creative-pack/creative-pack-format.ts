@@ -7,6 +7,7 @@ import type {
 } from '@hairuibo/ipc-contracts';
 import type { Story } from '@hairuibo/shared-types';
 import type { CodexMessage } from '../../../shared/codex';
+import { isShotDirection, screenplayLineType } from '../../../shared/screenplay-shot';
 import { humanizeTechnicalText, summarizeAutoComposedPrompt } from '../../codex/assistant-message-format';
 import type { Outline } from '../outline/outline-model';
 export type CreativePackMode = 'screenplay' | 'full_pack';
@@ -511,6 +512,11 @@ export function parseChineseScreenplay(
       });
       continue;
     }
+    if (isShotDirection(line) && !isKnownSpeaker(line.split(/[：:（(]/u)[0] ?? '')) {
+      expectDialogue = false;
+      blocks.push({ type: 'SHOT', text: line, sceneId: currentSceneId, matchedSceneLabel: currentSceneLabel });
+      continue;
+    }
     const withParen = INLINE_DIALOGUE_WITH_PAREN_RE.exec(line);
     if (withParen) {
       const speaker = (withParen[1] ?? '').replace(/^\*\*|\*\*$/gu, '').trim();
@@ -568,6 +574,7 @@ export function parseChineseScreenplay(
         !SCENE_HEADING_RE.test(nextRaw) &&
         !TRANSITION_RE.test(nextRaw) &&
         !NOTE_LINE_RE.test(nextRaw) &&
+        !isShotDirection(nextRaw) &&
         !METADATA_SPEAKER_RE.test(line) &&
         !PSEUDO_SPEAKER_PREFIX_RE.test(line) &&
         !NON_SPEAKER_SHORT_PHRASE_RE.test(line) &&
@@ -648,6 +655,55 @@ function tryParseJsonObject(raw: string): Record<string, unknown> | null {
   }
   return null;
 }
+function importedBlockType(value: unknown): ScriptBlockTypeDto {
+  switch (value) {
+    case 'SCENE_HEADING':
+    case 'CHARACTER':
+    case 'DIALOGUE':
+    case 'PARENTHETICAL':
+    case 'TRANSITION':
+    case 'SHOT':
+    case 'NOTE':
+      return value;
+    default:
+      return 'ACTION';
+  }
+}
+
+function parseBlockRows(rows: readonly unknown[], outlineScenes: readonly OutlineSceneRef[]) {
+  const validIds = new Set(outlineScenes.map((s) => s.id));
+  let activeSceneId: string | null = null;
+  let activeLabel: string | null = null;
+  let sceneCount = 0;
+  const matchedIds = new Set<string>();
+  const blocks: ParsedScreenplayBlock[] = [];
+  for (const item of rows) {
+    if (!item || typeof item !== 'object') continue;
+    const row = item as Record<string, unknown>;
+    const text = row['text'];
+    if (typeof text !== 'string') continue;
+    const type = screenplayLineType(importedBlockType(row['type']), text);
+    if (type === 'SCENE_HEADING') {
+      sceneCount += 1;
+      const explicit =
+        typeof row['sceneId'] === 'string' && validIds.has(row['sceneId'])
+          ? outlineScenes.find((s) => s.id === row['sceneId']) ?? null
+          : null;
+      const matched = explicit ?? matchOutlineScene(text, outlineScenes);
+      activeSceneId = matched?.id ?? null;
+      activeLabel = matched ? `第${matched.sceneNumber}场 ${matched.title}`.trim() : null;
+      if (matched) matchedIds.add(matched.id);
+    }
+    blocks.push({
+      type,
+      text,
+      sceneId: activeSceneId,
+      matchedSceneLabel: activeLabel,
+    });
+  }
+  return { blocks, sceneCount, matchedSceneCount: matchedIds.size };
+}
+
 export function parseCreativeImport(
   raw: string,
   outlineScenes: readonly OutlineSceneRef[] = [],
@@ -667,41 +723,13 @@ export function parseCreativeImport(
   const obj = tryParseJsonObject(trimmed);
   if (obj) {
     if (obj['format'] === 'hairuibo-screenplay-json' && Array.isArray(obj['blocks'])) {
-      const validIds = new Set(outlineScenes.map((s) => s.id));
-      let activeSceneId: string | null = null;
-      let activeLabel: string | null = null;
-      let sceneCount = 0;
-      const matchedIds = new Set<string>();
-      const blocks: ParsedScreenplayBlock[] = [];
-      for (const item of obj['blocks']) {
-        if (!item || typeof item !== 'object') continue;
-        const row = item as Record<string, unknown>;
-        const text = typeof row['text'] === 'string' ? row['text'] : '';
-        const type = (typeof row['type'] === 'string' ? row['type'] : 'ACTION') as ScriptBlockTypeDto;
-        if (type === 'SCENE_HEADING') {
-          sceneCount += 1;
-          const explicit =
-            typeof row['sceneId'] === 'string' && validIds.has(row['sceneId'])
-              ? outlineScenes.find((s) => s.id === row['sceneId']) ?? null
-              : null;
-          const matched = explicit ?? matchOutlineScene(text, outlineScenes);
-          activeSceneId = matched?.id ?? null;
-          activeLabel = matched ? `第${matched.sceneNumber}场 ${matched.title}`.trim() : null;
-          if (matched) matchedIds.add(matched.id);
-        }
-        blocks.push({
-          type,
-          text,
-          sceneId: activeSceneId,
-          matchedSceneLabel: activeLabel,
-        });
-      }
+      const { blocks, sceneCount, matchedSceneCount } = parseBlockRows(obj['blocks'], outlineScenes);
       return {
         kind: 'screenplay',
         sourceFormat: 'hairuibo-json',
         blocks,
         sceneCount,
-        matchedSceneCount: matchedIds.size,
+        matchedSceneCount,
         warnings: blocks.length === 0 ? ['JSON 中未包含有效剧本段落。'] : [],
       };
     }
@@ -746,31 +774,10 @@ export function parseCreativeImport(
         sceneCount = parsedScript.sceneCount;
         matchedSceneCount = parsedScript.matchedSceneCount;
       } else if (Array.isArray(pack.screenplay)) {
-        const validIds = new Set(outlineScenes.map((s) => s.id));
-        let activeSceneId: string | null = null;
-        let activeLabel: string | null = null;
-        const matchedIds = new Set<string>();
-        screenplayBlocks = pack.screenplay
-          .filter((b) => b && typeof b.text === 'string')
-          .map((b) => {
-            if (b.type === 'SCENE_HEADING') {
-              sceneCount += 1;
-              const matched =
-                (b.sceneId && validIds.has(b.sceneId)
-                  ? outlineScenes.find((s) => s.id === b.sceneId)
-                  : null) ?? matchOutlineScene(b.text, outlineScenes);
-              activeSceneId = matched?.id ?? null;
-              activeLabel = matched ? `第${matched.sceneNumber}场 ${matched.title}`.trim() : null;
-              if (matched) matchedIds.add(matched.id);
-            }
-            return {
-              type: b.type ?? 'ACTION',
-              text: b.text,
-              sceneId: activeSceneId,
-              matchedSceneLabel: activeLabel,
-            };
-          });
-        matchedSceneCount = matchedIds.size;
+        const parsed = parseBlockRows(pack.screenplay, outlineScenes);
+        screenplayBlocks = parsed.blocks;
+        sceneCount = parsed.sceneCount;
+        matchedSceneCount = parsed.matchedSceneCount;
       }
       return {
         kind: 'full_pack',

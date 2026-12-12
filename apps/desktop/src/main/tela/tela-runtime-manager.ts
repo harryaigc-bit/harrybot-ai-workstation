@@ -114,7 +114,8 @@ function normalizeConfig(input: unknown): TelaConfig {
   const localModelsDir = value.localModelsDir.trim();
   return {
     ...value,
-    localModelsDir: isAbsolute(localModelsDir) && basename(localModelsDir).toLowerCase() === 'diffusion_models'
+    localModelsDir: isAbsolute(localModelsDir) &&
+      ['diffusion_models', 'text_encoders', 'vae', 'loras'].includes(basename(localModelsDir).toLowerCase())
       ? dirname(localModelsDir)
       : localModelsDir,
     colabDriveRoot: validateDriveRoot(value.colabDriveRoot),
@@ -134,6 +135,32 @@ export function isCompatibleTelaVersion(value: unknown): boolean {
 
 function numeric(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+export async function localCheckpoints(root: string): Promise<Record<TelaModelFamily, string | null>> {
+  const find = async (family: TelaModelFamily): Promise<string | null> => {
+    for (const name of [TELA_INT8_CHECKPOINTS[family], TELA_CHECKPOINTS[family]]) {
+      const file = await stat(join(root, 'diffusion_models', name)).catch((error: unknown) => {
+        if (typeof error !== 'object' || !error || !('code' in error) || error.code !== 'ENOENT') {
+          throw error;
+        }
+        return null;
+      });
+      if (file?.isFile() && file.size > 0) return name;
+    }
+    return null;
+  };
+  return { fl2va: await find('fl2va'), ref2va: await find('ref2va') };
+}
+
+function checkpointSummary(files: Record<TelaModelFamily, string | null>): string {
+  return (['fl2va', 'ref2va'] as const)
+    .map((family) => {
+      const name = files[family];
+      const format = name === TELA_INT8_CHECKPOINTS[family] ? 'INT8' : 'INT4';
+      return family.toUpperCase() + (name ? ' ' + format : ' 未找到');
+    })
+    .join('，');
 }
 
 function localRecoveryError(child: ChildProcess | null): Error {
@@ -395,8 +422,10 @@ export class TelaRuntimeManager {
   async probeDoctor(): Promise<TelaRuntimeStateView> {
     await this.exclusive(async (signal) => {
       await this.localDoctor(this.config, signal);
-      this.log('info', 'Tela doctor 检查通过。');
-      this.setStage(this.active ? 'READY' : 'IDLE', '本地 Tela 环境检查通过。');
+      const files = await localCheckpoints(this.config.localModelsDir);
+      const summary = checkpointSummary(files);
+      this.log('info', 'Tela 环境检查通过。' + summary);
+      this.setStage(this.active ? 'READY' : 'IDLE', '环境正常 · ' + summary);
     });
     return this.state();
   }
@@ -717,15 +746,13 @@ export class TelaRuntimeManager {
     this.setStage('STARTING_SERVER', '正在执行 Tela doctor 预检…');
     const env = await this.localDoctor(config, signal);
     const endpoint = `http://127.0.0.1:${config.localPort}`;
-    const candidates = [TELA_INT8_CHECKPOINTS[family], TELA_CHECKPOINTS[family]];
-    const modelFiles = await Promise.all(
-      candidates.map((name) =>
-        stat(join(config.localModelsDir, 'diffusion_models', name)).catch(() => null),
-      ),
-    );
-    const checkpoint = candidates[modelFiles.findIndex((file) => file?.isFile())];
+    const files = await localCheckpoints(config.localModelsDir);
+    const checkpoint = files[family];
     if (!checkpoint) {
-      throw new Error(`本地模型目录缺少 ${candidates.join(' 或 ')}。`);
+      throw new Error(
+        `${checkpointSummary(files)}。当前模式需要 ${family.toUpperCase()}，请检查 ` +
+        `${join(config.localModelsDir, 'diffusion_models')} 下是否有 ${TELA_INT8_CHECKPOINTS[family]} 或 ${TELA_CHECKPOINTS[family]}。`,
+      );
     }
     let generationRecipe = recipe;
     if (recipe === 'fast_8s_lora') {
@@ -821,9 +848,8 @@ export class TelaRuntimeManager {
       stat(config.localBinaryPath).catch(() => null),
       stat(config.localModelsDir).catch(() => null),
     ]);
-    if (!binary?.isFile() || !models?.isDirectory()) {
-      throw new Error('找不到 Tela 可执行文件或模型目录。');
-    }
+    if (!binary?.isFile()) throw new Error('找不到 Tela 程序：' + config.localBinaryPath);
+    if (!models?.isDirectory()) throw new Error('找不到 Tela 模型目录：' + config.localModelsDir);
     const cache = join(this.root, 'cache');
     const output = join(this.root, 'output');
     const temp = join(this.root, 'tmp');

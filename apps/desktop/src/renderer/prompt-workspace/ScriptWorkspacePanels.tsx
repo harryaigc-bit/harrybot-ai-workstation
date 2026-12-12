@@ -133,7 +133,7 @@ export function ScriptWorkspacePanels({
     const incomingSegScope = draft.input.portfolioSegmentIds?.length
       ? draft.input.portfolioSegmentIds.length > 1
         ? `${draft.input.portfolioSegmentIds[0]}..${draft.input.portfolioSegmentIds.at(-1)}`
-        : draft.input.portfolioSegmentIds[0]!
+        : (draft.input.portfolioSegmentIds[0] ?? '')
       : (draft.input.portfolioSegmentId ?? '');
     const incomingSegParts = incomingSegScope ? incomingSegScope.split('..') : [];
     if (
@@ -187,8 +187,8 @@ export function ScriptWorkspacePanels({
       ...(selectedSegments.length > 1
         ? {
             portfolioSegmentIds: selectedSegments.map((seg) => seg.id),
-            portfolioSegmentStartOrder: selectedSegments[0]!.order,
-            portfolioSegmentEndOrder: selectedSegments.at(-1)!.order,
+            portfolioSegmentStartOrder: selectedSegments[0]?.order,
+            portfolioSegmentEndOrder: selectedSegments.at(-1)?.order,
             ...(rangeSumSeconds !== undefined ? { portfolioSegmentSeconds: rangeSumSeconds } : {}),
           }
         : selectedSegment
@@ -585,8 +585,13 @@ export function ScriptWorkspacePanels({
                       {performableEstimate ? `（纯表演估算约 ${performableEstimate} 秒）` : ''}。
                     </span>
                   </div>
-                  <div className="row-flex" style={{ gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                    <span className="muted" style={{ fontSize: 12 }}>单镜上限</span>
+                  <div
+                    className="row-flex"
+                    style={{ gap: 6, flexWrap: 'wrap', alignItems: 'center' }}
+                  >
+                    <span className="muted" style={{ fontSize: 12 }}>
+                      单镜上限
+                    </span>
                     <div className="seg" role="group" aria-label="单镜时长上限">
                       {SEGMENT_MAX_CAP_PRESETS.map((sec) => (
                         <button
@@ -695,8 +700,13 @@ export function ScriptWorkspacePanels({
                       ；当前已关闭「智能分段」，需先分段再生成提示词。
                     </span>
                   </div>
-                  <div className="row-flex" style={{ gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                    <span className="muted" style={{ fontSize: 12 }}>单镜上限</span>
+                  <div
+                    className="row-flex"
+                    style={{ gap: 6, flexWrap: 'wrap', alignItems: 'center' }}
+                  >
+                    <span className="muted" style={{ fontSize: 12 }}>
+                      单镜上限
+                    </span>
                     <div className="seg" role="group" aria-label="单镜时长上限">
                       {SEGMENT_MAX_CAP_PRESETS.map((sec) => (
                         <button
@@ -893,11 +903,7 @@ export function ScriptWorkspacePanels({
                                 ? '备注'
                                 : null;
                 return (
-                  <div
-                    key={block.id}
-                    className="script-preview-block"
-                    data-block-type={block.type}
-                  >
+                  <div key={block.id} className="script-preview-block" data-block-type={block.type}>
                     {badgeLabel && (
                       <span className="script-preview-tag" aria-hidden="true">
                         {badgeLabel}
@@ -924,7 +930,7 @@ export function ScriptWorkspacePanels({
             aria-label="导演补充要求"
             placeholder="可补充节奏、景别、光影或表演风格要求（不改动上方剧本原文）…"
             rows={2}
-            disabled={disabled}
+            disabled={disabled || isBusy}
             value={localDirection}
             onChange={(event) => {
               const nextText = event.target.value;

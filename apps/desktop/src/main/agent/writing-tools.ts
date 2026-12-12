@@ -1,3 +1,4 @@
+import { screenplayLineType } from '../../shared/screenplay-shot';
 import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { z } from 'zod';
@@ -373,9 +374,10 @@ export function invokeWriting(
       : null;
     let index = Math.max(-1, ...full.blocks.map((b) => b.index)) + 1;
     for (const block of r.blocks) {
+      const type = screenplayLineType(block.type, block.text);
       if (block.id)
         scripts.updateBlock(block.id, projectId, {
-          type: block.type,
+          type,
           text: block.text,
           ...(block.sceneId !== undefined ? { sceneId: block.sceneId } : {}),
         });
@@ -383,7 +385,7 @@ export function invokeWriting(
         scripts.addBlock(projectId, {
           documentId,
           index: index++,
-          type: block.type,
+          type,
           text: block.text,
           ...(block.sceneId !== undefined ? { sceneId: block.sceneId } : {}),
         });

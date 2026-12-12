@@ -420,8 +420,14 @@ export function WorkflowRailSettings({
             expandTitle="打开高级 MCP 令牌管理"
           />
           {feedbackBanner}
-          <RailSection first title="一键复制客户端配置">
+          <RailSection first title="连接外部 AI">
             <div className="wf-insp-list">
+              {window.hairuiboAgent?.doubao && <RailRow
+                title="豆包电脑版"
+                value={agentStatus?.doubaoClientId ? '管理授权' : '待授权'}
+                chevron="expand"
+                onClick={onOpenMcpSettings}
+              />}
               <RailRow
                 title="Gemini 远程 MCP"
                 value={agentStatus?.geminiMcp?.running ?

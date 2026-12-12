@@ -1,4 +1,5 @@
 import type { ScriptBlockDto } from '@hairuibo/ipc-contracts';
+import { isShotDirection } from '../../../shared/screenplay-shot';
 import { kindOfEngineType } from './script-kinds';
 import type { BlockKind } from './script-kinds';
 export interface SheetBlock {
@@ -20,25 +21,32 @@ export function newBlock(kind: BlockKind, text = '', sceneId: string | null = nu
 export function blankSheet(): SheetBlock[] {
   return [newBlock('heading'), newBlock('action')];
 }
-function headingScene(block: ScriptBlockDto): string | null {
-  if (block.sceneId) return block.sceneId;
-  if (!block.attrsJson) return null;
+function readAttr(block: ScriptBlockDto, key: string): unknown {
+  if (!block.attrsJson) return undefined;
   try {
     const attrs: unknown = JSON.parse(block.attrsJson);
     if (typeof attrs === 'object' && attrs !== null) {
-      const value: unknown = Object.entries(attrs).find(([key]) => key === 'sceneId')?.[1];
-      return typeof value === 'string' && value !== '' ? value : null;
+      return (attrs as Record<string, unknown>)[key];
     }
   } catch {
-    return null;
+    return undefined;
   }
-  return null;
+  return undefined;
+}
+function headingScene(block: ScriptBlockDto): string | null {
+  if (block.sceneId) return block.sceneId;
+  const value = readAttr(block, 'sceneId');
+  return typeof value === 'string' && value !== '' ? value : null;
 }
 export function sheetFromBlocks(blocks: readonly ScriptBlockDto[]): SheetBlock[] {
   return [...blocks]
     .sort((left, right) => left.index - right.index)
     .map((block) => {
-      const kind = kindOfEngineType(block.type);
+      // Old imports stored explicit shot cues as actions. Respect a later manual override.
+      const kind = block.type === 'ACTION' && isShotDirection(block.text) &&
+          readAttr(block, 'manualAction') !== true
+        ? 'shot'
+        : kindOfEngineType(block.type);
       return {
         uid: newUid(),
         id: block.id,

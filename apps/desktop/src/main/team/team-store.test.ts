@@ -3,8 +3,13 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { createBoard, readBoard, updateBoard, copyDelivery } from './team-store';
+import { checkName, createBoard, readBoard, updateBoard, copyDelivery } from './team-store';
 
+it('accepts ordinary production files and rejects reserved or misleading names', () => {
+  expect(() => checkName('场次一.mp4')).not.toThrow();
+  for (const name of ['NUL.txt', 'con .mp4', 'LPT1.zip', 'foo\u202egnp.txt', 'dir/file.mp4'])
+    expect(() => checkName(name)).toThrow();
+});
 const director = randomUUID();
 const editor = randomUUID();
 let root: string;

@@ -22,8 +22,6 @@ export default defineConfig({
     maxWorkers: 4,
     globals: true,
     environment: 'node',
-    // The first test of a file that imports the whole IPC registry pays a cold module-load cost.
-    testTimeout: 20000,
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
     // Many native suites re-import the whole IPC module graph (vi.resetModules) while ~30 worker
     // forks transform the same graph; measured 0.5 s alone and up to ~15 s inside the full run on a

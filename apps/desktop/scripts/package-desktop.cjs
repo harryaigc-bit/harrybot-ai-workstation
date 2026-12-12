@@ -252,6 +252,7 @@ function checkPackagedLayout(
   need('resources/app/LICENSE');
   need('resources/app/dist/main/index.cjs');
   need('resources/app/dist/main/agent-stdio.cjs');
+  need('resources/app/dist/main/doubao-cli.cjs');
   need('resources/app/dist/main/world-map-v2-worker.cjs');
   need('resources/app/dist/preload/index.cjs');
   need('resources/app/dist/renderer/index.html');

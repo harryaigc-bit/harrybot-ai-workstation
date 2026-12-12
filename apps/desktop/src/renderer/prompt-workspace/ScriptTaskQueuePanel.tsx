@@ -72,7 +72,11 @@ export function ScriptTaskQueuePanel({
         const segSuffix = item.generatedSegmentCount
           ? `（共 ${item.generatedSegmentCount} 段）`
           : '';
-        toast(`已导入作品集：${title}${segSuffix}`);
+        toast(
+          item.importedToPortfolio
+            ? `已导入作品集：${title}${segSuffix}`
+            : `提示词已生成，未确认入库：${title}${segSuffix}`,
+        );
       }
     }
     if (newlyDone > 0 && activeTab !== 'done') {
@@ -88,7 +92,7 @@ export function ScriptTaskQueuePanel({
       if (item.status === 'running') runningRows.push(item);
       else if (item.status === 'pending') pendingRows.push(item);
       else if (item.status === 'failed' || item.status === 'cancelled') failedRows.push(item);
-      else if (item.status === 'done') doneRows.push(item);
+      else doneRows.push(item);
     }
     const rankMap = new Map<string, number>();
     pendingRows.forEach((item, idx) => rankMap.set(item.id, idx + 1));
@@ -111,7 +115,8 @@ export function ScriptTaskQueuePanel({
   );
   const lastPendingId = useMemo(() => {
     for (let i = tasks.length - 1; i >= 0; i -= 1) {
-      if (tasks[i]?.status === 'pending') return tasks[i]!.id;
+      const task = tasks[i];
+      if (task?.status === 'pending') return task.id;
     }
     return null;
   }, [tasks]);
@@ -146,8 +151,9 @@ export function ScriptTaskQueuePanel({
   const handleLocateTaskScene = (task: ScriptConversionTask): void => {
     if (picker.selectedId === task.scriptId) {
       picker.setHeadingId(task.sceneHeadingBlockId);
-      if (task.portfolioSegmentIds && task.portfolioSegmentIds.length > 0) {
-        picker.setSegmentRange(task.portfolioSegmentIds[0]!, task.portfolioSegmentIds.at(-1)!);
+      const firstSegment = task.portfolioSegmentIds?.[0];
+      if (firstSegment) {
+        picker.setSegmentRange(firstSegment, task.portfolioSegmentIds.at(-1) ?? firstSegment);
       } else {
         picker.setSegmentScope(task.portfolioSegmentId ?? '');
       }
@@ -248,7 +254,9 @@ export function ScriptTaskQueuePanel({
                     disabled={readOnly || state.busy || blockedReason !== null}
                     title={blockedReason ?? undefined}
                     onClick={() => {
-                      void taskQueue.start().catch((error: unknown) => toast(describeIpcError(error)));
+                      void taskQueue
+                        .start()
+                        .catch((error: unknown) => toast(describeIpcError(error)));
                     }}
                   >
                     <Icon name="play" size={14} />
@@ -313,7 +321,9 @@ export function ScriptTaskQueuePanel({
             <div className="out-empty script-task-empty" data-od-id="transfer-pending-empty">
               <div>
                 <Icon name="prompt" size={26} />
-                <p style={{ marginTop: 8, fontWeight: 600, color: 'var(--fg-2)' }}>暂无待生成任务</p>
+                <p style={{ marginTop: 8, fontWeight: 600, color: 'var(--fg-2)' }}>
+                  暂无待生成任务
+                </p>
                 <p className="muted" style={{ marginTop: 4, fontSize: 12.5 }}>
                   点击下方「生成整场提示词」或上方「制定任务」，任务会出现在这里按顺序生成并实时导入作品集。
                 </p>
@@ -364,11 +374,14 @@ export function ScriptTaskQueuePanel({
                           {task.portfolioSegmentStartOrder !== undefined &&
                           task.portfolioSegmentEndOrder !== undefined ? (
                             <span className="work-seg-pill">
-                              第 {task.portfolioSegmentStartOrder}–{task.portfolioSegmentEndOrder} 段
+                              第 {task.portfolioSegmentStartOrder}–{task.portfolioSegmentEndOrder}{' '}
+                              段
                             </span>
                           ) : (
                             task.portfolioSegmentOrder !== undefined && (
-                              <span className="work-seg-pill">第 {task.portfolioSegmentOrder} 段</span>
+                              <span className="work-seg-pill">
+                                第 {task.portfolioSegmentOrder} 段
+                              </span>
                             )
                           )}
                           <span className="work-seg-pill">
@@ -408,9 +421,7 @@ export function ScriptTaskQueuePanel({
                     )}
                     <div className="transfer-row-foot">
                       {isRunning ? (
-                        <div className="script-task-sub muted">
-                          正在生成提示词并实时导入作品集…
-                        </div>
+                        <div className="script-task-sub muted">正在生成提示词并实时导入作品集…</div>
                       ) : isFailed ? (
                         <div className="script-task-sub is-error">
                           生成失败：{task.errorMessage ?? '未知错误'}
@@ -530,7 +541,9 @@ export function ScriptTaskQueuePanel({
         <div className="out-empty script-task-empty" data-od-id="transfer-done-empty">
           <div>
             <Icon name="check" size={26} />
-            <p style={{ marginTop: 8, fontWeight: 600, color: 'var(--fg-2)' }}>还没有已生成的提示词</p>
+            <p style={{ marginTop: 8, fontWeight: 600, color: 'var(--fg-2)' }}>
+              还没有已生成的提示词
+            </p>
             <p className="muted" style={{ marginTop: 4, fontSize: 12.5 }}>
               提示词生成并导入作品集后，会在这里保留入库反馈并支持一键跳转查看。
             </p>
@@ -570,13 +583,17 @@ export function ScriptTaskQueuePanel({
                       {task.portfolioSegmentOrder !== undefined && (
                         <span className="work-seg-pill">第 {task.portfolioSegmentOrder} 段</span>
                       )}
-                      <span className="work-seg-pill is-ok">已入库作品集</span>
+                      {task.importedToPortfolio ? (
+                        <span className="work-seg-pill is-ok">已入库作品集</span>
+                      ) : (
+                        <span className="work-seg-pill">未确认入库</span>
+                      )}
                     </div>
                   </div>
                 </div>
                 <div className="transfer-row-foot">
                   <div className="script-task-sub is-done">
-                    已导入作品集
+                    {task.importedToPortfolio ? '已导入作品集' : '提示词已生成，请检查作品集'}
                     {task.generatedSegmentCount ? ` · 共 ${task.generatedSegmentCount} 段` : ''}
                     {doneAt ? ` · ${doneAt}` : ''}
                     {elapsed ? ` · 用时 ${elapsed}` : ''}
@@ -590,7 +607,9 @@ export function ScriptTaskQueuePanel({
                         onOpenPortfolio({
                           workId: task.storyId,
                           ...(divisionId ? { divisionId } : {}),
-                          ...(task.portfolioSegmentId ? { segmentId: task.portfolioSegmentId } : {}),
+                          ...(task.portfolioSegmentId
+                            ? { segmentId: task.portfolioSegmentId }
+                            : {}),
                         })
                       }
                     >
@@ -602,7 +621,7 @@ export function ScriptTaskQueuePanel({
                       aria-label="重新加入队列"
                       disabled={readOnly}
                       onClick={() => {
-                        taskQueue.enqueue([
+                        const result = taskQueue.enqueue([
                           {
                             storyId: task.storyId,
                             scriptId: task.scriptId,
@@ -612,6 +631,14 @@ export function ScriptTaskQueuePanel({
                             ...(task.actTitle ? { actTitle: task.actTitle } : {}),
                             ...(task.sceneId ? { sceneId: task.sceneId } : {}),
                             ...(task.portfolioUnit ? { portfolioUnit: task.portfolioUnit } : {}),
+                            ...(task.portfolioSegmentIds?.length
+                              ? {
+                                  portfolioSegmentIds: task.portfolioSegmentIds,
+                                  portfolioSegmentStartOrder: task.portfolioSegmentStartOrder,
+                                  portfolioSegmentEndOrder: task.portfolioSegmentEndOrder,
+                                  portfolioSegmentSeconds: task.portfolioSegmentSeconds,
+                                }
+                              : {}),
                             ...(task.portfolioSegmentId
                               ? {
                                   portfolioSegmentId: task.portfolioSegmentId,
@@ -624,7 +651,11 @@ export function ScriptTaskQueuePanel({
                             direction: task.direction,
                           },
                         ]);
-                        toast(`已重新加入待生成：${task.sceneTitle}`);
+                        toast(
+                          result.addedCount > 0
+                            ? `已重新加入待生成：${task.sceneTitle}`
+                            : `任务已在队列中：${task.sceneTitle}`,
+                        );
                       }}
                     >
                       重跑

@@ -1,9 +1,10 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { ColabCliService } from '../colab/colab-cli-service';
-import { TelaRuntimeManager } from './tela-runtime-manager';
+import { localCheckpoints, TelaRuntimeManager } from './tela-runtime-manager';
+import { TELA_CHECKPOINTS, TELA_INT8_CHECKPOINTS } from './tela-model-specs';
 
 async function fixture() {
   const dir = await mkdtemp(join(tmpdir(), 'hairuibo-tela-runtime-'));
@@ -30,12 +31,28 @@ async function fixture() {
 }
 
 describe('Tela runtime control', () => {
-  it('normalizes a selected diffusion_models folder to the model library root', async () => {
+  it('distinguishes the two model families and ignores empty downloads', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'tela-library-'));
+    const models = join(root, 'diffusion_models');
+    try {
+      await mkdir(models);
+      await writeFile(join(models, TELA_INT8_CHECKPOINTS.ref2va), 'model');
+      await writeFile(join(models, TELA_INT8_CHECKPOINTS.fl2va), '');
+      expect(await localCheckpoints(root)).toEqual({ fl2va: null, ref2va: TELA_INT8_CHECKPOINTS.ref2va });
+      await writeFile(join(models, TELA_CHECKPOINTS.fl2va), 'model');
+      expect((await localCheckpoints(root)).fl2va).toBe(TELA_CHECKPOINTS.fl2va);
+      await writeFile(join(models, TELA_INT8_CHECKPOINTS.fl2va), 'model');
+      expect((await localCheckpoints(root)).fl2va).toBe(TELA_INT8_CHECKPOINTS.fl2va);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+  it.each(['diffusion_models', 'loras', 'text_encoders', 'vae'])('normalizes a selected %s folder to the model library root', async (folder) => {
     const { runtime, close } = await fixture();
     const models = join(tmpdir(), 'example-tela-models');
     try {
       const saved = await runtime.saveConfig({
-        ...runtime.state().config, backend: 'LOCAL', localModelsDir: join(models, 'diffusion_models'),
+        ...runtime.state().config, backend: 'LOCAL', localModelsDir: join(models, folder),
       });
       expect(saved.config.localModelsDir).toBe(models);
     } finally {

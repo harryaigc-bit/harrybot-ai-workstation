@@ -1,6 +1,6 @@
 {
   "name": "@hairuibo/desktop",
-  "version": "0.1.142",
+  "version": "0.1.143",
   "private": true,
   "license": "MIT",
   "description": "Harrybot AI Workstation Desktop Application",
@@ -58,6 +58,7 @@
     "better-sqlite3": "12.11.1",
     "react": "^18.3.0",
     "react-dom": "^18.3.0",
+    "selfsigned": "5.5.0",
     "three": "0.180.0",
     "zod": "3.25.76",
     "zod-to-json-schema": "3.25.2"

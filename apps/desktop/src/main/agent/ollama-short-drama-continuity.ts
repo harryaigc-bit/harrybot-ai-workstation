@@ -28,7 +28,7 @@ export function assertFreshShortDramaDialogue(body: readonly DraftBlock[], other
 }
 export function assertFreshShortDramaActions(body: readonly DraftBlock[], priorScenes: readonly DraftBlock[]): void {
   const index = reusedLine(body, priorScenes, (block) => {
-    if (block.type !== 'ACTION' || !block.text.includes('△')) return undefined;
+    if ((block.type !== 'ACTION' && block.type !== 'SHOT') || !block.text.includes('△')) return undefined;
     return block.text.replace(/〖[^〗]*〗|【[^】]*】/gu, '').replace(/^\s*△\s*/u, '');
   }, 10);
   if (index >= 0) throw new AgentError(repeatedActionCode,
@@ -96,7 +96,7 @@ export function shortDramaEndState(state: string, body: readonly DraftBlock[], k
 }
 export function lastShortDramaActions(blocks: readonly DraftBlock[]): string[] {
   return blocks.flatMap((block) => {
-    if (block.type !== 'ACTION' || spokenWords(block)) return [];
+    if ((block.type !== 'ACTION' && block.type !== 'SHOT') || spokenWords(block)) return [];
     return block.text.split(/\r?\n/u).filter((line) => line.includes('△'))
       .map((line) => line.replace(/〖[^〗]*〗|【[^】]*】|“[^”]*”|「[^」]*」/gu, '').replace(/^\s*△\s*/u, '').trim())
       .filter(Boolean);

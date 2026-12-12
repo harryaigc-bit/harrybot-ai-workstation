@@ -55,7 +55,8 @@ export function TeamTasks(props: Props): React.ReactElement {
   const [filter, setFilter] = useState('全部');
   const [keyword, setKeyword] = useState('');
   const [selected, setSelected] = useState('');
-  const director = board.director === actor;
+  const director =
+    actor === board.director || board.members.some((m) => m.id === actor && m.full && !m.revoked);
   const names = new Map(board.members.map((m) => [m.id, m.name]));
   const tasks = board.tasks
     .filter(
@@ -223,11 +224,13 @@ function Assignment({
       <label>
         负责人
         <select value={owner} onChange={(e) => setOwner(e.target.value)}>
-          {board.members.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.name}
-            </option>
-          ))}
+          {board.members
+            .filter((m) => !m.revoked)
+            .map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
         </select>
       </label>
       <label>
@@ -313,9 +316,12 @@ function TaskDetail({
   const base = { taskId: task.id, expected: task.revision };
   const boardId = board.id;
   const edit = (action: TeamAction): Promise<boolean> => run({ kind: 'edit', boardId, action });
-  const director = actor === board.director;
+  const director =
+    actor === board.director || board.members.some((m) => m.id === actor && m.full && !m.revoked);
   const open = task.status !== 'accepted' && task.status !== 'review';
   const last = task.versions.at(-1);
+  const current = task.currentFile ?? last?.file;
+  const other = current && current.revision !== last?.file.revision;
   const download = (file: TeamFile): React.ReactElement => (
     <button
       className="tf-download"
@@ -336,11 +342,13 @@ function TaskDetail({
       {open && director && board.members.length > 1 && (
         <div className="tf-row">
           <select aria-label="改派负责人" value={owner} onChange={(e) => setOwner(e.target.value)}>
-            {board.members.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
+            {board.members
+              .filter((m) => !m.revoked)
+              .map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
           </select>
           <button
             disabled={owner === task.owner}
@@ -378,6 +386,7 @@ function TaskDetail({
           </div>
         </>
       )}
+      {other && <div>当前稿件 {download(current)}</div>}
       {last && (
         <section className="tf-block">
           <h3>交付版本 · {task.versions.length}</h3>
@@ -389,7 +398,7 @@ function TaskDetail({
               </small>
               {v.text && <p>{v.text}</p>}
               {download(v.file)}
-              {v.feedback && <p className="tf-feedback">主创意见 · {v.feedback}</p>}
+              {v.feedback && <p className="tf-feedback">审核意见 · {v.feedback}</p>}
             </div>
           ))}
         </section>
@@ -416,7 +425,7 @@ function TaskDetail({
               className="tf-primary"
               onClick={() => void edit({ type: 'review', ...base, text, accept: true })}
             >
-              采用 V{task.versions.length}
+              {other ? '采用当前稿' : '采用 V' + task.versions.length}
             </button>
           </div>
         </>
@@ -424,8 +433,8 @@ function TaskDetail({
       {director &&
         task.stage === '场次成片' &&
         task.status === 'accepted' &&
-        last &&
-        (received.includes(last.file.revision) ? (
+        current &&
+        (received.includes(current.revision) ? (
           <strong>已收片 · 当前采用版本</strong>
         ) : confirm ? (
           <div className="tf-row">

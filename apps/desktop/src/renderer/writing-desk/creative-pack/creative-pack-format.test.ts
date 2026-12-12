@@ -38,7 +38,7 @@ describe('parseChineseScreenplay', () => {
     const parsed = parseChineseScreenplay(raw, [], ['林深']);
     expect(parsed.blocks.map((b) => [b.type, b.text])).toEqual([
       ['SCENE_HEADING', '第2场 外 长街 - 夜'],
-      ['ACTION', '镜头：沿着湿漉漉的青石板缓慢推近。'],
+      ['SHOT', '镜头：沿着湿漉漉的青石板缓慢推近。'],
       ['ACTION', '画面：霓虹倒影在水洼里碎裂。'],
       ['ACTION', '与此同时：远处警笛由远及近。'],
       ['ACTION', '站在街角阴影里的男人低声说道：行动取消。'],

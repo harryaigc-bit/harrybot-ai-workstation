@@ -4,6 +4,7 @@ import type {
   ScriptDocumentFullResponse,
 } from '@hairuibo/ipc-contracts';
 import { scenesOf } from './sheet-model';
+import { isShotDirection } from '../../../shared/screenplay-shot';
 import type { SheetBlock } from './sheet-model';
 import { engineTypeOf } from './script-kinds';
 export interface SavedBlock {
@@ -35,6 +36,8 @@ function parseAttrs(json: string | null): Record<string, unknown> {
 }
 export function attrsFor(block: SheetBlock): string | null {
   const attrs = parseAttrs(block.attrsJson);
+  if (block.kind === 'action' && isShotDirection(block.text)) attrs['manualAction'] = true;
+  else delete attrs['manualAction'];
   if (block.kind === 'heading' && block.sceneId) attrs['sceneId'] = block.sceneId;
   else delete attrs['sceneId'];
   return Object.keys(attrs).length === 0 ? null : JSON.stringify(attrs);
@@ -189,7 +192,11 @@ export class SheetSync {
   private track<T>(operation: Promise<T>): Promise<T> {
     return this.deps.track ? this.deps.track(operation) : operation;
   }
+  private assertWritable(): void {
+    if (this.externalConflict) throw new Error('剧本内容已改变，自动保存已停止。');
+  }
   private async pass(): Promise<void> {
+    this.assertWritable();
     const { api, projectId } = this.deps;
     const live = this.deps.getBlocks();
     if (live.length === 0) return;
@@ -201,19 +208,19 @@ export class SheetSync {
     }));
     const plan = planSync(this.saved, snapshot);
     for (const id of plan.removes) {
-      if (this.externalConflict) throw new Error('剧本内容已改变，自动保存已停止。');
+      this.assertWritable();
       await this.track(api.removeScriptBlock({ projectId, blockId: id }));
       this.saved.delete(id);
     }
     for (const update of plan.updates) {
-      if (this.externalConflict) throw new Error('剧本内容已改变，自动保存已停止。');
+      this.assertWritable();
       const written = await this.track(
         api.updateScriptBlock({ projectId, blockId: update.id, ...update.fields }),
       );
       this.saved.set(written.id, savedOf(written));
     }
     for (const add of plan.adds) {
-      if (this.externalConflict) throw new Error('剧本内容已改变，自动保存已停止。');
+      this.assertWritable();
       const written = await this.track(
         api.addScriptBlock({
           projectId,
@@ -233,7 +240,7 @@ export class SheetSync {
       const copy = snapshot.find((block) => block.uid === add.uid);
       if (copy) copy.id = written.id;
     }
-    if (this.externalConflict) return;
+    this.assertWritable();
     const ids = snapshot.map((block) => block.id);
     const inOrder = ids.every(
       (id, position) => id !== null && this.saved.get(id)?.index === position,
@@ -242,7 +249,7 @@ export class SheetSync {
       const reordered = await this.track(
         api.reorderScriptBlocks({ projectId, documentId, orderedBlockIds: ids }),
       );
-      if (this.externalConflict) return;
+      this.assertWritable();
       for (const block of reordered.blocks) this.saved.set(block.id, savedOf(block));
     }
   }

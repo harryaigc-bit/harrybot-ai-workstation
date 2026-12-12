@@ -8,20 +8,21 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import type { PortfolioLoadView, PromptWorkspaceDraft } from '@hairuibo/ipc-contracts';
+import type { PromptWorkspaceDraft } from '@hairuibo/ipc-contracts';
 import { resolvePromptOutputLanguages } from '@hairuibo/prompt-domain';
 import type { ModuleProviderProps } from '../shell/shell-types';
+import { createUnsavedSource } from '../shell/exit-coordinator';
+import { registerLeaveGuard } from '../shell/leave-guards';
 import type { RoleMemory } from './materials';
 import { PromptWorkspaceStore } from './promptWorkspaceStore';
 import type { PromptUiState } from './promptWorkspaceStore';
 import { draftFor, emptySlice, readMemory, sliceOf, writeMemory } from './platform-memory';
 import type { PlatformMemory, PlatformSlice } from './platform-memory';
-import {
-  platformOf,
-} from './prompt-model';
+import { platformOf } from './prompt-model';
 import type { PromptPlatform } from './prompt-model';
 import {
   PORTFOLIO_PROMPT_IMPORTED_EVENT,
+  loadPromptPortfolio,
   PROMPT_WORKSPACE_EXTERNAL_EVENT,
   type PortfolioPromptImportedDetail,
 } from './prompt-handoff';
@@ -114,6 +115,27 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
   const memory = useRef<PlatformMemory>({});
   const loadedFor = useRef<string | null>(null);
   useEffect(() => {
+    const unsaved = createUnsavedSource();
+    const sync = (): void => {
+      const { dirty, project } = store.getState();
+      unsaved.setDirty(dirty && !project?.readOnly);
+    };
+    const unsubscribe = store.subscribe(sync);
+    sync();
+    const unregister = registerLeaveGuard(async () => {
+      const current = store.getState();
+      if (!current.dirty || current.project?.readOnly) return true;
+      if (!current.busy) await store.autosave();
+      if (!store.getState().dirty) return true;
+      return window.confirm('提示词工作区还有未保存的修改。确定放弃这些修改并退出吗？');
+    });
+    return () => {
+      unregister();
+      unsubscribe();
+      unsaved.release();
+    };
+  }, [store]);
+  useEffect(() => {
     const prepare = (event: Event): void => {
       const detail = (
         event as CustomEvent<{ module: string; waitUntil(promise: Promise<void>): void }>
@@ -133,8 +155,10 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
     };
     window.addEventListener(PROMPT_WORKSPACE_EXTERNAL_EVENT, onExternalPrompt);
     const unsubscribe = window.hairuiboAgent?.onCreativeChanged?.((change) => {
-      if (change.projectId === projectId &&
-          (change.module === 'promptWorkspace' || change.modules?.includes('promptWorkspace')))
+      if (
+        change.projectId === projectId &&
+        (change.module === 'promptWorkspace' || change.modules?.includes('promptWorkspace'))
+      )
         void store.refreshExternal().catch(() => undefined);
     });
     return () => {
@@ -160,6 +184,8 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
   const runningRef = useRef(false);
   const pauseAfterCurrentRef = useRef(false);
   const stopImmediateRef = useRef(false);
+  const stopped = (): boolean => stopImmediateRef.current;
+  const pauseRequested = (): boolean => pauseAfterCurrentRef.current;
   const continueOnErrorRef = useRef(true);
   const runTokenRef = useRef(0);
   const activeScriptSceneMetaRef = useRef<ActiveScriptSceneMeta | null>(null);
@@ -198,7 +224,8 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
     setActiveTaskId(null);
     setPauseAfterCurrent(false);
     loadedScopeRef.current = nextScope;
-    const restored = projectId && storyId ? readStoredScriptTasks(projectId, storyId, platform) : [];
+    const restored =
+      projectId && storyId ? readStoredScriptTasks(projectId, storyId, platform) : [];
     tasksRef.current = restored;
     setTasks(restored);
   }, [projectId, storyId, platform]);
@@ -210,15 +237,19 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
   }, [sessionId]);
   useEffect(() => {
     const onImported = (event: Event): void => {
-      const detail = (event as CustomEvent<PortfolioPromptImportedDetail>).detail;
+      const detail = (event as CustomEvent<PortfolioPromptImportedDetail | null>).detail;
       if (!detail) return;
       const scope = scopeRef.current;
-      if (!scope.projectId || detail.projectId !== scope.projectId || detail.workId !== scope.storyId) {
+      if (
+        !scope.projectId ||
+        detail.projectId !== scope.projectId ||
+        detail.workId !== scope.storyId
+      ) {
         return;
       }
       const now = Date.now();
       const recentDup = tasksRef.current.some((item) => {
-        if (item.status !== 'done' || !item.finishedAt) return false;
+        if (item.status !== 'done' || !item.importedToPortfolio || !item.finishedAt) return false;
         const elapsed = now - new Date(item.finishedAt).getTime();
         if (!Number.isFinite(elapsed) || elapsed > 3000) return false;
         return (
@@ -281,18 +312,23 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
     },
     [store],
   );
+  // Switching platforms must not cancel a portfolio handoff awaiting the new story.
+  const currentPane = useRef({ roles, tab });
+  currentPane.current = { roles, tab };
   const switchPlatform = useCallback(
     (next: PromptPlatform): void => {
       const draft = store.getState().draft;
       if (!draft || next === platformOf(draft)) return;
-      memory.current = { ...memory.current, [platform]: sliceOf(draft, roles, tab) };
+      const { roles, tab } = currentPane.current;
+      memory.current = { ...memory.current, [platformOf(draft)]: sliceOf(draft, roles, tab) };
       const slice = memory.current[next] ?? emptySlice(draft.configuration.generationMode);
       writeMemory(projectId, memory.current);
       store.setDraft(draftFor(draft, next, slice));
+      if (draft.selection.storyId !== slice.selection.storyId) void store.refreshSources();
       setRoles(slice.roles);
       setTabState(slice.tab);
     },
-    [store, platform, roles, tab, projectId],
+    [store, projectId],
   );
   const enqueue = useCallback(
     (
@@ -377,9 +413,7 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
   }, [enqueue]);
   const removeTask = useCallback(
     (taskId: string): void => {
-      updateTasks((prev) =>
-        prev.filter((item) => item.id !== taskId || item.status === 'running'),
-      );
+      updateTasks((prev) => prev.filter((item) => item.id !== taskId || item.status === 'running'));
     },
     [updateTasks],
   );
@@ -464,11 +498,13 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
     setQueueRunning(true);
     setPauseAfterCurrent(false);
     try {
-      while (runTokenRef.current === token && !stopImmediateRef.current) {
+      while (runTokenRef.current === token && !stopped()) {
         const nextTask = tasksRef.current.find((item) => item.status === 'pending');
         if (!nextTask) break;
         const currentState = store.getState();
-        const baseDraft = currentState.draft;
+        // Per-task controls (e.g. a single segment disables smart segmentation)
+        // must not become the defaults for the next scene in this queue.
+        const baseDraft = initialState.draft;
         const proj = currentState.project;
         if (!baseDraft || !proj || proj.readOnly) {
           updateTasks((prev) =>
@@ -485,18 +521,15 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
           );
           break;
         }
-        let portfolio: PortfolioLoadView | null = null;
-        if (typeof window.hairuiboAPI.portfolio?.LOAD === 'function') {
-          portfolio = await window.hairuiboAPI.portfolio
-            .LOAD({
-              projectId: proj.projectId,
-              sessionId: proj.sessionId,
-              revision: 0,
-              requestId: crypto.randomUUID(),
-            })
-            .catch(() => null);
-        }
-        if (runTokenRef.current !== token || stopImmediateRef.current) break;
+        const portfolio = await loadPromptPortfolio(
+          window.hairuiboAPI.portfolio,
+          proj.projectId,
+          proj.sessionId,
+        );
+        if (runTokenRef.current !== token || stopped()) break;
+        // The user can still remove or reorder pending tasks while LOAD is in flight.
+        if (tasksRef.current.find((task) => task.status === 'pending')?.id !== nextTask.id)
+          continue;
         const taskDraft = buildDraftForScriptTask(baseDraft, nextTask, {
           platform: lockedPlatform,
           models: currentState.models,
@@ -510,8 +543,8 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
             : undefined;
         const taskHasTimeline = Boolean(
           nextTask.portfolioSegmentId ||
-            (nextTask.portfolioSegmentIds && nextTask.portfolioSegmentIds.length > 0) ||
-            summarizeScenePortfolioStatus(resolvedUnitId, portfolio).totalSegments > 0,
+          (nextTask.portfolioSegmentIds && nextTask.portfolioSegmentIds.length > 0) ||
+          summarizeScenePortfolioStatus(resolvedUnitId, portfolio).totalSegments > 0,
         );
         const blocked = promptGenerationBlockedReason(currentState, taskDraft, {
           scriptSceneHasTimeline: taskHasTimeline,
@@ -553,15 +586,16 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
           ),
         );
         store.setDraft(taskDraft);
+        let importedToPortfolio = false;
         try {
-          await store.generate(false);
+          ({ importedToPortfolio } = await store.generate(false));
         } catch {
           /* Failure state and message are recorded in store.getState(). */
         }
         if (runTokenRef.current !== token) break;
         const after = store.getState();
         const finishedAt = new Date().toISOString();
-        if (stopImmediateRef.current || after.callLog.status === 'cancelled') {
+        if (stopped() || after.callLog.status === 'cancelled') {
           updateTasks((prev) =>
             prev.map((item) =>
               item.id === nextTask.id ? { ...item, status: 'cancelled', finishedAt } : item,
@@ -592,7 +626,7 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
                     ...item,
                     status: 'done',
                     finishedAt,
-                    importedToPortfolio: true,
+                    importedToPortfolio,
                     ...(typeof segCount === 'number' && segCount > 0
                       ? { generatedSegmentCount: segCount }
                       : {}),
@@ -602,7 +636,7 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
           );
           window.dispatchEvent(new Event(PROMPT_WORKSPACE_EXTERNAL_EVENT));
         }
-        if (pauseAfterCurrentRef.current) break;
+        if (pauseRequested()) break;
       }
     } finally {
       if (runTokenRef.current === token) {
@@ -632,11 +666,11 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
     const latestDraft = store.getState().draft;
     const shouldTrackSingle = Boolean(
       latestDraft &&
-        latestDraft.input.kind === 'SCRIPT' &&
-        latestDraft.selection.storyId &&
-        latestDraft.controls.autoImportPortfolio !== false &&
-        !runningRef.current &&
-        projectId,
+      latestDraft.input.kind === 'SCRIPT' &&
+      latestDraft.selection.storyId &&
+      latestDraft.controls.autoImportPortfolio !== false &&
+      !runningRef.current &&
+      projectId,
     );
     if (!shouldTrackSingle || !latestDraft || latestDraft.input.kind !== 'SCRIPT') {
       await store.generate();
@@ -713,8 +747,9 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
     stopImmediateRef.current = false;
     setActiveTaskId(trackedId);
     updateTasks((prev) => [...prev, trackedTask]);
+    let importedToPortfolio = false;
     try {
-      await store.generate(false);
+      ({ importedToPortfolio } = await store.generate(false));
     } finally {
       const after = store.getState();
       const finishedAt = new Date().toISOString();
@@ -744,7 +779,7 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
               ...item,
               status: 'done',
               finishedAt,
-              importedToPortfolio: true,
+              importedToPortfolio,
               ...(typeof segCount === 'number' && segCount > 0
                 ? { generatedSegmentCount: segCount }
                 : {}),
@@ -754,7 +789,7 @@ export function PromptProvider({ project, children }: ModuleProviderProps): Reac
         window.dispatchEvent(new Event(PROMPT_WORKSPACE_EXTERNAL_EVENT));
         if (
           after.callLog.status !== 'cancelled' &&
-          !stopImmediateRef.current &&
+          !stopped() &&
           !runningRef.current &&
           tasksRef.current.some((item) => item.status === 'pending')
         ) {

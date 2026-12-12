@@ -24,6 +24,7 @@ import { createCreativeAutoInference } from './creative-auto-drivers';
 import { getReferenceLibraryHost } from '../ipc/reference-library-handlers';
 export { agentHosts } from './server';
 import { startLocalAgent } from './local-pipe';
+import { clearDoubao, currentDoubao, prepareDoubao } from './doubao-plugin';
 import {
   AGENT_CHANNEL,
   AGENT_SETTINGS_CHANGED,
@@ -447,6 +448,7 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
   ];
   const status = (): AgentStatus => ({
     ...settings.view(),
+    doubaoClientId: currentDoubao(app.getPath('userData'))?.id,
     nanoRefine: { available: isNanoCliAvailable(), ...settings.nanoRefine() },
     voiceprintEngine: getVoiceprintEngineStatus(voiceprintTtsRoot()),
     voiceEngine: settings.voiceEngineView(),
@@ -730,6 +732,18 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
             geminiStartupError = undefined;
             return publishSettings('geminiMcp');
           } finally { changing = false; }
+        case 'doubao': {
+          agentProject(command.projectId);
+          if (changing) throw new AgentError('AGENT_BUSY', '正在切换授权，请稍候。');
+          changing = true;
+          try {
+            const archive = await prepareDoubao(settings, app.getPath('userData'), command.projectId, command.mode);
+            shell.showItemInFolder(archive);
+            return status();
+          } finally {
+            changing = false;
+          }
+        }
         case 'issue':
           agentProject(command.projectId);
           return {
@@ -739,6 +753,7 @@ export async function registerAgentEntry(): Promise<() => Promise<void>> {
         case 'revoke':
           settings.revoke(command.id);
           for (const [controller, meta] of active) if (meta.owner === command.id) controller.abort();
+          await clearDoubao(app.getPath('userData'), command.id).catch(() => undefined);
           return status();
         case 'image': {
           settings.saveImage({

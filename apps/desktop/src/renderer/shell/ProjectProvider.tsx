@@ -42,6 +42,12 @@ export function ProjectProvider({
   readonly children: ReactNode;
 }): React.ReactElement {
   const [project, setProject] = useState<ShellProject | null>(null);
+  useEffect(() => {
+    if (!project || project.readOnly) return;
+    void window.hairuiboTeam
+      ?.resume({ projectId: project.projectId, sessionId: project.sessionId })
+      .catch(() => undefined);
+  }, [project]);
   const [isReady, setIsReady] = useState(false);
   const [recovery, setRecovery] = useState<Recovery | null>(null);
   const { toast } = useFeedback();

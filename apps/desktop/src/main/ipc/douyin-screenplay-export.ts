@@ -131,7 +131,9 @@ export function renderDouyinSubmission(
         }
         continue;
       }
-      if (block.type === 'NOTE' || block.type === 'SHOT' || block.type === 'TRANSITION' ||
+      // A short-drama shot tag can share a line with the actual performance.
+      const taggedAction = /^[〖【](?:特写|空镜|主观)[〗】]\s*△/u.test(line);
+      if (block.type === 'NOTE' || (block.type === 'SHOT' && !taggedAction) || block.type === 'TRANSITION' ||
           productionLabel.test(line.replace(/^△\s*/u, ''))) continue;
       const content = line
         .replace(/【([^】]+)】/gu, '〖$1〗')

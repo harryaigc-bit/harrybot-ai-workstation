@@ -789,10 +789,13 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
               {channel === 'mcp' && (
                 <div className="wf-channel-panel" data-od-id="wf-channel-mcp">
                   <div className="wf-mcp-intro">
-                    <strong>什么是 MCP？</strong>
+                    <strong>连接外部 AI</strong>
                     <span>
-                      外部 AI 可通过 MCP 在你打开工作站时安全地读写当前项目。Gemini 桌面端走下方 HTTPS 远程授权；本机命令行工具（Codex、反重力 agy、Claude Code、Qwen Code、Cursor）可签发项目钥匙接入。若只用内置对话窗口，这里无需配置。
+                      为当前项目设置访问权限。
                     </span>
+                    {api?.doubao && <button type="button" className="btn btn-primary sm" onClick={() => navigate('settings', 's-agent-mcp')}>
+                      豆包电脑版
+                    </button>}
                   </div>
                   {api?.startGeminiMcp && (
                     <GeminiMcpSettingsCard
@@ -1049,7 +1052,7 @@ export function WorkflowAssistantSettingsView(): React.ReactElement {
                       <span className="set-disclosure-chev" aria-hidden="true">
                         <Icon name="chevR" size={14} />
                       </span>
-                      <span>高级：局域网 / Tailscale 远程访问（本机使用无需开启）</span>
+                      <span>高级 · 远程访问</span>
                     </summary>
                     <fieldset
                       className="agent-fields hrb-agent-section"

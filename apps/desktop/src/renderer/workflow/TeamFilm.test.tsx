@@ -46,6 +46,7 @@ afterEach(() => {
 it('lets members submit their own task and clears team details on work changes', async () => {
   const run = vi.fn().mockResolvedValue({});
   vi.stubGlobal('hairuiboTeam', {
+    lobby: async () => ({ rooms: [] }),
     read: vi.fn(async (r) => (r.workId === 'movie' ? view : null)),
     run,
   });
@@ -166,4 +167,64 @@ it('creates a task for an existing shot with a member and a reference file', asy
       }),
     ),
   );
+});
+it('lists films for a new project and creates a local link only after a join request', async () => {
+  const createWork = vi.fn().mockResolvedValue({ storyId: 'created' });
+  const run = vi.fn().mockResolvedValue({});
+  const lobby = vi.fn().mockResolvedValue({ rooms: [{ id: 'room', title: '海风', name: '阿青' }] });
+  const onLinked = vi.fn();
+  vi.stubGlobal('hairuiboAPI', { createWork });
+  vi.stubGlobal('hairuiboTeam', { run, lobby });
+  render(<TeamFilm {...props} request={{ ...request, workId: '' }} onLinked={onLinked} />);
+  fireEvent.change(await screen.findByLabelText('你的署名'), { target: { value: '小夏' } });
+  expect(lobby).toHaveBeenCalledWith({ projectId: 'proj', sessionId: 'session' });
+  expect(createWork).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText('申请加入'));
+  await waitFor(() => expect(onLinked).toHaveBeenCalledWith('created'));
+  expect(run).toHaveBeenCalledWith({
+    ...request,
+    workId: 'created',
+    command: { kind: 'join', boardId: 'room', name: '小夏' },
+  });
+});
+it('joins the discovered movie without asking for a directory', async () => {
+  const run = vi.fn().mockResolvedValue({});
+  vi.stubGlobal('hairuiboTeam', {
+    read: async () => null,
+    lobby: async () => ({ rooms: [{ id: 'room1', title: '海风', name: '阿青' }] }),
+    run,
+  });
+  render(<TeamFilm {...props} />);
+  fireEvent.change(await screen.findByLabelText('你的署名'), { target: { value: '小夏' } });
+  fireEvent.click(screen.getByText('申请加入'));
+  await waitFor(() =>
+    expect(run).toHaveBeenCalledWith({
+      ...request,
+      command: { kind: 'join', boardId: 'room1', name: '小夏' },
+    }),
+  );
+});
+it('shows remote scenes, editing locks and the member history in the team view', async () => {
+  const board = {
+    ...view.board,
+    members: [view.board.members[0], { ...view.board.members[1], full: true }],
+  };
+  const film = {
+    scenes: [{ id: 'remote', title: '海边', script: 'saved', segments: [] }],
+    history: [],
+    assets: [],
+    people: [],
+    materials: [],
+    entries: [{ key: 'a', text: '旧内容', group: '故事', label: '简介', version: 'v' }],
+    locks: [{ key: 'a', actor: 'dir' }],
+  };
+  vi.stubGlobal('hairuiboTeam', { read: async () => ({ ...view, board, film }) });
+  render(<TeamFilm {...props} />);
+  await screen.findByText(/海边/);
+  fireEvent.click(screen.getByText('已有创作'));
+  expect(screen.getByText('主创甲 编辑中').hasAttribute('disabled')).toBe(true);
+  fireEvent.click(screen.getByText('提交记录'));
+  expect(screen.getByText(/我的提交/)).toBeTruthy();
+  fireEvent.click(screen.getByText('新建任务'));
+  expect(screen.getByRole('option', { name: /海边/ })).toBeTruthy();
 });

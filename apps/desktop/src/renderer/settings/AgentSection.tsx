@@ -11,6 +11,7 @@ import {
   type OpenSourceVoiceEngineKind,
   type PreferredVoiceEngineMode,
 } from '../../shared/agent';
+import { doubaoSkill } from '../../shared/doubao';
 import type { CodexView } from '../../shared/codex';
 import { ApiManager } from '../api-settings/ApiManager';
 import { Icon } from '../shell/Icon';
@@ -98,6 +99,8 @@ export function AgentSection({
   const [nanoMode, setNanoMode] = useState<NanoRefineMode>('sheet_and_closeup');
   const [name, setName] = useState('');
   const projectId = status?.projectId;
+  const [doubaoWrite, setDoubaoWrite] = useState(false);
+  const paired = status?.clients.find((c) => c.id === status.doubaoClientId);
   const [mcpPreset, setMcpPreset] = useState<McpPreset>('full');
   const [mcpCopyTarget, setMcpCopyTarget] = useState<McpCopyTarget>('codex');
   const [tools, setTools] = useState<AgentTool[]>([...AGENT_TOOLS]);
@@ -483,6 +486,46 @@ export function AgentSection({
         {showMcp && (
           <div className="wf-channel-panel" style={{ marginBottom: 18 }}>
             <div className="wf-cli-grid wf-uniform-grid">
+              {api?.doubao && (
+                <section className="wf-cli-card" data-od-id="mcp-doubao">
+                  <div className="wf-cli-card-head">
+                    <h3>豆包电脑版</h3>
+                    <span className={`wf-cli-badge ${paired?.projectId === projectId && paired ? 'on' : 'off'}`}>
+                      {paired ? (paired.projectId === projectId ? paired.name : '已授权其他项目') : '待授权'}
+                    </span>
+                  </div>
+                  <p className="wf-cli-caps">
+                    将插件导入豆包，选择「本地电脑」。豆包可能将工具结果发往云端。
+                  </p>
+                  <label className="wf-mcp-tool-check">
+                    <input type="checkbox" checked={doubaoWrite} onChange={(e) => setDoubaoWrite(e.target.checked)} />
+                    允许修改当前项目并调用生成服务
+                  </label>
+                  <small>{paired && '重新授权会替换原授权。'}同一 Windows 账户下的程序可使用此授权。</small>
+                  <div className="wf-cli-actions">
+                    <button className="btn btn-primary sm" disabled={!projectId || anyBusy}
+                      onClick={() => projectId && void run(() => api.doubao!(projectId, doubaoWrite ? 'full' : 'readonly'),
+                        '工作站本机 MCP 自检通过。请在豆包中导入选中的 ZIP，保持本项目打开。')}>
+                      {projectId ? (doubaoWrite ? '授权创作并生成插件' : '只读授权并生成插件') : '请先打开项目'}
+                    </button>
+                    {paired && paired.projectId === projectId && (
+                      <button className="btn btn-secondary sm" disabled={anyBusy}
+                        onClick={() => projectId && void run(() => api.doubao!(projectId, 'test'), '本机 MCP 自检通过，已定位插件包。')}>
+                        自检并定位插件
+                      </button>
+                    )}
+                    {paired && paired.projectId === projectId && (
+                      <button className="btn btn-secondary sm" disabled={anyBusy}
+                        title="如果豆包支持本机命令但没有插件导入入口，请将说明粘贴到本地电脑任务"
+                        onClick={() => void copyText('请按以下说明，在本地电脑读取 Harrybot 项目并概述影片进度。此次只读。\n' + doubaoSkill.slice(doubaoSkill.indexOf('# Harrybot')), '豆包本机调用说明')}>
+                        复制调用说明
+                      </button>
+                    )}
+                    {paired && <button className="linkbtn" disabled={anyBusy}
+                      onClick={() => void run(() => api.revoke(paired.id), '豆包授权已撤销。')}>撤销豆包授权</button>}
+                  </div>
+                </section>
+              )}
               {api?.startGeminiMcp ? (
                 <GeminiMcpSettingsCard
                   compact
@@ -686,7 +729,7 @@ export function AgentSection({
                       <span className="wf-cli-dot" data-provider="qwen" aria-hidden="true" />
                       <h3>局域网 / Tailscale HTTP 服务</h3>
                     </div>
-                    <small>高级 · 仅跨设备远程直连时开启，本机无需启动</small>
+                    <small>仅用于跨设备连接</small>
                   </div>
                   <span className={`wf-cli-badge ${status?.address ? 'on' : 'off'}`}>
                     {status?.address ? '运行中' : '未启动'}

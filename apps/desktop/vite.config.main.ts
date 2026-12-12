@@ -23,6 +23,7 @@ export default defineConfig({
         index: resolve(__dirname, 'src/main/index.ts'),
         'gemini-creative-worker': resolve(__dirname, 'src/main/agent/gemini-creative-worker.ts'),
         'agent-stdio': resolve(__dirname, 'src/main/agent/stdio.ts'),
+        'doubao-cli': resolve(__dirname, 'src/main/agent/doubao-cli.ts'),
         'world-map-v2-worker': resolve(
           __dirname,
           'src/main/world-map-v2-host/portability-worker.ts',

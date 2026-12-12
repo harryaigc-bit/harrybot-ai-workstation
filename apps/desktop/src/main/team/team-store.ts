@@ -27,12 +27,18 @@ const extensions = new Set(
     ' ',
   ),
 );
-function checkName(name: string): void {
-  if (!extensions.has(extname(name).slice(1).toLowerCase()) || /[\\/:*?"<>|\p{Cc}]/u.test(name))
+export function checkName(name: string): void {
+  if (
+    name.length > 255 ||
+    /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³]) *(?:\.|$)/iu.test(name) ||
+    /[\u202a-\u202e\u2066-\u2069]/u.test(name) ||
+    !extensions.has(extname(name).slice(1).toLowerCase()) ||
+    /[\\/:*?"<>|\p{Cc}]/u.test(name)
+  )
     throw new Error('不支持此文件名或格式，请改名或打包为 ZIP。');
 }
 
-async function streamFile(
+export async function streamFile(
   source: string,
   dest: string,
 ): Promise<Pick<TeamFile, 'size' | 'sha256'>> {
@@ -53,7 +59,7 @@ async function streamFile(
   }
 }
 
-async function revisionDir(root: string, revision: number): Promise<string> {
+export async function revisionDir(root: string, revision: number): Promise<string> {
   const dir = join(root, String(revision));
   if (!(await lstat(dir)).isDirectory()) throw new Error('共享目录版本无效。');
   return dir;
@@ -132,9 +138,36 @@ export async function createBoard(
   }
 }
 
-function apply(board: TeamBoard, actor: string, action: TeamAction, file?: TeamFile): void {
-  const director = actor === board.director;
-  const member = (id: string): boolean => board.members.some((m) => m.id === id);
+type Access = { type: 'access'; actor: string; name: string; allow: boolean };
+function apply(
+  board: TeamBoard,
+  actor: string,
+  action: TeamAction | Access,
+  file?: TeamFile,
+): void {
+  if (action.type === 'access') {
+    if (actor !== board.director || action.actor === actor) throw new Error('仅主创可管理成员。');
+    const existing = board.members.find((m) => m.id === action.actor);
+    if (
+      action.allow &&
+      board.members.some((m) => m.id !== action.actor && !m.revoked && m.name === action.name)
+    )
+      throw new Error('署名已被使用，请让成员更换署名。');
+    if (existing) {
+      existing.revoked = !action.allow;
+      existing.full = action.allow;
+    } else
+      board.members.push({
+        id: action.actor,
+        name: action.name,
+        full: action.allow,
+        revoked: !action.allow,
+      });
+    return;
+  }
+  const director =
+    actor === board.director || board.members.some((m) => m.id === actor && m.full && !m.revoked);
+  const member = (id: string): boolean => board.members.some((m) => m.id === id && !m.revoked);
   if (action.type === 'join') {
     if (member(actor)) return;
     if (board.members.some((m) => m.name === action.name))
@@ -146,6 +179,29 @@ function apply(board: TeamBoard, actor: string, action: TeamAction, file?: TeamF
   if (['assign', 'reassign', 'review'].includes(action.type) && !director)
     throw new Error('仅主创可以派工和审核。');
   if ('owner' in action && !member(action.owner)) throw new Error('负责人不在本团队。');
+  if (
+    action.type === 'assign' ||
+    action.type === 'start' ||
+    action.type === 'submit' ||
+    action.type === 'reassign'
+  ) {
+    const target =
+      action.type === 'assign' ? action : board.tasks.find((t) => t.id === action.taskId);
+    if (
+      target &&
+      target.sceneId &&
+      board.tasks.some(
+        (t) =>
+          t !== target &&
+          t.stage === target.stage &&
+          t.sceneId === target.sceneId &&
+          (!t.shotId || !target.shotId || t.shotId === target.shotId) &&
+          t.owner !== (action.type === 'reassign' ? action.owner : target.owner) &&
+          t.status !== 'accepted',
+      )
+    )
+      throw new Error('这项分工已被其他成员锁定，可由主创改派。');
+  }
   if (action.type === 'assign') {
     if (action.stage === '场次成片' && (!action.sceneId || action.shotId))
       throw new Error('场次成片请选择具体场次。');
@@ -201,10 +257,10 @@ export async function updateBoard(
   root: string,
   boardId: string,
   actor: string,
-  input: TeamAction,
+  input: TeamAction | Access,
   source?: string,
 ): Promise<TeamBoard> {
-  const action = actionSchema.parse(input);
+  const action = input.type === 'access' ? input : actionSchema.parse(input);
   const tmp = await mkdtemp(join(root, '.sending-'));
   try {
     let file: TeamFile | undefined;

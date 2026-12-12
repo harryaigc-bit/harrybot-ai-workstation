@@ -1,3 +1,16 @@
+import type { PortfolioApi, PortfolioLoadView } from '@hairuibo/ipc-contracts';
+
+export async function loadPromptPortfolio(
+  portfolio: PortfolioApi | undefined,
+  projectId: string,
+  sessionId: string,
+): Promise<PortfolioLoadView | null> {
+  if (typeof portfolio?.LOAD !== 'function') return null;
+  return portfolio
+    .LOAD({ projectId, sessionId, revision: 0, requestId: crypto.randomUUID() })
+    .catch(() => null);
+}
+
 export interface PromptTargetHandoff {
   readonly projectId: string;
   readonly workId: string;
@@ -49,5 +62,7 @@ export function consumePortfolioTargetHandoff(projectId: string): PortfolioTarge
 }
 export function emitPortfolioPromptImported(detail: PortfolioPromptImportedDetail): void {
   if (typeof window === 'undefined') return;
-  window.dispatchEvent(new CustomEvent<PortfolioPromptImportedDetail>(PORTFOLIO_PROMPT_IMPORTED_EVENT, { detail }));
+  window.dispatchEvent(
+    new CustomEvent<PortfolioPromptImportedDetail>(PORTFOLIO_PROMPT_IMPORTED_EVENT, { detail }),
+  );
 }

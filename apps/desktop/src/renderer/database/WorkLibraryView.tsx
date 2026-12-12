@@ -1165,10 +1165,15 @@ export function WorkEntryPage(): React.ReactElement {
         setError(null);
       })
       .catch((reason: unknown) => current && setError(describeIpcError(reason)));
-    const offAssets = window.hairuiboAgent?.onAssetsChanged?.(() => {
-      if (visual) reloadEntryImages();
-      if (isSound) reloadEntryAudio();
-    });
+    return () => {
+      current = false;
+    };
+  }, [projectId, entryId]);
+  // Media reload callbacks change when the entry name arrives. Never restart the
+  // entry request on that change. The media hooks already watch onAssetsChanged.
+  useEffect(() => {
+    if (projectId === null || entryId === null) return;
+    let current = true;
     const offCreative = window.hairuiboAgent?.onCreativeChanged?.((change) => {
       if (
         change.projectId === projectId &&
@@ -1180,8 +1185,8 @@ export function WorkEntryPage(): React.ReactElement {
           'refineProductionImage',
         ].includes(change.action)
       ) {
-        if (visual) reloadEntryImages();
-        if (isSound) reloadEntryAudio();
+        if (visual) void reloadEntryImages();
+        if (isSound) void reloadEntryAudio();
         if (confirmed.current === null || latest.current === confirmed.current) {
           void window.hairuiboAPI.getWorkEntry({ projectId, entryId }).then((answer) => {
             if (!current) return;
@@ -1200,7 +1205,6 @@ export function WorkEntryPage(): React.ReactElement {
     });
     return () => {
       current = false;
-      offAssets?.();
       offCreative?.();
     };
   }, [projectId, entryId, visual, isSound, reloadEntryImages, reloadEntryAudio]);

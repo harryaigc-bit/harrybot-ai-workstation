@@ -40,12 +40,15 @@ export const boardSchema = z.object({
   projectId: ref,
   workId: ref,
   title: ref,
-  members: z.array(z.object({ id, name })),
+  members: z.array(
+    z.object({ id, name, full: z.boolean().optional(), revoked: z.boolean().optional() }),
+  ),
   tasks: z.array(
     assignment.extend({
       id,
       revision,
       referenceFile: file.optional(),
+      currentFile: file.optional(),
       status: z.enum(['assigned', 'working', 'review', 'returned', 'accepted']),
       versions: z.array(
         z.object({
@@ -66,17 +69,81 @@ export type TeamBoard = z.infer<typeof boardSchema>;
 export type TeamTask = TeamBoard['tasks'][number];
 export type TeamFile = z.infer<typeof file>;
 export type TeamAction = z.infer<typeof actionSchema>;
+export const filmSnapshotSchema = z.object({
+  scenes: z.array(
+    z.object({
+      id: ref,
+      title: z.string(),
+      script: z.string(),
+      segments: z.array(
+        z.object({
+          id: ref,
+          order: z.number(),
+          prompt: z.string(),
+          durationSeconds: z.number(),
+          setups: z.array(
+            z.object({ shotId: ref, order: z.number(), label: z.string(), ready: z.boolean() }),
+          ),
+        }),
+      ),
+    }),
+  ),
+  people: z.array(z.string()),
+  materials: z.array(z.string()),
+  entries: z.array(
+    z.object({
+      key: ref,
+      group: z.string(),
+      label: z.string(),
+      text: z.string(),
+      version: z.string(),
+    }),
+  ),
+  assets: z.array(
+    z.object({ id: ref, name: ref, size: revision, sha256: z.string().regex(/^[a-f0-9]{64}$/) }),
+  ),
+  history: z.array(
+    z.object({
+      author: id,
+      time: revision,
+      label: z.string(),
+      before: z.string(),
+      after: z.string(),
+    }),
+  ),
+  locks: z.array(z.object({ key: ref, actor: id })),
+});
+export type FilmSnapshot = z.infer<typeof filmSnapshotSchema>;
+export interface TeamLobby {
+  rooms: { id: string; title: string; name: string }[];
+  waiting?: string;
+}
 export interface TeamView {
   board: TeamBoard;
   actor: string;
-  folder: string;
+  folder?: string;
   received: number[];
   missing: string[];
   total: number;
+  film?: FilmSnapshot;
+  online?: boolean;
+  offlineReason?: string;
+  pending?: { id: string; name: string; address: string }[];
 }
 export const teamCommandSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('create'), name }),
-  z.object({ kind: z.literal('join'), name }),
+  z.object({ kind: z.literal('join'), name, boardId: id }),
+  z.object({ kind: z.literal('access'), boardId: id, actor: id, allow: z.boolean() }),
+  z.object({ kind: z.literal('share'), boardId: id, enabled: z.boolean() }),
+  z.object({ kind: z.literal('lock'), boardId: id, key: ref, release: z.boolean().optional() }),
+  z.object({
+    kind: z.literal('write'),
+    boardId: id,
+    key: ref,
+    version: ref,
+    text: z.string().max(24000),
+  }),
+  z.object({ kind: z.literal('asset'), boardId: id, assetId: ref }),
   z.object({ kind: z.literal('disconnect') }),
   z.object({ kind: z.literal('edit'), boardId: id, action: actionSchema }),
   z.object({ kind: z.literal('save'), boardId: id, revision }),
@@ -90,6 +157,8 @@ export interface TeamRequest {
   workId: string;
 }
 export interface TeamApi {
+  lobby(input: Omit<TeamRequest, 'workId'> & { workId?: string }): Promise<TeamLobby>;
+  resume(input: Omit<TeamRequest, 'workId'>): Promise<void>;
   read(input: TeamRequest): Promise<TeamView | null>;
   run(
     input: TeamRequest & { command: TeamCommand },

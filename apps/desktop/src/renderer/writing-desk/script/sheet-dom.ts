@@ -1,4 +1,5 @@
 import { isBlockKind } from './script-kinds';
+import { isShotDirection } from '../../../shared/screenplay-shot';
 import type { Position, Selection } from './sheet-ops';
 import type { AuxItem } from './sheet-layout';
 import { newBlock } from './sheet-model';
@@ -37,19 +38,25 @@ export function readSheet(sheet: HTMLElement, previous: readonly SheetBlock[]): 
   for (const child of Array.from(sheet.children)) {
     if (!isBlockElement(child)) continue;
     const kindText = child.dataset['t'];
-    const kind = isBlockKind(kindText) ? kindText : 'action';
+    let kind = isBlockKind(kindText) ? kindText : 'action';
     const uid = child.dataset['uid'];
     const before = uid && !seen.has(uid) ? known.get(uid) : undefined;
+    const text = textOf(child);
+    if (kind === 'action' && text !== before?.text && isShotDirection(text, true) &&
+        !isShotDirection(before?.text ?? '', true)) {
+      kind = 'shot';
+      child.dataset['t'] = kind;
+    }
     if (before) {
       seen.add(before.uid);
       result.push({
         ...before,
         kind,
-        text: textOf(child),
+        text,
         sceneId: kind === 'heading' ? (child.dataset['sceneId'] ?? null) : null,
       });
     } else {
-      const created = newBlock(kind, textOf(child));
+      const created = newBlock(kind, text);
       result.push(created);
     }
   }

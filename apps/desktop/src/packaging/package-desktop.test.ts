@@ -200,6 +200,7 @@ function fakePackage(options: { addonAbi?: number; platform?: string } = {}): st
   put(out, 'resources/app/LICENSE', 'MIT License');
   put(out, 'resources/app/dist/main/index.cjs');
   put(out, 'resources/app/dist/main/agent-stdio.cjs');
+  put(out, 'resources/app/dist/main/doubao-cli.cjs');
   put(out, 'resources/app/dist/main/world-map-v2-worker.cjs');
   put(out, 'resources/app/dist/preload/index.cjs');
   put(out, 'resources/app/dist/renderer/index.html');
@@ -340,6 +341,13 @@ describe('tree and layout verification', () => {
     expect(
       packaging.checkPackagedLayout(fakePackage(), { platform: 'win32', nodeAbi: '137' }),
     ).toEqual([]);
+  });
+  it('rejects a package missing the Doubao bridge', () => {
+    const out = fakePackage();
+    rmSync(join(out, 'resources', 'app', 'dist', 'main', 'doubao-cli.cjs'));
+    expect(packaging.checkPackagedLayout(out, { platform: 'win32', nodeAbi: '137' })).toEqual([
+      'missing: resources/app/dist/main/doubao-cli.cjs',
+    ]);
   });
   it('accepts a complete Linux Electron runtime and its required Chromium resources', () => {
     expect(

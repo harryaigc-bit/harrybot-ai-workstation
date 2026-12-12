@@ -38,7 +38,7 @@ const SECTIONS: readonly SettingsNavItem[] = [
   { id: 's-cap-prompt', label: '提示词', icon: 'prompt', group: '能力渠道', keywords: '提示词 渠道 规划 路由' },
   { id: 's-cap-video', label: '视频生成', icon: 'video', group: '能力渠道', keywords: '视频 生成 渠道 渲染' },
   { id: 's-cap-image', label: '图片生成', icon: 'image', group: '能力渠道', keywords: '图片 生成 生图 四视图 渠道 精修' },
-  { id: 's-agent', label: 'API / CLI / MCP', icon: 'share', group: 'AI 模型与 CLI / MCP', keywords: 'api prompt video image assistant openai deepseek gemini claude ollama key codex agy antigravity qwen opencode cursor kimi mcp 令牌 nano kokoro 声纹' },
+  { id: 's-agent', label: 'API / CLI / MCP', icon: 'share', group: 'AI 模型与 CLI / MCP', keywords: 'api prompt video image assistant openai deepseek gemini claude ollama key codex agy antigravity qwen opencode cursor kimi mcp doubao 豆包 本机直连 令牌 nano kokoro 声纹' },
   { id: 's-token', label: 'Prompt / Token', icon: 'prompt', group: '创作流程与算力', keywords: '分段 时长 策略 规划 模型' },
   { id: 's-video', label: '视频模型', icon: 'video', group: '创作流程与算力', keywords: 'colabs 算力 异步 视频 model' },
   { id: 's-comfy', label: 'ComfyUI', icon: 'workflow', group: '创作流程与算力', keywords: '连接 状态 会话 工作流' },

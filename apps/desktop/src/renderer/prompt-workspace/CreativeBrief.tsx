@@ -1,11 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { materialsOf } from './materials';
 import { insertMention, libraryReference, mentionTargets, typedAt } from './mention';
 import { MentionPicker } from './MentionPicker';
 import { usePrompt } from './PromptProvider';
 import { LibraryReferenceDialog } from './LibraryReferenceDialog';
-
-const BRIEF_DEBOUNCE_MS = 120;
 
 export function CreativeBrief({
   inComposer = false,
@@ -29,76 +27,15 @@ export function CreativeBrief({
         ? (draft.input.direction ?? '')
         : draft.input.text;
 
-  const [localText, setLocalText] = useState(briefText);
-  const syncedTextRef = useRef(briefText);
-  const localTextRef = useRef(localText);
-  const debounceTimerRef = useRef<number | null>(null);
-  const draftRef = useRef(draft);
-  const changeRef = useRef(change);
-  draftRef.current = draft;
-  changeRef.current = change;
-
-  if (briefText !== syncedTextRef.current) {
-    syncedTextRef.current = briefText;
-    localTextRef.current = briefText;
-    if (localText !== briefText) setLocalText(briefText);
-    if (debounceTimerRef.current !== null) {
-      window.clearTimeout(debounceTimerRef.current);
-      debounceTimerRef.current = null;
-    }
-  }
-
-  const withDraftText = (targetDraft: NonNullable<typeof draft>, next: string): NonNullable<typeof draft> => ({
-    ...targetDraft,
-    input:
-      targetDraft.input.kind === 'SCRIPT'
-        ? { ...targetDraft.input, direction: next }
-        : { kind: 'NATURAL_LANGUAGE', text: next },
-  });
-
-  const cancelDebounce = (): void => {
-    if (debounceTimerRef.current !== null) {
-      window.clearTimeout(debounceTimerRef.current);
-      debounceTimerRef.current = null;
-    }
-  };
-
-  const flushLocal = (explicitText?: string): void => {
-    cancelDebounce();
-    const targetDraft = draftRef.current;
-    const next = explicitText ?? localTextRef.current;
-    if (!targetDraft || next === syncedTextRef.current) return;
-    syncedTextRef.current = next;
-    changeRef.current(withDraftText(targetDraft, next));
-  };
-
-  useEffect(() => {
-    return () => {
-      if (debounceTimerRef.current !== null) {
-        window.clearTimeout(debounceTimerRef.current);
-        debounceTimerRef.current = null;
-        const targetDraft = draftRef.current;
-        const next = localTextRef.current;
-        if (targetDraft && next !== syncedTextRef.current) {
-          syncedTextRef.current = next;
-          changeRef.current(withDraftText(targetDraft, next));
-        }
-      }
-    };
-  }, []);
-
   if (draft === null) return null;
   const readOnly = state.project?.readOnly === true;
-  const withText = (next: string): typeof draft => withDraftText(draft, next);
-  const scheduleText = (next: string): void => {
-    localTextRef.current = next;
-    setLocalText(next);
-    cancelDebounce();
-    debounceTimerRef.current = window.setTimeout(() => {
-      debounceTimerRef.current = null;
-      flushLocal(localTextRef.current);
-    }, BRIEF_DEBOUNCE_MS);
-  };
+  const withText = (next: string): typeof draft => ({
+    ...draft,
+    input:
+      draft.input.kind === 'SCRIPT'
+        ? { ...draft.input, direction: next }
+        : { kind: 'NATURAL_LANGUAGE', text: next },
+  });
   const placeCaret = (caret: number): void => {
     window.requestAnimationFrame(() => {
       area.current?.focus();
@@ -121,13 +58,10 @@ export function CreativeBrief({
     ? mentionTargets(draft, materialsOf(draft, 'image').length, state.sources)
     : [];
   const switchToNaturalLanguage = (): void => {
-    cancelDebounce();
-    const currentText = localTextRef.current;
-    syncedTextRef.current = currentText;
     const selection = { ...draft.selection };
     delete selection.scriptId;
     delete selection.sceneId;
-    change({ ...draft, selection, input: { kind: 'NATURAL_LANGUAGE', text: currentText } });
+    change({ ...draft, selection, input: { kind: 'NATURAL_LANGUAGE', text: briefText } });
   };
   return (
     <section
@@ -184,14 +118,13 @@ export function CreativeBrief({
           spellCheck={false}
           readOnly={readOnly}
           title={readOnly ? '当前项目以只读方式打开，不能修改。' : undefined}
-          value={localText}
+          value={briefText}
           onCompositionStart={() => {
             composing.current = true;
           }}
           onCompositionEnd={() => {
             composing.current = false;
           }}
-          onBlur={() => flushLocal()}
           onChange={(event) => {
             const value = event.target.value;
             const native = event.nativeEvent as InputEvent;
@@ -201,7 +134,8 @@ export function CreativeBrief({
               value,
               event.target.selectionStart,
             );
-            scheduleText(value);
+            // Only persistence is debounced. Exit and generation must see the latest text.
+            change(withText(value));
             if (at !== null) openMentions(at, value);
           }}
         />
@@ -212,11 +146,7 @@ export function CreativeBrief({
           anchor={{ left: mentionMenu.left, top: mentionMenu.top, bottom: mentionMenu.bottom }}
           targets={allMentionTargets}
           onSelect={(target) => {
-            cancelDebounce();
             const inserted = insertMention(mentionMenu.value, mentionMenu.atIndex, target.text);
-            syncedTextRef.current = inserted.text;
-            localTextRef.current = inserted.text;
-            setLocalText(inserted.text);
             change(target.apply(withText(inserted.text)));
             setMentionMenu(null);
             placeCaret(inserted.caret);
@@ -236,11 +166,7 @@ export function CreativeBrief({
         <LibraryReferenceDialog
           onClose={() => setReferencing(null)}
           onPick={(hit) => {
-            cancelDebounce();
             const inserted = insertMention(referencing.value, referencing.atIndex, `@${hit.title}`);
-            syncedTextRef.current = inserted.text;
-            localTextRef.current = inserted.text;
-            setLocalText(inserted.text);
             change(libraryReference(withText(inserted.text), { table: hit.table, id: hit.id }));
             setReferencing(null);
             placeCaret(inserted.caret);

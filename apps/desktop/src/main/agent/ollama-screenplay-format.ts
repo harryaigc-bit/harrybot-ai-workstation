@@ -1,5 +1,6 @@
 import type { ScriptBlock } from '@hairuibo/screenplay-engine';
 import { AgentError } from './contracts';
+import { isShotDirection, screenplayLineType } from '../../shared/screenplay-shot';
 import { shortDramaPunctuation } from './ollama-short-drama-punctuation';
 export type DraftBlock = Pick<ScriptBlock, 'type' | 'text'>;
 const dialogue = /^([^：:（）()〖〗【】]{1,32})（([^（）()]+)）：(.+)$/u;
@@ -36,6 +37,7 @@ export function parseSceneBody(
   if (track === 'MOVIE') return clean.flatMap((line): DraftBlock[] => {
     if (line.startsWith('出场人物：') || line.startsWith('△') || /〖(?:VO|字幕)/u.test(line))
       return invalid('电影场只填可拍动作和对白，不用短剧标记。');
+    if (isShotDirection(line)) return [{ type: 'SHOT', text: line }];
     const spoken = dialogue.exec(line);
     return spoken
       ? [{ type: 'CHARACTER', text: spoken[1]!.trim() }, { type: 'PARENTHETICAL', text: '（' + spoken[2] + '）' },
@@ -75,7 +77,7 @@ export function parseSceneBody(
         subtitles.add(name);
       }
       actions.push(line);
-      blocks.push({ type: 'ACTION', text: line });
+      blocks.push({ type: screenplayLineType('ACTION', line), text: line });
     } else {
       const row = '正文第 ' + (index + 1) + ' 行';
       const unfilmable = line.includes('△') ? mental.exec(line)?.[0] : undefined;
@@ -95,6 +97,6 @@ export function parseSceneBody(
   return blocks;
 }
 export function introducedNames(blocks: readonly Pick<ScriptBlock, 'type' | 'text'>[]): Set<string> {
-  return new Set(blocks.filter((block) => block.type === 'ACTION').flatMap((block) =>
+  return new Set(blocks.filter((block) => block.type === 'ACTION' || block.type === 'SHOT').flatMap((block) =>
     [...block.text.matchAll(/〖字幕：([^/〗]+)(?:\/[^〗]+)?〗/gu)].map((match) => match[1]!)));
 }

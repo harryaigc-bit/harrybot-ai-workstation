@@ -44,6 +44,9 @@ export function createAgentApi(): HairuiboAgentApi {
     testGeminiMcp: () => invoke({ action: 'testGeminiMcp' }),
     issue: (name, tools, projectId) => invoke({ action: 'issue', name, tools, projectId }),
     revoke: (id) => invoke({ action: 'revoke', id }),
+    doubao: process.platform === 'win32'
+      ? (projectId, mode) => invoke({ action: 'doubao', projectId, mode })
+      : undefined,
     saveImage: (baseUrl, model, apiKey) =>
       invoke({ action: 'image', baseUrl, model, ...(apiKey ? { apiKey } : {}) }),
     saveAssistantApi: (input) => invoke({ ...input, action: 'saveAssistantApi' }),

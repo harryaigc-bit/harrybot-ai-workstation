@@ -16,10 +16,12 @@ import {
 } from './promptUiState';
 import { savePromptDraft } from './promptSave';
 import { nextPromptVersionSelection } from './promptVersionSelection';
-import { ANTIGRAVITY_PLANNING_MODEL_ID, CODEX_PLANNING_MODEL_ID, isCliPlanning } from '../../shared/prompt-planning';
 import {
-  readAntigravityPlanningModel,
-} from '../settings/settings-preferences';
+  ANTIGRAVITY_PLANNING_MODEL_ID,
+  CODEX_PLANNING_MODEL_ID,
+  isCliPlanning,
+} from '../../shared/prompt-planning';
+import { readAntigravityPlanningModel } from '../settings/settings-preferences';
 import {
   resolvePromptPlanningModelFromRoute,
   writeCapabilityRoute,
@@ -70,6 +72,8 @@ export class PromptWorkspaceStore {
   private listeners = new Set<() => void>();
   private epoch = 0;
   private draftEdits = 0;
+  private sourceRequest = 0;
+  private autosaving: Promise<boolean> | null = null;
   private pendingRequestId: string | null = null;
   constructor(private readonly api: PromptPageApi) {}
   getState = (): PromptUiState => this.state;
@@ -93,7 +97,7 @@ export class PromptWorkspaceStore {
   }
   async init(): Promise<void> {
     const epoch = ++this.epoch;
-    this.update({ busy: true, error: null });
+    this.update({ busy: true, error: null, notice: null });
     try {
       const [project, recent] = await Promise.all([
         this.api.getCurrentProjectContext(),
@@ -112,12 +116,7 @@ export class PromptWorkspaceStore {
         models,
         planningModelId: this.restorePlanning(models),
       });
-      const sources = await this.api.promptWorkspace.SOURCE_OPTIONS({
-        ...this.scope(),
-        ...(view.state.selection.storyId ? { storyId: view.state.selection.storyId } : {}),
-      });
-      if (epoch !== this.epoch) return;
-      this.update({ sources });
+      await this.refreshSources();
     } catch {
       if (epoch === this.epoch) this.update({ error: '工作区未能载入，请检查项目状态后重试。' });
     } finally {
@@ -139,7 +138,13 @@ export class PromptWorkspaceStore {
     const epoch = this.epoch;
     const view = await this.api.promptWorkspace.LOAD(this.scope());
     const current = this.getState();
-    if (epoch === this.epoch && !current.dirty && !current.busy) this.publish(view, false);
+    if (
+      epoch === this.epoch &&
+      !current.dirty &&
+      !current.busy &&
+      view.revision >= (current.view?.revision ?? 0)
+    )
+      this.publish(view, false);
   }
   setDraft(draft: PromptWorkspaceDraft): void {
     this.draftEdits++;
@@ -221,21 +226,7 @@ export class PromptWorkspaceStore {
         ? { kind: 'NATURAL_LANGUAGE' as const, text: this.state.draft.input.direction ?? '' }
         : this.state.draft.input;
     this.setDraft({ ...this.state.draft, selection, input });
-    const epoch = this.epoch,
-      sessionId = this.state.project?.sessionId;
-    const current = (): boolean =>
-      epoch === this.epoch &&
-      sessionId === this.state.project?.sessionId &&
-      this.state.draft?.selection.storyId === (id || undefined);
-    try {
-      const sources = await this.api.promptWorkspace.SOURCE_OPTIONS({
-        ...this.scope(),
-        ...(id ? { storyId: id } : {}),
-      });
-      if (current()) this.update({ sources });
-    } catch {
-      if (current()) this.update({ error: '场景选择未能载入。' });
-    }
+    await this.refreshSources('场景选择未能载入。');
   }
   async refreshModels(discoverCliModels = false): Promise<void> {
     if (!this.state.project) return;
@@ -255,17 +246,23 @@ export class PromptWorkspaceStore {
       this.update({ error: '模型能力未能载入。' });
     }
   }
-  async refreshSources(): Promise<void> {
+  async refreshSources(error = '项目素材未能载入。'): Promise<void> {
     if (!this.state.project) return;
+    const request = ++this.sourceRequest;
+    const session = this.state.project.sessionId;
     const storyId = this.state.draft?.selection.storyId;
+    const current = (): boolean =>
+      request === this.sourceRequest &&
+      session === this.state.project?.sessionId &&
+      storyId === this.state.draft?.selection.storyId;
     try {
       const sources = await this.api.promptWorkspace.SOURCE_OPTIONS({
         ...this.scope(),
         ...(storyId ? { storyId } : {}),
       });
-      this.update({ sources });
+      if (current()) this.update({ sources });
     } catch {
-      this.update({ error: '项目素材未能载入。' });
+      if (current()) this.update({ error });
     }
   }
   private clientLines: PromptCallLogLine[] = [];
@@ -331,8 +328,9 @@ export class PromptWorkspaceStore {
       await read();
     };
   }
-  async generate(trackActivity = true): Promise<void> {
-    let activityId: string | null = null;
+  async generate(trackActivity = true): Promise<{ importedToPortfolio: boolean }> {
+    let importedToPortfolio = false;
+    const activity: { id?: string } = {};
     await this.run(async () => {
       if (!this.state.draft || !this.state.planningModelId)
         throw new HairuiboError(
@@ -353,8 +351,8 @@ export class PromptWorkspaceStore {
       this.clientLines = [];
       this.serverLines = [];
       if (trackActivity) {
-        activityId = request.requestId;
-        this.workflowPrompt = { id: activityId, projectId: request.projectId };
+        activity.id = request.requestId;
+        this.workflowPrompt = { id: request.requestId, projectId: request.projectId };
       }
       this.logLine('info', '已提交：生成提示词');
       this.setLog('running');
@@ -372,10 +370,10 @@ export class PromptWorkspaceStore {
               const latest = await this.api.promptWorkspace.LOAD(this.scope());
               if (epoch === this.epoch && latest.revision > (this.state.view?.revision ?? -1)) {
                 this.publish(latest, this.draftEdits !== edits);
-                if (this.state.project && this.state.draft?.selection.storyId) {
+                if (request.draft.selection.storyId) {
                   emitStructureChanged({
-                    projectId: this.state.project.projectId,
-                    storyId: this.state.draft.selection.storyId,
+                    projectId: request.projectId,
+                    storyId: request.draft.selection.storyId,
                     source: 'prompts',
                   });
                 }
@@ -394,35 +392,20 @@ export class PromptWorkspaceStore {
       }
       await stop();
       if (epoch !== this.epoch) return;
-      if (planned.portfolioStreamed === true) {
-        this.publish(planned, this.draftEdits !== edits);
-        if (
-          this.state.project &&
-          this.state.draft?.input.kind === 'SCRIPT' &&
-          this.state.draft.selection.storyId
-        ) {
-          emitStructureChanged({
-            projectId: this.state.project.projectId,
-            storyId: this.state.draft.selection.storyId,
-            source: 'prompts',
-          });
-        }
+      importedToPortfolio = planned.portfolioStreamed === true;
+      this.publish(planned, !importedToPortfolio || this.draftEdits !== edits);
+      if (request.draft.input.kind === 'SCRIPT' && request.draft.selection.storyId) {
+        emitStructureChanged({
+          projectId: request.projectId,
+          storyId: request.draft.selection.storyId,
+          source: 'prompts',
+        });
+      }
+      if (importedToPortfolio) {
         this.update({ activeSegment: 0 });
         this.logLine('ok', '全部完成：提示词已实时编译并导入作品集');
         this.setLog('done');
         return;
-      }
-      this.publish(planned, true);
-      if (
-        this.state.project &&
-        this.state.draft?.input.kind === 'SCRIPT' &&
-        this.state.draft.selection.storyId
-      ) {
-        emitStructureChanged({
-          projectId: this.state.project.projectId,
-          storyId: this.state.draft.selection.storyId,
-          source: 'prompts',
-        });
       }
       this.logLine('info', '开始编译提示词（按所选视频模型整理）');
       this.setLog('running');
@@ -447,20 +430,23 @@ export class PromptWorkspaceStore {
         this.setLog('failed');
         throw error;
       }
-      if (edits === this.draftEdits) await this.autoFillPortfolioIfNeeded(epoch);
+      if (edits === this.draftEdits)
+        importedToPortfolio = await this.autoFillPortfolioIfNeeded(epoch);
+      if (epoch !== this.epoch) return;
       this.update({ activeSegment: 0 });
       this.logLine('ok', '全部完成：提示词已生成');
       this.setLog('done');
     });
-    if (this.workflowPrompt?.id === activityId) {
+    if (activity.id && this.workflowPrompt?.id === activity.id) {
       this.logLine('error', '生成提示词未完成');
       this.setLog('failed');
     }
+    return { importedToPortfolio };
   }
-  private async autoFillPortfolioIfNeeded(epoch: number): Promise<void> {
-    if (epoch !== this.epoch) return;
+  private async autoFillPortfolioIfNeeded(epoch: number): Promise<boolean> {
+    if (epoch !== this.epoch) return false;
     const draft = this.state.draft;
-    if (draft?.controls.autoImportPortfolio === false) return;
+    if (draft?.controls.autoImportPortfolio === false) return false;
     const view = this.state.view;
     const project = this.state.project;
     const director = view?.state.director;
@@ -473,11 +459,13 @@ export class PromptWorkspaceStore {
       !director?.resultId ||
       !fill ||
       fill.targets.length === 0 ||
-      !fill.targets.every((item) => Boolean(item.segmentId) && !item.segmentId.startsWith('beat-plan-')) ||
+      !fill.targets.every(
+        (item) => Boolean(item.segmentId) && !item.segmentId.startsWith('beat-plan-'),
+      ) ||
       typeof this.api.portfolio?.LOAD !== 'function' ||
-      typeof this.api.portfolio?.MUTATE !== 'function'
+      typeof this.api.portfolio.MUTATE !== 'function'
     ) {
-      return;
+      return false;
     }
     const shotIds = this.shotIdsOf(view);
     const hidden = new Set(view.state.history.hiddenVersionIds ?? []);
@@ -493,7 +481,7 @@ export class PromptWorkspaceStore {
     const versionIds = shotIds
       .map((id) => byShot.get(id)?.id)
       .filter((id): id is string => Boolean(id));
-    if (shotIds.length === 0 || versionIds.length !== shotIds.length) return;
+    if (shotIds.length === 0 || versionIds.length !== shotIds.length) return false;
     this.logLine('info', '正在自动写入作品集并补齐每段人物三视图、场景与道具素材');
     this.setLog('running');
     try {
@@ -513,9 +501,10 @@ export class PromptWorkspaceStore {
           },
           () => this.scope(),
         );
-        if (epoch !== this.epoch) return;
-        this.publish(saved, this.state.draft !== draft);
-        if (this.state.draft !== draft && this.state.dirty) return;
+        if (epoch !== this.epoch) return false;
+        const edited = this.state.draft !== draft;
+        this.publish(saved, edited);
+        if (edited) return false;
       }
       const loaded = await this.api.portfolio.LOAD({
         projectId: project.projectId,
@@ -523,7 +512,7 @@ export class PromptWorkspaceStore {
         revision: 0,
         requestId: crypto.randomUUID(),
       });
-      if (epoch !== this.epoch || !loaded.production) return;
+      if (epoch !== this.epoch || !loaded.production) return false;
       await this.api.portfolio.MUTATE({
         projectId: project.projectId,
         sessionId: project.sessionId,
@@ -538,13 +527,14 @@ export class PromptWorkspaceStore {
           mode: 'update-existing',
         },
       });
-      if (epoch !== this.epoch) return;
+      if (epoch !== this.epoch) return false;
       this.logLine('ok', '已自动导入作品集并补齐每段人物形态三视图、场景与道具素材');
       emitStructureChanged({
         projectId: project.projectId,
         storyId: fill.workId,
         source: 'prompts',
       });
+      return true;
     } catch {
       if (epoch === this.epoch) {
         this.logLine(
@@ -552,6 +542,7 @@ export class PromptWorkspaceStore {
           '提示词已生成，自动补齐作品集素材未完成，可点击“保存到作品集”或在作品集点击“自动补齐本场素材”',
         );
       }
+      return false;
     }
   }
   private shotIdsOf(view: PromptWorkspaceView | null): string[] {
@@ -603,6 +594,10 @@ export class PromptWorkspaceStore {
   }
   private completionTried = new Set<string>();
   async completeShots(): Promise<void> {
+    const initialEpoch = this.epoch;
+    while (this.autosaving) {
+      if (!(await this.autosaving) || initialEpoch !== this.epoch) return;
+    }
     const key = this.state.view?.state.director?.planning.provenance.contentFingerprint;
     const missing = this.missingShotIds();
     if (this.state.busy || !key || missing.length === 0 || this.completionTried.has(key)) return;
@@ -683,10 +678,24 @@ export class PromptWorkspaceStore {
     });
   }
   async autosave(): Promise<boolean> {
-    const state = this.state;
-    if (state.busy || !state.dirty || !state.draft || !state.view || state.project?.readOnly) {
-      return false;
+    const epoch = this.epoch;
+    while (this.autosaving) {
+      const saved = await this.autosaving;
+      if (epoch !== this.epoch || !saved) return false;
+      if (!this.state.dirty) return true;
     }
+    if (this.state.busy || !this.state.dirty || this.state.project?.readOnly) return false;
+    this.autosaving = this.saveSnapshot();
+    try {
+      return await this.autosaving;
+    } finally {
+      this.autosaving = null;
+      if (epoch === this.epoch) this.pendingRequestId = null;
+    }
+  }
+  private async saveSnapshot(): Promise<boolean> {
+    const state = this.state;
+    if (!state.draft || !state.view) return false;
     const snapshot = JSON.stringify(state.draft);
     const epoch = this.epoch;
     const sessionId = state.project?.sessionId;
@@ -797,12 +806,14 @@ export class PromptWorkspaceStore {
     }
   }
   async dispose(): Promise<void> {
+    // StrictMode can resubscribe to this store before cancellation settles.
+    this.listeners.clear();
+    this.sourceRequest++;
     try {
       await this.cancel();
     } catch {
       /* View teardown has no data ownership. */
     }
-    this.listeners.clear();
   }
   private publish(view: PromptWorkspaceView, dirty: boolean): void {
     this.update({
@@ -831,6 +842,13 @@ export class PromptWorkspaceStore {
     if (this.state.project?.readOnly) {
       this.update({ error: '只读项目无法修改提示词工作区。' });
       return;
+    }
+    // Let the in-flight SAVE publish its revision before building the next request.
+    if (this.autosaving) {
+      const previousEpoch = this.epoch;
+      this.update({ busy: true });
+      await this.autosaving;
+      if (previousEpoch !== this.epoch) return;
     }
     const epoch = ++this.epoch;
     this.update({ busy: true, error: null, notice: null });

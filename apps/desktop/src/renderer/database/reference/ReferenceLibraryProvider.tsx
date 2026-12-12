@@ -80,6 +80,7 @@ export interface ReferenceLibraryValue {
   readonly selected: { readonly table: ReferenceTable; readonly id: number } | null;
   readonly detail: ReferenceEntryDetail | null;
   readonly detailMissing: boolean;
+  readonly detailError: string | null;
   readonly search: ReferenceSearchResult | null;
   readonly searchQuery: string;
   readonly verification: ReferenceLibraryVerification | null;
@@ -165,6 +166,7 @@ export function ReferenceLibraryProvider({
   const [selected, setSelected] = useState<ReferenceLibraryValue['selected']>(null);
   const [detail, setDetail] = useState<ReferenceEntryDetail | null>(null);
   const [detailMissing, setDetailMissing] = useState(false);
+  const [detailError, setDetailError] = useState<string | null>(null);
   const [search, setSearch] = useState<ReferenceSearchResult | null>(null);
   const searchTicketRef = useRef(0);
   const [searchQuery, setSearchQuery] = useState('');
@@ -348,6 +350,7 @@ export function ReferenceLibraryProvider({
     };
   }, [ready, library, categoryKey, singleTable, epoch, fail]);
   useEffect(() => {
+    setDetailError(null);
     if (selected === null || !ready) {
       setDetail(null);
       setDetailMissing(false);
@@ -363,11 +366,13 @@ export function ReferenceLibraryProvider({
         setDetail(answer);
         setDetailMissing(answer === null);
       })
-      .catch((error: unknown) => current && fail(error));
+      .catch((error: unknown) => {
+        if (current) setDetailError(describeIpcError(error));
+      });
     return () => {
       current = false;
     };
-  }, [selected, ready, epoch, fail]);
+  }, [selected, ready, epoch]);
   const open = useCallback((next: ReferenceLibraryId | null, category: readonly string[] = []) => {
     setNav({ library: next, category: next === null ? [] : [...category] });
     setSourceState('all');
@@ -565,6 +570,7 @@ export function ReferenceLibraryProvider({
       selected,
       detail,
       detailMissing,
+      detailError,
       search,
       searchQuery,
       verification,
@@ -619,6 +625,7 @@ export function ReferenceLibraryProvider({
       selected,
       detail,
       detailMissing,
+      detailError,
       search,
       searchQuery,
       verification,
