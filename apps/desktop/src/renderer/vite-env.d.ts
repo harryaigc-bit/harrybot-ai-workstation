@@ -29,6 +29,7 @@ type HairuiboSettingsCall<
  * For the complete API surface, see apps/desktop/src/preload/index.ts
  */
 interface Window {
+  hairuiboTeam?: import('../shared/team').TeamApi;
   hairuiboCodex?: import('../shared/codex').HairuiboCodexApi;
   hairuiboGemini?: import('../shared/codex').HairuiboCodexApi;
   hairuiboOllama?: import('../shared/codex').HairuiboCodexApi;

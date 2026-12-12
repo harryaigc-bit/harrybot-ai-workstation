@@ -1,4 +1,9 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
+import type { TeamApi } from '../shared/team';
+contextBridge.exposeInMainWorld('hairuiboTeam', {
+  read: (request) => ipcRenderer.invoke('hairuibo:team:read', request),
+  run: (request) => ipcRenderer.invoke('hairuibo:team:run', request),
+} satisfies TeamApi);
 import { EXCHANGE_CHANNELS, type HairuiboExchangeApi } from '../shared/gemini-exchange';
 import { createAgentApi } from './agent-api';
 import { createCodexApi } from './codex-api';

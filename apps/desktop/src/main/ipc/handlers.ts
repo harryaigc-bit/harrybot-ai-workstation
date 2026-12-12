@@ -26,6 +26,7 @@ import { defaultHostDeps, registerWorldMapV2Host } from '../world-map-v2-host/ha
 import { registerPromptHandlers } from './prompt-handlers';
 import { registerPortfolioHandlers } from './portfolio-handlers';
 import { registerFilmProductionHandlers } from './film-production-handlers';
+import { registerTeamHandlers } from '../team/team-ipc';
 import { registerWorkflowHandlers } from './workflow-handlers';
 import { registerSettingsHandlers } from './settings-handlers';
 import { registerScreenplayHandlers } from './screenplay-handlers';
@@ -99,6 +100,7 @@ export function registerIpcHandlers(): void {
   app.on('before-quit', registerPromptHandlers());
   app.on('before-quit', registerPortfolioHandlers());
   app.on('before-quit', registerFilmProductionHandlers());
+  app.on('before-quit', registerTeamHandlers());
   app.on('before-quit', registerWorkflowHandlers());
   app.on('before-quit', registerSettingsHandlers());
   app.on('before-quit', registerScreenplayHandlers());
