@@ -5,7 +5,7 @@ import type {
   WorkflowTemplateInspection,
 } from '@hairuibo/ipc-contracts';
 import type { WorkflowSourceCatalog } from '@hairuibo/workflow-domain';
-export type WorkflowViewId = 'overview' | 'stream' | 'comfy';
+export type WorkflowViewId = 'overview' | 'stream' | 'comfy' | 'team';
 export type LegacyWorkflowViewId =
   | 'mcp-log'
   | 'production'
@@ -21,10 +21,11 @@ export type AnyWorkflowViewId = WorkflowViewId | LegacyWorkflowViewId;
 export const VIEW_ROWS: readonly {
   readonly id: WorkflowViewId;
   readonly label: string;
-  readonly icon: 'chat' | 'workflow' | 'cube' | 'sliders' | 'download' | 'layers' | 'clock';
+  readonly icon: 'chat' | 'workflow' | 'cube' | 'sliders' | 'download' | 'layers' | 'clock' | 'users';
   readonly odId: string;
 }[] = [
   { id: 'overview', label: '制片全景沙盘', icon: 'workflow', odId: 'wf-nav-overview' },
+  { id: 'team', label: '团队制片', icon: 'users', odId: 'wf-nav-team' },
   { id: 'stream', label: '任务与协作流', icon: 'clock', odId: 'wf-nav-stream' },
   { id: 'comfy', label: 'ComfyUI 工作流包', icon: 'cube', odId: 'wf-nav-comfy' },
 ];

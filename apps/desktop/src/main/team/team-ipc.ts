@@ -26,14 +26,15 @@ import { localTelaMedia } from '../tela/tela-local-install';
 import { createBoard, readBoard, updateBoard, copyDelivery } from './team-store';
 
 const linkSchema = z.object({ folder: z.string().min(1), id: z.string().uuid() });
-const absent = (error: unknown) => (error as NodeJS.ErrnoException)?.code === 'ENOENT';
+const codeOf = (error: unknown): unknown =>
+  error instanceof Error && 'code' in error ? error.code : undefined;
 
-async function identity(home: string) {
+async function identity(home: string): Promise<string> {
   const path = join(home, 'identity');
   try {
     await writeFile(path, randomUUID(), { flag: 'wx' });
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+    if (codeOf(error) !== 'EEXIST') throw error;
   }
   return z
     .string()
@@ -41,7 +42,7 @@ async function identity(home: string) {
     .parse(await readFile(path, 'utf8'));
 }
 
-async function local(call: ProjectCall<TeamRequest>) {
+async function local(call: ProjectCall<TeamRequest>): Promise<Local> {
   const {
     db,
     project,
@@ -68,7 +69,7 @@ async function local(call: ProjectCall<TeamRequest>) {
   const link = await readFile(path, 'utf8').then(
     (s) => linkSchema.parse(JSON.parse(s)),
     (error) => {
-      if (absent(error)) return null;
+      if (codeOf(error) === 'ENOENT') return null;
       throw error;
     },
   );
@@ -79,14 +80,22 @@ async function local(call: ProjectCall<TeamRequest>) {
     projectRoot: project.projectRoot,
     actor: await identity(home),
     title: row.title,
-    short,
+    short: Boolean(short),
     link,
     path,
   };
 }
-type Local = Awaited<ReturnType<typeof local>>;
+type Local = Pick<ProjectCall<TeamRequest>, 'db'> &
+  Pick<TeamRequest, 'projectId' | 'workId'> & {
+    projectRoot: string;
+    actor: string;
+    title: string;
+    short: boolean;
+    link: z.infer<typeof linkSchema> | null;
+    path: string;
+  };
 
-function assertOriginal(ctx: Local, board: TeamBoard) {
+function assertOriginal(ctx: Local, board: TeamBoard): void {
   if (
     ctx.actor === board.director &&
     (ctx.projectId !== board.projectId || ctx.workId !== board.workId)
@@ -94,7 +103,10 @@ function assertOriginal(ctx: Local, board: TeamBoard) {
     throw new Error('主创请从创建团队的原作品重新连接。');
 }
 
-async function connected(ctx: Local, expected?: string) {
+async function connected(
+  ctx: Local,
+  expected?: string,
+): Promise<{ board: TeamBoard; folder: string }> {
   if (!ctx.link) throw new Error('请先连接团队。');
   const { folder, id } = ctx.link;
   const board = await readBoard(folder);
@@ -119,7 +131,9 @@ async function read(call: ProjectCall<TeamRequest>): Promise<TeamView | null> {
   return { actor: ctx.actor, folder, board, ...status };
 }
 
-async function run(call: ProjectCall<TeamRequest & { command: unknown }>) {
+async function run(
+  call: ProjectCall<TeamRequest & { command: unknown }>,
+): Promise<{ cancelled?: boolean; message?: string }> {
   const cmd = teamCommandSchema.parse(call.request.command);
   const ctx = await local(call);
   const { db, projectId, workId, projectRoot, actor } = ctx;
@@ -142,7 +156,7 @@ async function run(call: ProjectCall<TeamRequest & { command: unknown }>) {
         ? join(
             selected,
             'Film-' +
-              ctx.title.replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').slice(0, 50) +
+              ctx.title.replace(/[\\/:*?"<>|\p{Cc}]/gu, '_').slice(0, 50) +
               '-' +
               randomUUID().slice(0, 8),
           )
@@ -206,7 +220,9 @@ async function run(call: ProjectCall<TeamRequest & { command: unknown }>) {
   let customFfmpegPath: string | undefined;
   if (!resolveFfmpegRuntime({ userDataPath }).found) {
     const binary = await readFile(join(userDataPath, 'tela-runtime', 'config.json'), 'utf8')
-      .then((raw) => z.string().parse(JSON.parse(raw).localBinaryPath))
+      .then(
+        (raw) => z.object({ localBinaryPath: z.string() }).parse(JSON.parse(raw)).localBinaryPath,
+      )
       .catch(() => '');
     if (binary) customFfmpegPath = localTelaMedia(userDataPath, binary, 'ffmpeg') ?? undefined;
   }
@@ -223,12 +239,12 @@ async function run(call: ProjectCall<TeamRequest & { command: unknown }>) {
   return { message: '已按主项目顺序拼接 ' + out.sceneCount + ' 场，保存至 ' + out.storagePath };
 }
 
-async function report<T>(op: () => Promise<T>) {
+async function report<T>(op: () => Promise<T>): Promise<T> {
   try {
     return await op();
   } catch (error) {
     if (error instanceof HairuiboError) throw error;
-    const code = (error as NodeJS.ErrnoException)?.code;
+    const code = codeOf(error);
     const message =
       code === 'EEXIST'
         ? '目标已存在，请使用新文件名。'
@@ -245,7 +261,7 @@ async function report<T>(op: () => Promise<T>) {
   }
 }
 
-export function registerTeamHandlers(deps = defaultProjectScopedDeps()) {
+export function registerTeamHandlers(deps = defaultProjectScopedDeps()): () => void {
   const api = createProjectScopedRegistrar(deps);
   const required = { sessionId: str(255), workId: str(255) };
   api.handle(

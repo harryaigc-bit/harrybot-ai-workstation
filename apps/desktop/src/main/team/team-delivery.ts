@@ -18,28 +18,32 @@ interface Context {
   folder: string;
 }
 
-function assertDirector(ctx: Context, board: TeamBoard) {
+function assertDirector(ctx: Context, board: TeamBoard): void {
   if (board.director !== ctx.actor) throw new Error('仅主创可以收片。');
   if (ctx.projectId !== board.projectId || ctx.workId !== board.workId)
     throw new Error('请在创建团队的原作品中收片。');
 }
 
-export function checkFilm(ctx: Context, board: TeamBoard, complete = false) {
+export function checkFilm(
+  ctx: Context,
+  board: TeamBoard,
+  complete = false,
+): { received: number[]; missing: string[]; total: number } {
   assertDirector(ctx, board);
   const { db, projectId, workId } = ctx;
   const preview = previewConcatSceneVideos(db, projectId, workId);
   const received: number[] = [];
   const missing: string[] = [];
   const lookup =
-    db.prepare(`SELECT a.metadata FROM t_asset a JOIN t_dailies_take d ON a.id=d.asset_id
- WHERE a.id=? AND a.project_id=? AND d.work_id=? AND d.division_id=? AND d.scope='SCENE'
+    db.prepare(`SELECT json_extract(a.metadata, '$.boardId') as boardId,json_extract(a.metadata, '$.taskId') as taskId,json_extract(a.metadata, '$.fileRevision') as fileRevision,json_extract(a.metadata, '$.digest') as digest FROM t_asset a JOIN t_dailies_take d ON a.id=d.asset_id
+ WHERE json_valid(a.metadata) AND a.id=? AND a.project_id=? AND d.work_id=? AND d.division_id=? AND d.scope='SCENE'
  AND d.is_circle_take=1 AND d.archived_at IS NULL AND d.source_kind='COMPOSED'`);
   for (const scene of preview.scenes) {
-    const row = scene.assetId
+    const meta = scene.assetId
       ? (lookup.get(scene.assetId, projectId, workId, scene.sceneId) as
-          { metadata: string } | undefined)
+          { boardId: string; taskId: string; fileRevision: number; digest: string } | undefined)
       : undefined;
-    const meta = row?.metadata ? JSON.parse(row.metadata) : null;
+
     const task = board.tasks.find(
       (t) =>
         t.id === meta?.taskId &&
@@ -50,7 +54,7 @@ export function checkFilm(ctx: Context, board: TeamBoard, complete = false) {
     const file = task?.versions.at(-1)?.file;
     if (
       file &&
-      meta.boardId === board.id &&
+      meta?.boardId === board.id &&
       meta.fileRevision === file.revision &&
       meta.digest === file.sha256
     )
@@ -67,7 +71,7 @@ export async function receiveScene(
   board: TeamBoard,
   taskId: string,
   expected: number,
-) {
+): Promise<void> {
   assertDirector(ctx, board);
   const task = board.tasks.find((t) => t.id === taskId);
   const version = task?.versions.at(-1);
@@ -84,7 +88,7 @@ export async function receiveScene(
   const file = version.file;
   const { db, projectRoot, projectId, workId, folder } = ctx;
   const sceneId = task.sceneId;
-  function checkScene() {
+  function checkScene(): void {
     if (!previewConcatSceneVideos(db, projectId, workId).scenes.some((s) => s.sceneId === sceneId))
       throw new Error('主项目中已找不到该场次。');
     if (checkFilm(ctx, board).received.includes(file.revision)) throw new Error('已收取此版本。');

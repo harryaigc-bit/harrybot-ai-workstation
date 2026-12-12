@@ -27,12 +27,15 @@ const extensions = new Set(
     ' ',
   ),
 );
-function checkName(name: string) {
-  if (!extensions.has(extname(name).slice(1).toLowerCase()) || /[\\/:*?"<>|\x00-\x1f]/.test(name))
+function checkName(name: string): void {
+  if (!extensions.has(extname(name).slice(1).toLowerCase()) || /[\\/:*?"<>|\p{Cc}]/u.test(name))
     throw new Error('不支持此文件名或格式，请改名或打包为 ZIP。');
 }
 
-async function streamFile(source: string, dest: string) {
+async function streamFile(
+  source: string,
+  dest: string,
+): Promise<Pick<TeamFile, 'size' | 'sha256'>> {
   const info = await lstat(source);
   if (!info.isFile() || !info.size) throw new Error('请选择非空的普通文件。');
   const output = await open(dest, 'wx');
@@ -50,13 +53,13 @@ async function streamFile(source: string, dest: string) {
   }
 }
 
-async function revisionDir(root: string, revision: number) {
+async function revisionDir(root: string, revision: number): Promise<string> {
   const dir = join(root, String(revision));
   if (!(await lstat(dir)).isDirectory()) throw new Error('共享目录版本无效。');
   return dir;
 }
 
-export async function copyDelivery(root: string, file: TeamFile, dest: string) {
+export async function copyDelivery(root: string, file: TeamFile, dest: string): Promise<void> {
   checkName(file.name);
   const dir = await revisionDir(root, file.revision);
   const copy = await streamFile(join(dir, 'file'), dest);
@@ -82,7 +85,7 @@ export async function readBoard(root: string): Promise<TeamBoard> {
   return result.data;
 }
 
-async function publish(root: string, tmp: string, board: TeamBoard) {
+async function publish(root: string, tmp: string, board: TeamBoard): Promise<boolean> {
   const data = JSON.stringify(boardSchema.parse(board));
   if (Buffer.byteLength(data) > maxBoardBytes) throw new Error('制片记录已达容量上限。');
   await writeFile(join(tmp, 'board.json'), data);
@@ -129,9 +132,9 @@ export async function createBoard(
   }
 }
 
-function apply(board: TeamBoard, actor: string, action: TeamAction, file?: TeamFile) {
+function apply(board: TeamBoard, actor: string, action: TeamAction, file?: TeamFile): void {
   const director = actor === board.director;
-  const member = (id: string) => board.members.find((m) => m.id === id);
+  const member = (id: string): boolean => board.members.some((m) => m.id === id);
   if (action.type === 'join') {
     if (member(actor)) return;
     if (board.members.some((m) => m.name === action.name))

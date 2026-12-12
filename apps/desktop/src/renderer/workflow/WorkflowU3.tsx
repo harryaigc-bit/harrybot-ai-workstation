@@ -31,6 +31,7 @@ import { SopCommandCenter } from './SopCommandCenter';
 import { SOP_STAGE_DEFS, stageSuggestions } from './sop-stages';
 import { UnifiedTaskStreamView } from './UnifiedTaskStreamView';
 import { WorkflowComfyView } from './WorkflowComfyView';
+import { TeamFilm } from './TeamFilm';
 import { inspectionKey, useWorkflow } from './WorkflowProvider';
 import './workflow-design.css';
 import './workflow-deck.css';
@@ -218,6 +219,14 @@ export function WorkflowU3(): React.ReactElement {
             }}
           />
         )}
+        {view === 'team' && (project && currentWork ? (
+          <TeamFilm
+            request={{ projectId: project.projectId, sessionId: project.sessionId, workId: currentWork.id }}
+            active={active}
+            readOnly={readOnly}
+            work={currentWork}
+          />
+        ) : <div className="team-film">{preparation.loading ? '读取作品中…' : '请先在左侧选择一部作品，或在写作台建立作品。'}</div>)}
         {view === 'stream' && (
           <UnifiedTaskStreamView
             activity={mcp}

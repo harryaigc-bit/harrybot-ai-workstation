@@ -7,7 +7,7 @@ const name = z.string().trim().min(1).max(50);
 const note = z.string().trim().max(4000);
 const revision = z.number().int().nonnegative().safe();
 const file = z.object({
-  name: ref.regex(/^[^\\/:*?"<>|\x00-\x1f]+$/),
+  name: ref.regex(/^[^\\/:*?"<>|\p{Cc}]+$/u),
   revision,
   size: revision,
   sha256: z.string().regex(/^[a-f0-9]{64}$/),
