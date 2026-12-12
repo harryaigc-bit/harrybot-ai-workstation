@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
+import { AssetService } from '@hairuibo/asset-core';
 import { expect, it } from 'vitest';
 import { DATABASE_SCOPES, MigrationRunner, getMigrationsForScope } from '@hairuibo/database';
 import { WorkLinkService } from '@hairuibo/portfolio-production';
@@ -78,14 +79,44 @@ it('only receives a reviewed MP4 into its own movie and blocks incomplete export
     await expect(receiveScene({ ...ctx, workId: 'wrong' }, board, taskId, 2)).rejects.toThrow(
       '作品',
     );
-    expect(() => checkFilm(ctx, board, true)).toThrow('缺');
+    await expect(async () => checkFilm(ctx, board, true)).rejects.toThrow('缺');
     await receiveScene(ctx, board, taskId, 2);
     expect(previewConcatSceneVideos(db, projectId, workId).readyScenes).toBe(1);
-    expect(checkFilm(ctx, board, true).received).toEqual([3]);
+    expect((await checkFilm(ctx, board, true)).received).toEqual([3]);
     await expect(receiveScene(ctx, board, taskId, 2)).rejects.toThrow('已收');
+    const currentFile = (): string => {
+      const row = db
+        .prepare(
+          'SELECT a.storage_path as path FROM t_asset a JOIN t_dailies_take d ON d.asset_id=a.id WHERE d.is_circle_take=1',
+        )
+        .get() as { path: string };
+      return join(root, row.path);
+    };
+    await rm(currentFile());
+    expect((await checkFilm(ctx, board)).missing).toEqual(['码头']);
+    await receiveScene(ctx, board, taskId, 2);
+    const bytes = await readFile(currentFile());
+    bytes[bytes.length - 1] = 42;
+    await writeFile(currentFile(), bytes);
+    await expect(checkFilm(ctx, board, true)).rejects.toThrow('缺');
+    await receiveScene(ctx, board, taskId, 2);
+    const pinned = previewConcatSceneVideos(db, projectId, workId).scenes[0]!;
+    expect(pinned.assetVersionId).toBeTruthy();
+    new AssetService(db).replace(
+      projectId,
+      pinned.assetId!,
+      'assets/different.mp4',
+      'f'.repeat(64),
+      9876,
+      'video/mp4',
+    );
+    expect(previewConcatSceneVideos(db, projectId, workId).scenes[0]?.assetVersionId).toBe(
+      pinned.assetVersionId,
+    );
+    expect((await checkFilm(ctx, board, true)).received).toEqual([3]);
     stories.createScene({ projectId, sequenceId, title: '雨夜' });
-    expect(checkFilm(ctx, board).missing).toEqual(['雨夜']);
-    expect(() => checkFilm(ctx, board, true)).toThrow('缺');
+    expect((await checkFilm(ctx, board)).missing).toEqual(['雨夜']);
+    await expect(async () => checkFilm(ctx, board, true)).rejects.toThrow('缺');
   } finally {
     db.close();
     await rm(root, { recursive: true, force: true });

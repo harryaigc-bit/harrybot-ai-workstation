@@ -1,11 +1,15 @@
-import { randomUUID } from 'node:crypto';
-import { mkdir, rm } from 'node:fs/promises';
+import { createHash, randomUUID } from 'node:crypto';
+import { createReadStream } from 'node:fs';
+import { mkdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { AssetRepository } from '@hairuibo/asset-core';
+import { AssetRepository, AssetVersionRepository } from '@hairuibo/asset-core';
 import { DailiesTakeRepository } from '@hairuibo/database';
-import type { TeamBoard } from '../../shared/team';
+import type { TeamBoard, TeamFile } from '../../shared/team';
 import type { ProjectDatabase } from '../ipc/project-scoped-ipc';
-import { previewConcatSceneVideos } from '../post-production/di-render-pipeline';
+import {
+  previewConcatSceneVideos,
+  resolveProjectAssetFile,
+} from '../post-production/di-render-pipeline';
 import { probeMediaFile } from '../post-production/media-probe';
 import { copyDelivery } from './team-store';
 
@@ -24,11 +28,43 @@ function assertDirector(ctx: Context, board: TeamBoard): void {
     throw new Error('请在创建团队的原作品中收片。');
 }
 
-export function checkFilm(
+// Polling can reuse a verification for an unchanged file. Always rehash before export.
+const verified = new Map<string, string>();
+async function intact(
+  ctx: Context,
+  assetId: string,
+  versionId: string,
+  file: TeamFile,
+  force: boolean,
+): Promise<boolean> {
+  try {
+    const path = resolveProjectAssetFile(
+      ctx.db,
+      ctx.projectId,
+      ctx.projectRoot,
+      assetId,
+      versionId,
+    );
+    const info = await stat(path, { bigint: true });
+    if (!info.isFile() || info.size !== BigInt(file.size)) return false;
+    const key = [info.ino, info.ctimeNs, info.mtimeNs, file.sha256].join(':');
+    if (!force && verified.get(path) === key) return true;
+    const hash = createHash('sha256');
+    for await (const chunk of createReadStream(path)) hash.update(chunk as Buffer);
+    if (hash.digest('hex') !== file.sha256) return false;
+    if (verified.size >= 4096) verified.clear();
+    verified.set(path, key);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function checkFilm(
   ctx: Context,
   board: TeamBoard,
   complete = false,
-): { received: number[]; missing: string[]; total: number } {
+): Promise<{ received: number[]; missing: string[]; total: number }> {
   assertDirector(ctx, board);
   const { db, projectId, workId } = ctx;
   const preview = previewConcatSceneVideos(db, projectId, workId);
@@ -56,13 +92,16 @@ export function checkFilm(
       file &&
       meta?.boardId === board.id &&
       meta.fileRevision === file.revision &&
-      meta.digest === file.sha256
+      meta.digest === file.sha256 &&
+      scene.assetId &&
+      scene.assetVersionId &&
+      (await intact(ctx, scene.assetId, scene.assetVersionId, file, complete))
     )
       received.push(file.revision);
     else missing.push(scene.title);
   }
   if (complete && (!preview.totalScenes || missing.length))
-    throw new Error('缺少已收取的场次成片，请先逐场收片。');
+    throw new Error('场次成片缺失或校验失败，请刷新并重新收片。');
   return { received, missing, total: preview.totalScenes };
 }
 
@@ -91,9 +130,10 @@ export async function receiveScene(
   function checkScene(): void {
     if (!previewConcatSceneVideos(db, projectId, workId).scenes.some((s) => s.sceneId === sceneId))
       throw new Error('主项目中已找不到该场次。');
-    if (checkFilm(ctx, board).received.includes(file.revision)) throw new Error('已收取此版本。');
   }
   checkScene();
+  if ((await checkFilm(ctx, board)).received.includes(file.revision))
+    throw new Error('已收取此版本。');
   const storagePath = 'assets/composed/team_' + randomUUID() + '.mp4';
   await mkdir(join(projectRoot, 'assets', 'composed'), { recursive: true });
   const dest = join(projectRoot, storagePath);
@@ -104,7 +144,8 @@ export async function receiveScene(
       throw new Error('无法识别视频尺寸或时长，请检查 MP4 文件。');
     db.transaction(() => {
       checkScene();
-      const asset = new AssetRepository(db).create({
+      const assets = new AssetRepository(db);
+      const asset = assets.create({
         projectId,
         type: 'VIDEO',
         name: file.name,
@@ -125,6 +166,8 @@ export async function receiveScene(
           digest: file.sha256,
         }),
       });
+      const pinned = new AssetVersionRepository(db).createInitial(asset, 'IMPORT');
+      assets.update(asset.id, { currentVersionId: pinned.id });
       const takes = new DailiesTakeRepository(db);
       const take = takes.create({
         projectId,
@@ -132,7 +175,7 @@ export async function receiveScene(
         divisionId: sceneId,
         scope: 'SCENE',
         assetId: asset.id,
-        assetVersionId: asset.currentVersionId,
+        assetVersionId: pinned.id,
         label: task.title.slice(0, 120),
         sourceKind: 'COMPOSED',
         mimeType: 'video/mp4',

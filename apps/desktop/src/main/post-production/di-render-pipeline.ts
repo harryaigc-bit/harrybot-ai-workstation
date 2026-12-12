@@ -358,7 +358,7 @@ export function buildDiFilterGraph(spec: DiFilterGraphSpec): BuiltFfmpegRenderPl
     activeAudioStreamCount: audioSpecs.length,
   };
 }
-function resolveProjectAssetFile(
+export function resolveProjectAssetFile(
   db: Database.Database,
   projectId: string,
   projectRoot: string,

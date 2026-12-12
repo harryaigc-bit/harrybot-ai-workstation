@@ -126,7 +126,7 @@ async function read(call: ProjectCall<TeamRequest>): Promise<TeamView | null> {
   const { board, folder } = await connected(ctx);
   const status =
     ctx.actor === board.director
-      ? checkFilm({ ...ctx, folder }, board)
+      ? await checkFilm({ ...ctx, folder }, board)
       : { received: [], missing: [], total: 0 };
   return { actor: ctx.actor, folder, board, ...status };
 }
@@ -226,7 +226,7 @@ async function run(
       .catch(() => '');
     if (binary) customFfmpegPath = localTelaMedia(userDataPath, binary, 'ffmpeg') ?? undefined;
   }
-  checkFilm({ ...ctx, folder }, board, true);
+  await checkFilm({ ...ctx, folder }, board, true);
   const out = await concatSceneVideosToFilmMp4(
     db,
     projectId,

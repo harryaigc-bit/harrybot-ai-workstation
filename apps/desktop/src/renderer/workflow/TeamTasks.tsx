@@ -15,6 +15,7 @@ export interface FilmWork {
   scenes: readonly {
     id: string;
     title: string;
+    script?: string;
     segments: readonly {
       id: string;
       order: number;
@@ -158,7 +159,9 @@ function Assignment({
   const [shotId, setShotId] = useState('');
   const [brief, setBrief] = useState('');
   const [reference, setReference] = useState(false);
-  const scene = work.scenes.find((s) => s.id === sceneId);
+  const delivery = stage === '场次成片';
+  const choices = delivery ? work.scenes.filter((s) => s.script !== 'unlinked') : work.scenes;
+  const scene = choices.find((s) => s.id === sceneId);
   const shots =
     scene?.segments.flatMap((s) =>
       s.setups?.length
@@ -169,7 +172,6 @@ function Assignment({
         : [{ id: s.id, label: '段 ' + s.order }],
     ) ?? [];
   const shot = shots.find((s) => s.id === shotId);
-  const delivery = stage === '场次成片';
   const scope = scene
     ? (
         '第 ' +
@@ -238,7 +240,7 @@ function Assignment({
           }}
         >
           <option value="">{delivery ? '选择正式分场' : '全片'}</option>
-          {work.scenes.map((s, i) => (
+          {choices.map((s, i) => (
             <option key={s.id} value={s.id}>
               {i + 1} · {s.title}
             </option>

@@ -45,6 +45,7 @@ const SIDE_DOCK_STORAGE_KEY = 'hairuibo.workflow.sideDockOverlay.v3';
 export function WorkflowU3(): React.ReactElement {
   const {
     active,
+    project: activeProject,
     state,
     store,
     view,
@@ -219,9 +220,9 @@ export function WorkflowU3(): React.ReactElement {
             }}
           />
         )}
-        {view === 'team' && (project && currentWork ? (
+        {view === 'team' && (activeProject && currentWork ? (
           <TeamFilm
-            request={{ projectId: project.projectId, sessionId: project.sessionId, workId: currentWork.id }}
+            request={{ projectId: activeProject.projectId, sessionId: activeProject.sessionId, workId: currentWork.id }}
             active={active}
             readOnly={readOnly}
             work={currentWork}

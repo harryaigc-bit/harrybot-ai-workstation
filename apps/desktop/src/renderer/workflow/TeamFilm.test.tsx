@@ -122,6 +122,18 @@ it('keeps the open task and unsent notes when another task arrives', async () =>
   await screen.findAllByText('新派工');
   expect(screen.getByDisplayValue('正在整理')).toBeTruthy();
 });
+it('offers only outline scenes for a final scene delivery', async () => {
+  vi.stubGlobal('hairuiboTeam', { read: async () => ({ ...view, actor: 'dir' }) });
+  const scenes = [
+    { id: 'doc', title: '未关联标题', script: 'unlinked', segments: [] },
+    { id: 'real', title: '正式分场', script: 'saved', segments: [] },
+  ];
+  render(<TeamFilm {...props} work={{ title: '本机', scenes }} />);
+  fireEvent.click(await screen.findByText('新建任务'));
+  fireEvent.change(screen.getByLabelText('工种'), { target: { value: '场次成片' } });
+  expect(screen.queryByRole('option', { name: /未关联标题/ })).toBeNull();
+  expect(screen.getByRole('option', { name: '1 · 正式分场' })).toBeTruthy();
+});
 it('creates a task for an existing shot with a member and a reference file', async () => {
   const run = vi.fn().mockResolvedValue({});
   vi.stubGlobal('hairuiboTeam', { read: async () => ({ ...view, actor: 'dir' }), run });
